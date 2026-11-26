@@ -142,32 +142,32 @@ nothing can be compared or gone back to.
 
 ## Tickets
 
-Task graph for `implement-spec` (entries in `TASKS.md`, parent T-34). Every ticket waits for T-35 (robustness of
-engine, orchestrator and worker; better performance and security first, Andreas, 2026-11-26). After T-35, the
-frontier is T-36; then T-37, T-40 and T-41 in parallel.
+Task graph for `implement-spec` (entries in `TASKS.md`, parent T-34). T-35 and T-36 are done; T-37, T-40 and T-41
+can follow in parallel. T-34's golden run still waits for T-33.
 
 ### T-36: Reading the share
 **What to build:** one module knows the golden dataset on the share: which folders count, which may be written, the
 type mapping, and which raw file is which golden file.
-**Blocked by:** T-35. **Status:** ready-for-agent
-- [ ] Only `1_` folders count as type folders; every other folder is ignored and never written
-- [ ] Only `ds_` folders are writable by code; `recordings/` is renamed `ds_recordings` (configuration, recorder,
+**Status:** done (integration branch `andreas-golden-dataset-reader`).
+- [x] Only `1_` folders count as type folders; every other folder is ignored and never written
+- [x] Only `ds_` folders are writable by code; `recordings/` is renamed `ds_recordings` (configuration, recorder,
   replay, existing tests) — renamed 2026-11-26 (configuration, golden dataset helper, its test, readme; `ds_`
-  folders are no document types); the enforcement of "only `ds_` writable" is still open
-- [ ] `ds_labels/types.csv` is read: per type folder classification, document type, loose files as own documents
+  folders are no document types); the recorder checks configured dataset roots before writing
+- [x] `ds_labels/types.csv` is read: per type folder classification, document type, loose files as own documents
   (default: not grouped); a missing file or folder is reported, not guessed
-- [ ] Raw files are matched to golden files by content hash; the key of a page is the relative path in the input
+- [x] Raw files are matched to golden files by content hash; the key of a page is the relative path in the input
   dataset plus the page number
-- [ ] Raw files without a golden file, golden files without a raw file, and renamed files are listed
-- [ ] System files (`Thumbs.db`, `desktop.ini`, `.DS_Store` and other dot-files) are ignored on both sides and not
+- [x] Raw files without a golden file, golden files without a raw file, and renamed files are listed; ambiguous
+  duplicate hashes report the candidates and excess counts without guessing identities
+- [x] System files (`Thumbs.db`, `desktop.ini`, `.DS_Store` and other dot-files) are ignored on both sides and not
   listed as gaps; the existing golden test `test_every_raw_file_is_accepted_and_has_pages` no longer fails on
   `Thumbs.db` in the input folder
-- [ ] Tested on a small made-up dataset in a temporary folder
+- [x] Tested on a small made-up dataset in a temporary folder
 
 ### T-37: Measures and report
 **What to build:** after a golden run, numbers per stage are written to the share and the run fails when they get
 worse.
-**Blocked by:** T-35, T-36. **Status:** ready-for-agent
+**Status:** ready-for-agent
 - [ ] Page classification right, per class, against `types.csv`
 - [ ] Grouping per golden document: exact, split, joined (sets of pages; loose files and dataset gaps not counted)
 - [ ] `ds_reports/<date>_<time>/`: summary with the numbers and the change against the last run, dataset gaps
@@ -177,7 +177,7 @@ worse.
 ### T-38: Proposals and approval
 **What to build:** every golden run proposes labels for everything not yet approved; Andreas approves; approved
 labels are the reference.
-**Blocked by:** T-35, T-37. **Status:** ready-for-agent
+**Blocked by:** T-37. **Status:** ready-for-agent
 - [ ] Per golden document one `*.proposed.csv` in `ds_labels` (mirroring the document folders), one row per page,
   label values as columns (classification now); pages without a document in one table at the root
 - [ ] Earlier proposals are overwritten, approved files never
@@ -190,7 +190,7 @@ labels are the reference.
 
 ### T-39: Order proposals with content checks
 **What to build:** the proposals carry the order of pages within a document; only doubtful pages are marked.
-**Blocked by:** T-35, T-38. **Status:** ready-for-agent
+**Blocked by:** T-38. **Status:** ready-for-agent
 - [ ] `position` by printed page number, else file name
 - [ ] A page is certain only when, compared with the page before, the page number chain fits and all content
   signals agree (reference number, date, kind of document, no sign of a new document on an inner page, embedding
@@ -200,7 +200,7 @@ labels are the reference.
 
 ### T-40: Snapshots
 **What to build:** the results of any run can be kept on the share, gone back to and compared.
-**Blocked by:** T-35, T-36. **Status:** ready-for-agent
+**Status:** ready-for-agent
 - [ ] A snapshot command: create, list, restore, compare; stores only in `ds_snapshots`; refused in prod
 - [ ] Every golden run ends with a snapshot
 - [ ] Compare lists changed results per page (classification, features, border, document) by the stable key
@@ -209,7 +209,7 @@ labels are the reference.
 ### T-41: Findings and error catalogue
 **What to build:** findings of Andreas and of agents are collected on the share; the repository keeps only an
 anonymous catalogue.
-**Blocked by:** T-35, T-36. **Status:** ready-for-agent
+**Status:** ready-for-agent
 - [ ] `ds_findings/findings.csv` with key, stage, what is wrong, seen by, status (`open`, `unsure`, `confirmed`,
   `not an error`), link to a test; created when missing, rows only appended or updated, never deleted by code
 - [ ] `docs/Error_Catalogue.md` in the main repository: error class, stage, cause, finding number; no paths, texts
@@ -217,7 +217,7 @@ anonymous catalogue.
 
 ### T-42: Golden run on the dev core host
 **What to build:** Andreas starts the golden run by hand on the dev core host and sees pass or fail.
-**Blocked by:** T-35, T-37, T-40. **Status:** ready-for-agent
+**Blocked by:** T-37, T-40. **Status:** ready-for-agent
 - [ ] A workflow started by hand on the dev core host's runner; never on push
 - [ ] Its own stack and fresh database beside the dev deployment; the project on a tier large enough for the dataset
   (setting of the golden environment); replay only
