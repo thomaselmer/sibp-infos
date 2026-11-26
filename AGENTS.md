@@ -61,6 +61,10 @@ This file states the rules for agents completely. Decisions with background are 
   commit attribution follow that person's choice; ask them when it is not known.
 - Never commit to `dev`, `main` or another person's branch.
 - The source submodule follows the same Git rules (`dev` from `main`, personal branches from `dev`).
+- Each agent session works in a git worktree of its own, for this repository and for the submodule; the main
+  checkouts belong to the person. Stage only your own changes: other sessions may have open work in the same files.
+- A push of `andreas` in the submodule deploys to dev (`.github/workflows/deploy-dev.yaml`): push it only when the
+  person says so.
 
 ## Architecture
 - Modular monolith: one Python codebase, run as the processes `api`, `orchestrator` and `worker`; modules use
