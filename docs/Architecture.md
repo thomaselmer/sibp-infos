@@ -1,6 +1,6 @@
 # paragraph82b — Software Architecture
 
-Status: **draft** · Version 44 · 2026-11-26 · Task T-3
+Status: **draft** · Version 45 · 2026-11-26 · Task T-3
 
 Final result only: this file always shows the current architecture. How it got here (versions, decisions,
 reasons) is in `Architecture.html`, published as an artifact: https://claude.ai/artifact/W6NpC843bDsLgYiUH15Ljj. Data structures are in [`Data_Model.md`](Data_Model.md); the concept in `infos/`
@@ -434,6 +434,14 @@ stateDiagram-v2
   (below).
 - **AI flows with LangChain and LangGraph.** A job's task runs its flow (a LangChain call or a LangGraph graph) inside
   the worker and returns the job's typed result; flows never touch the database (section 5).
+- **Model calls through our own model layer** (Andreas, 2026-11-26, v45): the rules of this section (fallbacks,
+  slots per model, rate limit as "try later", token meter, recorded answers, fake provider) live in one model layer
+  of the `ai` module, not in LangChain. Chat calls use LangChain's `ChatOpenAI` with its retries off
+  (`max_retries: 0`, retries are the job pool's business); LangGraph runs the flows (`ocr_page`). Embedding calls use
+  the OpenAI library directly, because LangChain's `OpenAIEmbeddings` returns no token counts, and by default splits
+  a text longer than the model's limit into pieces and averages their vectors; we cut the text once to
+  `embed.max_input_tokens` instead. LangChain has parts of the layer (`with_fallbacks`, `CacheBackedEmbeddings`,
+  `FakeEmbeddings`), but none of them knows our slots, the "try later" cases or the token meter.
 - **Allowed providers** (A3): providers with processing in the EU and storage of the content excluded by contract,
   US or European. **Open:** check the OpenAI account's terms (data retention, region) before real customer data is
   processed in prod.
