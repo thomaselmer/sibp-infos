@@ -1,0 +1,29 @@
+# I-2: Known values per stage, grown through the application's own corrections
+
+- **Status:** open, to be grilled with Andreas before anything changes
+- **Raised by:** Andreas, 2026-11-26, after the golden recording run on dev (T-33) and a look at T-34
+- **Related:** T-34 (golden tests, `docs/Golden_Tests.md`), T-21 to T-25 (`docs/Grouping_and_Classification.md`),
+  `Architecture.md` section 11 (measured stage by stage)
+
+## Idea
+The golden dataset has one goal (Andreas): known values for known input, so a run can say whether each job computed
+its result right; where it differs, the job responsible is tweaked. Nothing else.
+
+A fully labelled dataset is the same work the application is meant to save, so no labelling machinery is built
+for it. Instead:
+- **Only what is known counts:** the folder structure (documents, types) and `types.csv`; the rest is reported, not
+  counted.
+- **The known part grows through the application's own correction actions** (change page classification, move a
+  page, split or join documents, change the type), recorded as events anyway; for the golden project they are
+  exported as the expected output of the stage they correct.
+- **Per stage, one vertical slice:** the job, its view and correction actions, corrections as known values, the
+  benchmark comparing that stage (on correct input from the stage before), then tweaking the job. Start with
+  `ocr_page` (classification), then grouping, `find_sections`, `classify_document`.
+
+## Open points
+- Andreas's concern: the repository should not grow around creating the test dataset; that is not paragraph82b's
+  goal. To weigh against Codex's T-34 work (proposals and approval, order proposals, findings, snapshots, own
+  stack for T-42) once Andreas has looked at it.
+- A golden run on spark: in the dev application itself or beside it (own stack); Andreas leans towards no own stack.
+- The correction actions are part of Thomas's concept; their workflow needs his confirmation.
+- Reorganising T-21 to T-25 into slices with a correction part, and shrinking T-34 to "compare against known values".
