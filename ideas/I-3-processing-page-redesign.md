@@ -19,7 +19,9 @@ Andreas, 2026-12-03, to reflect on and challenge later:
   Andreas.
 - **A stage bar on top** (Andreas, 2026-12-03), as in the shared "paragraph82b Mein Betrieb" design, page
   "Verarbeitung und Ablage": each step is a link to that stage's results, and the bar is the estimate from the jobs,
-  updating as work gets done.
+  updating as work gets done. The design's six steps only show the direction; they are not fixed. The steps are
+  named in the user's domain, not after job types: work a user gets nothing from (e.g. embedding, or borders, which
+  the documents already show) is no step of its own.
 - **Above that, a separate area that shows duplicates.**
 - **Each thumbnail holds a coloured dot in its upper right corner.** It is clickable and opens the classification
   selection: green `process`, yellow `keep`, red `discard`.
@@ -61,9 +63,8 @@ Checked in the source, submodule `8090ab3`:
   dot on a phone?
 - **When a change takes effect:** at once, or with "Apply changes" (data model user actions)? What reruns after it
   (I-2: how corrections are kept)?
-- **Stage bar:** which job types make up each step (e.g. `ingest_file` for Seiten aufbereiten; where does
-  `embed_page` go; Dokumente bilden is `decide_border` and `assemble_document`)? What does a step link to before its
-  stage is built? What is the estimate based on: job counts per type, or time per job measured so far?
+- **Stage bar:** which steps does the user see, in their words? What does a step link to before its stage is
+  built? What is the estimate based on: the amount of work left, or the time per piece measured so far?
 - **Size:** the golden upload alone had about 550 files (T-43). Are groups collapsible, and are they paged (T-26)?
 
 ## Notes
