@@ -21,7 +21,8 @@ Andreas, 2026-12-03, to reflect on and challenge later:
   "Verarbeitung und Ablage": each step is a link to that stage's results, and the bar is the estimate from the jobs,
   updating as work gets done. The design's six steps only show the direction; they are not fixed. The steps are
   named in the user's domain, not after job types: work a user gets nothing from (e.g. embedding, or borders, which
-  the documents already show) is no step of its own.
+  the documents already show) is no step of its own. "Dokumente bilden" covers finding where documents begin and
+  end, putting them together and recognising their type (`decide_border`, `assemble_document`, `classify_document`).
 - **Above that, a separate area that shows duplicates.**
 - **Each thumbnail holds a coloured dot in its upper right corner.** It is clickable and opens the classification
   selection: green `process`, yellow `keep`, red `discard`.
