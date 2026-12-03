@@ -241,3 +241,82 @@ golden dataset (I-2); learning from corrections; the rerun ("Alles neu") itself.
 ### Further Notes
 - Thomas confirms the correction workflow (it is part of his concept) before this reaches prod.
 - The look of the user mark is settled when Andreas reviews the built page.
+
+## Tickets
+From the spec above, 2026-12-03, approved by Andreas. Entries in `TASKS.md`; T-50 and T-51 can run in parallel.
+
+### T-47: Explorer tree for the pages
+**What to build:** the processing page shows the Akt as a file-explorer tree (batch, folders, files, pages) instead
+of the flat grid. Batch, folder and file nodes show name, page count and worst state; everything starts collapsed;
+the tree refreshes on its own while pages are read; an opened file loads its thumbnails; a click on a thumbnail
+still opens the full image.
+
+**Blocked by:** None (can start immediately).
+
+- [ ] Batches in order; folders from the files' relative paths, nested, in natural order; files without a folder
+      directly in their batch; a file with one page shows its page directly.
+- [ ] Node state: red if any file or page below has a failed last job, orange if any is waiting, running or not read
+      yet, green otherwise; computed for the whole tree in a few queries, not per node.
+- [ ] One API call returns the tree without pages; another returns the pages of one file. The flat page list goes.
+- [ ] All nodes start collapsed; open state is not remembered; only opened files load pages.
+- [ ] States refresh with the status stream; progress rows, failure notice and dev reset above stay as they are.
+- [ ] Works at phone width.
+- [ ] Backend tests through the API; component tests of the processing page.
+
+### T-48: Classification dot, read only
+**What to build:** every thumbnail shows the app's classification as a dot in its upper right corner.
+
+**Blocked by:** T-47.
+
+- [ ] Green "Aktenseite", yellow "Relevant, nicht ausgewertet", red "Irrelevant"; grey hollow for not read yet;
+      grey with a warning sign for failed.
+- [ ] Tooltip and accessible label give the class.
+- [ ] The pages of a file carry the app classification and the reading state.
+- [ ] The dot is a control of its own, separate from the link to the full image; nothing can be changed yet.
+- [ ] Component tests for all five looks.
+
+### T-49: Change a page's classification
+**What to build:** the user corrects a page's classification from its dot; the app's answer stays visible as
+"Vorschlag".
+
+**Blocked by:** T-48.
+
+- [ ] A click on a coloured dot opens the selection of the three classes; the app's answer is marked "Vorschlag".
+- [ ] The choice is saved at once beside the app's answer and marks the page as waiting to be applied; the dot
+      shows the new class and the user mark straight away.
+- [ ] Choosing "Vorschlag" removes the user classification and the mark.
+- [ ] Pages not read yet or failed are refused (and their dots are not clickable).
+- [ ] Tooltip: class, who set it, the app's suggestion.
+- [ ] Each change records the event `page_classification_changed` (page, from, to; user).
+- [ ] Re-reading a page writes only the app's answer; the user classification stays.
+- [ ] Anyone with access to the project may change it.
+- [ ] `docs/Data_Model.md` (and its HTML history): PAGE gets the user classification and the waiting mark.
+- [ ] Backend tests through the API; component tests for selection, mark and tooltip.
+
+### T-50: Apply changes
+**What to build:** "Änderungen anwenden (n)" puts the work that depends on the changed pages back into the job pool.
+
+**Blocked by:** T-49.
+
+- [ ] The processing status carries the number of waiting pages; the button shows it at the top of the page and
+      only while changes wait.
+- [ ] Pressing it records the user event `apply_changes`; the engine's handler removes the embedding of waiting
+      pages no longer to be embedded, queues embedding for waiting pages now to be embedded without one, and clears
+      the waiting marks.
+- [ ] Everything that decides by classification (today: embedding, also at start run) uses the effective
+      classification: the user's if set, else the app's.
+- [ ] "Verarbeitung starten" applies waiting changes first.
+- [ ] `docs/Data_Model.md`: "Change page classification" also invalidates the page's embedding (later its document).
+- [ ] Backend tests through the API with the engine running, like the embedding tests; component test of the
+      button.
+
+### T-51: Resets remove corrections, with a notice
+**What to build:** resetting a stage also removes the user corrections of that stage and every later one, and the
+user is told beforehand.
+
+**Blocked by:** T-49.
+
+- [ ] Resetting reading (or an earlier stage) removes user classifications and their waiting marks.
+- [ ] The reset confirmation names the affected stages and says that their results and the user's corrections are
+      removed, e.g. "Ergebnisse und Ihre Korrekturen von: Lesen, Einbetten".
+- [ ] Backend test through the API; component test of the confirmation.
