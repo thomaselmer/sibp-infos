@@ -11,7 +11,8 @@ Andreas, 2026-12-03, to reflect on and challenge later:
 - **Above that, a separate area that shows duplicates.**
 - **Each thumbnail holds a coloured dot in its upper right corner.** It is clickable and opens the classification
   selection: green `process`, yellow `keep`, red `discard`.
-- **A changed classification is marked**: when the user changes it, the dot shows that, e.g. with an `!` inside.
+- **A changed classification is marked**: when the user changes it, the dot shows that. Not necessarily an `!`:
+  anything that fits and says the user did something, e.g. a small user icon.
 
 ## Current state
 Checked in the source, submodule `8090ab3`:
@@ -26,8 +27,9 @@ Checked in the source, submodule `8090ab3`:
 - **Duplicates area:** which duplicates does it show (files, pages, documents), and what does the user do there?
   In the concept (D02) the system decides and the user undoes. It has nothing to show until T-25 or an earlier,
   simpler check exists.
-- **T-26:** it plans pages grouped by classification on this page. How does that relate to grouping by batch and
-  folder?
+- **T-26:** it plans pages grouped by classification on this page (`docs/Previews_and_Paging.md`). Andreas leans
+  against it: grouped by classification, the context of the upload is lost, and a single page on its own is hard to
+  decide on. To settle: does T-26's grouping change to batch and folder, and does classification become a filter?
 - **Grouping later:** once documents exist (T-22), are pages shown by folder, by document, or both?
 - **Changed mark:** is it per page, and does it show only that the user changed it, or also the original answer?
   Can the user undo it back to the app's answer?
