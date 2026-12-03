@@ -109,3 +109,128 @@ the golden Akt. Thomas confirms the correction workflow before prod.
 
 **Docs to update when built:** `docs/Data_Model.md`: "Change page classification" also invalidates the embedding;
 the page keeps the user's classification beside the app's.
+
+## Spec: first slice, the user changes a page's classification
+Written 2026-12-03 from the grilling above; seams confirmed by Andreas.
+
+### Problem Statement
+After reading, every page has a classification (Aktenseite, relevant but not evaluated, irrelevant) that decides
+what happens with it next. The app gets some of them wrong: in the golden Akt, plans read as Aktenseite and
+irrelevant pages read as Aktenseite. The user can see the pages on the processing page, but only as one flat grid
+without their classification and without the context of where they were uploaded, and cannot correct anything.
+A wrong classification then travels on: pages to evaluate go missing, irrelevant pages get processed.
+
+### Solution
+The processing page shows the uploaded Akt as a file-explorer tree (batch, folders, files, pages), each node with
+its state. Every page carries a coloured dot for its classification; a click on it lets the user choose another
+one, with the app's own answer marked "Vorschlag". A changed page shows a user mark. Changes are saved at once and
+take effect on "Änderungen anwenden", which puts the work depending on the changed pages back into the job pool.
+A user's classification survives the app reading the page again.
+
+### User Stories
+1. As a user, I want the pages of my Akt shown in the batches and folders I uploaded them in, so that I see each
+   page in its context.
+2. As a user, I want the tree to open like a file explorer (batch, folders, files, pages), so that I find my way
+   around as on my own computer.
+3. As a user, I want every node to start collapsed, so that a large Akt is not one endless page.
+4. As a user, I want a file with only one page (a photo) to show its page directly, so that I do not open an extra
+   level for nothing.
+5. As a user, I want files uploaded without a folder to sit directly in their batch, so that nothing is hidden.
+6. As a user, I want folders and files in the natural order of their names (`Teil 2` before `Teil 10`), so that the
+   tree matches the order of the Akt.
+7. As a user, I want each batch, folder and file to show its name and its number of pages, so that I can judge its
+   size before opening it.
+8. As a user, I want each batch, folder and file to show its worst state in colour (green no error, orange being
+   processed or not read yet, red failure), so that I see where something went wrong without opening everything.
+9. As a user, I want the pages of an opened file as a grid of thumbnails, so that I recognise them at a glance.
+10. As a user, I want a click on a thumbnail to keep opening the full image, so that I can read the page.
+11. As a user, I want a coloured dot in the upper right corner of every thumbnail (green Aktenseite, yellow
+    relevant but not evaluated, red irrelevant), so that I see how the app classified each page.
+12. As a user, I want a page that has not been read yet to show a grey hollow dot, so that I know there is no
+    answer yet.
+13. As a user, I want a page whose reading failed to show a grey dot with a warning sign, so that I can tell it
+    apart from pages not read yet.
+14. As a user, I want the dots of pages without an answer not to be clickable, so that I do not classify a page
+    the app has not seen.
+15. As a user, I want a click on a coloured dot to open the selection of the three classes, so that I can correct
+    a wrong one.
+16. As a user, I want the selection to use the words of the concept ("Aktenseite", "Relevant, nicht ausgewertet",
+    "Irrelevant"), so that the labels say what happens with the page.
+17. As a user, I want the app's own answer marked "Vorschlag" in the selection, so that I see what I am overriding.
+18. As a user, I want my choice saved at once and the dot showing it straight away, so that I can go through many
+    pages quickly.
+19. As a user, I want a page I changed to show a user mark on its dot, so that I see which pages I decided.
+20. As a user, I want choosing "Vorschlag" to remove my change and its mark, so that I can undo a mistake.
+21. As a user, I want the dot's tooltip (and a screen reader) to say the class, who set it and the app's
+    suggestion, so that the colour is not the only information.
+22. As a user, I want "Änderungen anwenden (n)" at the top of the page while changes are waiting, so that I know
+    my changes are not yet in effect and how many there are.
+23. As a user, I want the button to disappear when nothing is waiting, so that the page stays calm.
+24. As a user, I want "Änderungen anwenden" to rerun only what my changes affect, so that I do not wait for or pay
+    for a whole new run.
+25. As a user, I want "Verarbeitung starten" to apply waiting changes as well, so that I do not have to remember
+    both buttons.
+26. As a user, I want a page I changed to keep my classification when the app reads it again (e.g. after turning
+    it), so that my decision is not silently overwritten.
+27. As a user, I want my changes to go when I remove the page or start everything anew, so that a fresh start is
+    really fresh.
+28. As a user, I want the tree's states and dots to update on their own while pages are read, so that I can watch
+    the progress without reloading.
+29. As a user, I want only opened nodes to load their pages, so that the page stays fast with a large Akt.
+30. As a user, I want the progress rows, the failure notice and the existing controls above the tree to stay as
+    they are, so that nothing I rely on disappears.
+31. As a user, I want the tree, the dots and the selection to work on a phone, so that I can check pages on the go.
+32. As anyone with access to the project, I want to be able to change classifications, so that the work can be
+    shared (roles come later).
+33. As the operator, I want each change and each apply recorded as a user event, so that it is traceable who
+    changed what and when.
+
+### Implementation Decisions
+- **Two classifications per page:** the app's answer stays where it is (set by reading); a new nullable user
+  classification sits beside it. The **effective classification** is the user's if set, else the app's. Every
+  place that decides by classification (today: which pages are embedded) uses the effective one.
+- **Setting a classification:** one API action per page sets the user classification. Setting it to the app's own
+  answer clears it (no correction, no mark). Pages without an app answer (not read yet, failed) are refused.
+- **Waiting changes:** a change marks the page as waiting to be applied (until the next apply); the count of
+  waiting pages is part of the processing status, so the button shows it and updates with the status stream.
+- **Apply:** a new user action records the user event `apply_changes`. The engine picks it up like `start_run`;
+  its handler, for the waiting pages, removes the embedding of pages no longer to be embedded, queues embedding for
+  pages now to be embedded that have none, and clears the waiting marks. Later slices add the pages' documents to
+  this handler. The `start_run` handler applies waiting changes first.
+- **Re-reading** writes only the app's answer; the user classification stays. The development reset of reading
+  clears only the app's answer as well (the page stays). When the rerun ("Alles neu") is built, it clears user
+  classifications too.
+- **Events:** each change records `page_classification_changed` (page, from, to; the user), each apply
+  `apply_changes`. Records only; the rework is driven by the apply event alone.
+- **Tree data:** one API call returns the tree without pages: batches, folders (from the files' relative paths,
+  natural order as in the batch order), files, each with name, page count and worst state. A second call returns
+  the pages of one file (id, index, preview version, app classification, user classification, reading state).
+  The flat page list is replaced by these two.
+- **Node state:** red if any file or page below has a failed last job, orange if any is waiting, running or not
+  read yet, green otherwise; computed by the API in few queries per tree, not per node.
+- **Frontend:** the processing page replaces the flat grid with the tree; nodes start collapsed, open state is not
+  remembered; an opened file loads its pages; the status stream refreshes the tree's states and the button count.
+  The dot is its own control on the thumbnail, separate from the link to the full image.
+- **Data model:** "Change page classification" invalidates the page's embedding (and later its document); PAGE gets
+  the user classification and the waiting mark. `docs/Data_Model.md` and its HTML history are updated with it.
+
+### Testing Decisions
+- Good tests check behaviour seen from outside (API responses, queued jobs, what the user sees), not internals.
+- **Backend, through the API with the engine running**, like the existing embedding tests: change a page; go back
+  to "Vorschlag"; refuse a page without an answer; tree and page data with states and both classifications; apply
+  queues embedding for pages changed to Aktenseite and removes it for pages changed away; start run applies waiting
+  changes; a re-read keeps the user classification; events recorded. Prior art: the integration tests for
+  embedding, batches and the end-to-end job pool.
+- **Frontend, component tests of the processing page** with the API mocked: tree starts collapsed and opens; node
+  names, counts and state colours; dots in all five looks; selection with "Vorschlag"; user mark and tooltip; the
+  button with its count, shown only while changes wait. Prior art: the existing processing page tests.
+- No new end-to-end test; Andreas reviews the slice on dev with the golden Akt.
+
+### Out of Scope
+Changing many pages at once; showing "relevant, not evaluated" pages with their reason; the duplicates area; the
+stage bar; the folders-only toggle; paging (T-26); roles and views per tenant; what a correction means for the
+golden dataset (I-2); learning from corrections; the rerun ("Alles neu") itself.
+
+### Further Notes
+- Thomas confirms the correction workflow (it is part of his concept) before this reaches prod.
+- The look of the user mark is settled when Andreas reviews the built page.
