@@ -17,6 +17,9 @@ Andreas, 2026-12-03, to reflect on and challenge later:
   processing; documents view: documents). On the processing page "being processed" and "not read yet" are orange
   (Andreas, 2026-12-03). The colours meaning something else on the page dots is no big deal for
   Andreas.
+- **A stage bar on top** (Andreas, 2026-12-03), as in the shared "paragraph82b Mein Betrieb" design, page
+  "Verarbeitung und Ablage": each step is a link to that stage's results, and the bar is the estimate from the jobs,
+  updating as work gets done.
 - **Above that, a separate area that shows duplicates.**
 - **Each thumbnail holds a coloured dot in its upper right corner.** It is clickable and opens the classification
   selection: green `process`, yellow `keep`, red `discard`.
@@ -31,6 +34,13 @@ Checked in the source, submodule `8090ab3`:
 - Each thumbnail shows the file name and "S. n", and a click opens the full image. There is no classification and
   no correction action. The API has no endpoint for corrections.
 - No duplicates exist yet: the duplicate checks are T-25, not built.
+
+- **Stage bar, design and app today:**
+  - The design shows six steps: Seiten aufbereiten, Texterkennung (OCR), Dokumente bilden, Dokumentart erkennen und
+    ablegen, Auflagen erkennen, Abgleich mit dem Onboarding. Each is done, running or waiting. Its bar moves by
+    step (step n of 6), and the time left is pages left at a fixed rate. The steps are not links.
+  - The app shows one row per job type (done of total, failed, a bar each, a dev-only reset); no time estimate
+    was found.
 
 ## Open questions
 - **Duplicates area:** which duplicates does it show (files, pages, documents), and what does the user do there?
@@ -51,6 +61,9 @@ Checked in the source, submodule `8090ab3`:
   dot on a phone?
 - **When a change takes effect:** at once, or with "Apply changes" (data model user actions)? What reruns after it
   (I-2: how corrections are kept)?
+- **Stage bar:** which job types make up each step (e.g. `ingest_file` for Seiten aufbereiten; where does
+  `embed_page` go; Dokumente bilden is `decide_border` and `assemble_document`)? What does a step link to before its
+  stage is built? What is the estimate based on: job counts per type, or time per job measured so far?
 - **Size:** the golden upload alone had about 550 files (T-43). Are groups collapsible, and are they paged (T-26)?
 
 ## Notes
