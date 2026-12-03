@@ -13,6 +13,9 @@ Andreas, 2026-12-03, to reflect on and challenge later:
   - off: one view with only the folder structure, across all batches.
 - **Each collapsed group shows the worst state inside it:** green when there is no error, orange when an upload is
   pending, red on a failure.
+  The state is per view: each view shows only the results of its own stage (upload page: upload; processing page:
+  processing; documents view: documents). The colours meaning something else on the page dots is no big deal for
+  Andreas.
 - **Above that, a separate area that shows duplicates.**
 - **Each thumbnail holds a coloured dot in its upper right corner.** It is clickable and opens the classification
   selection: green `process`, yellow `keep`, red `discard`.
@@ -38,9 +41,8 @@ Checked in the source, submodule `8090ab3`:
 - **Grouping later:** once documents exist (T-22), are pages shown by folder, by document, or both?
 - **Changed mark:** is it per page, and does it show only that the user changed it, or also the original answer?
   Can the user undo it back to the app's answer?
-- **Group state:** which states count (upload, ingest, reading, embedding), and where do "being processed" and "not
-  read yet" fall (orange?). Green and red also mean `process` and `discard` on the page dots: the same colours with
-  two meanings side by side.
+- **Group state:** which states of the processing stage count, and where do "being processed" and "not read yet"
+  fall (orange?).
 - **Folder view across batches:** the same path uploaded in two batches lands in one folder; in which order, and is
   that visible?
 - **Not read yet:** what does the dot show for a page `ocr_page` has not read, or one that failed?
