@@ -96,8 +96,9 @@ Checked in the source, submodule `8090ab3`:
 - "Änderungen anwenden (n)" at the top, shown only while changes wait. Apply invalidates the work that depends on
   the changed pages and puts it back into the job pool: today their embedding, later their documents and what is
   built on them. "Verarbeitung starten" also applies waiting changes.
-- A correction lives as long as the object it was made on: re-reading the page keeps it; a rerun or removing the
-  page ends it.
+- A correction lives as long as the object it was made on: re-reading the page keeps it; a rerun, a reset of the
+  stage it corrects (or an earlier one) or removing the page ends it. Nothing is dropped silently: a reset's
+  confirmation names the stages whose results and user corrections it removes.
 - Each change and each apply writes one `EVENT`, as a record of the user action; it does not drive the rework.
 - Anyone with access to the project may change it; roles and views per tenant come later.
 
@@ -172,17 +173,19 @@ A user's classification survives the app reading the page again.
     both buttons.
 26. As a user, I want a page I changed to keep my classification when the app reads it again (e.g. after turning
     it), so that my decision is not silently overwritten.
-27. As a user, I want my changes to go when I remove the page or start everything anew, so that a fresh start is
-    really fresh.
-28. As a user, I want the tree's states and dots to update on their own while pages are read, so that I can watch
+27. As a user, I want my changes to go when I remove the page, reset a stage or start everything anew, so that a
+    fresh start is really fresh.
+28. As a user, I want a reset to tell me beforehand which stages lose their results and my corrections, so that no
+    data of mine is dropped silently.
+29. As a user, I want the tree's states and dots to update on their own while pages are read, so that I can watch
     the progress without reloading.
-29. As a user, I want only opened nodes to load their pages, so that the page stays fast with a large Akt.
-30. As a user, I want the progress rows, the failure notice and the existing controls above the tree to stay as
+30. As a user, I want only opened nodes to load their pages, so that the page stays fast with a large Akt.
+31. As a user, I want the progress rows, the failure notice and the existing controls above the tree to stay as
     they are, so that nothing I rely on disappears.
-31. As a user, I want the tree, the dots and the selection to work on a phone, so that I can check pages on the go.
-32. As anyone with access to the project, I want to be able to change classifications, so that the work can be
+32. As a user, I want the tree, the dots and the selection to work on a phone, so that I can check pages on the go.
+33. As anyone with access to the project, I want to be able to change classifications, so that the work can be
     shared (roles come later).
-33. As the operator, I want each change and each apply recorded as a user event, so that it is traceable who
+34. As the operator, I want each change and each apply recorded as a user event, so that it is traceable who
     changed what and when.
 
 ### Implementation Decisions
@@ -197,9 +200,12 @@ A user's classification survives the app reading the page again.
   its handler, for the waiting pages, removes the embedding of pages no longer to be embedded, queues embedding for
   pages now to be embedded that have none, and clears the waiting marks. Later slices add the pages' documents to
   this handler. The `start_run` handler applies waiting changes first.
-- **Re-reading** writes only the app's answer; the user classification stays. The development reset of reading
-  clears only the app's answer as well (the page stays). When the rerun ("Alles neu") is built, it clears user
-  classifications too.
+- **Re-reading** one page writes only the app's answer; the user classification stays.
+- **Resets work by stage:** resetting a stage removes its results, the results of every later stage, and the user
+  corrections of all of them. Resetting reading therefore also removes user classifications. Nothing is dropped
+  silently: the confirmation names the affected stages and says that results and user corrections in them are
+  removed, e.g. "Ergebnisse und Ihre Korrekturen von: Lesen, Einbetten" (Andreas, 2026-12-03). The same holds for
+  the rerun ("Alles neu") when it is built.
 - **Events:** each change records `page_classification_changed` (page, from, to; the user), each apply
   `apply_changes`. Records only; the rework is driven by the apply event alone.
 - **Tree data:** one API call returns the tree without pages: batches, folders (from the files' relative paths,
@@ -219,11 +225,12 @@ A user's classification survives the app reading the page again.
 - **Backend, through the API with the engine running**, like the existing embedding tests: change a page; go back
   to "Vorschlag"; refuse a page without an answer; tree and page data with states and both classifications; apply
   queues embedding for pages changed to Aktenseite and removes it for pages changed away; start run applies waiting
-  changes; a re-read keeps the user classification; events recorded. Prior art: the integration tests for
+  changes; a re-read keeps the user classification; a reset of reading removes it; events recorded. Prior art: the integration tests for
   embedding, batches and the end-to-end job pool.
 - **Frontend, component tests of the processing page** with the API mocked: tree starts collapsed and opens; node
   names, counts and state colours; dots in all five looks; selection with "Vorschlag"; user mark and tooltip; the
-  button with its count, shown only while changes wait. Prior art: the existing processing page tests.
+  button with its count, shown only while changes wait; the reset confirmation names the affected stages and
+  corrections. Prior art: the existing processing page tests.
 - No new end-to-end test; Andreas reviews the slice on dev with the golden Akt.
 
 ### Out of Scope
