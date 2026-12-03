@@ -1,6 +1,6 @@
 # I-3: Processing page redesign: pages grouped as uploaded, duplicates, classification dot
 
-- **Status:** open
+- **Status:** exploring
 - **Raised by:** Andreas, 2026-12-03
 - **Related:** I-2 (UI for user actions first, corrections as known values), T-26 (paged, collapsible groups),
   T-25 (duplicate checks), `docs/Data_Model.md` (user actions on the job pool)
@@ -69,5 +69,43 @@ Checked in the source, submodule `8090ab3`:
 - **Size:** the golden upload alone had about 550 files (T-43). Are groups collapsible, and are they paged (T-26)?
 
 ## Notes
+- 2026-12-03, later ideas from the grilling: change the classification of a whole folder or file at once; show
+  "relevant, not evaluated" pages with their reason (concept V03).
 
 ## Grilling
+2026-12-03, Andreas. First slice: the user changes a page's classification on the processing page.
+
+**What the user sees**
+- The processing page shows a file-explorer tree instead of the flat grid: batch, folders, files, pages; a file
+  with one page shows its page directly. Everything starts collapsed; whether a node is open is not remembered.
+  Paging comes with T-26.
+- Batch, folder and file nodes show the name, the number of pages and the worst state: green no error, orange
+  being processed or not read yet, red failure.
+- An open file shows its pages as a grid of thumbnails. Each has a dot in its upper right corner: green
+  "Aktenseite", yellow "Relevant, nicht ausgewertet", red "Irrelevant" (concept V03); grey hollow for not read yet,
+  grey with a warning sign for failed, neither clickable.
+- A click on a coloured dot opens the selection; the app's answer is marked "Vorschlag". A changed page shows a
+  user mark; its look is settled when Andreas reviews the built page.
+- Hover and screen readers give the class, who set it and the app's suggestion.
+- Everything above the grid stays as it is: progress rows, failure notice, dev reset. The tree refreshes on its own
+  while pages are read; only open nodes load their pages.
+
+**What a change does**
+- Saved at once; the dot shows it straight away, a waiting change looks no different.
+- The app's answer is kept. Choosing "Vorschlag" removes the change and the mark.
+- "Änderungen anwenden (n)" at the top, shown only while changes wait. Apply invalidates the work that depends on
+  the changed pages and puts it back into the job pool: today their embedding, later their documents and what is
+  built on them. "Verarbeitung starten" also applies waiting changes.
+- A correction lives as long as the object it was made on: re-reading the page keeps it; a rerun or removing the
+  page ends it.
+- Each change and each apply writes one `EVENT`, as a record of the user action; it does not drive the rework.
+- Anyone with access to the project may change it; roles and views per tenant come later.
+
+**Left out:** changing many pages at once, "shown with the reason", the duplicates area, the stage bar, the
+folders-only toggle, and what a correction means for the golden dataset (open in I-2).
+
+**Done:** tests at the seams (change, going back, apply, surviving a re-read), then Andreas reviews it on dev with
+the golden Akt. Thomas confirms the correction workflow before prod.
+
+**Docs to update when built:** `docs/Data_Model.md`: "Change page classification" also invalidates the embedding;
+the page keeps the user's classification beside the app's.
