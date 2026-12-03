@@ -31,6 +31,8 @@ for it. Instead:
 - **Golden tooling outside the product source** ("for me side tools are fine, even the labeling machinery, i dont
   want that stuff to be part of the p82b source", Andreas, 2026-12-03): comparison, labels, reports and the like
   may exist as side tools, but not in the source submodule; where they live is open.
+- **Coarse direction** (Andreas, 2026-12-03): build UI features for the actions a user can take in the app; the T-34
+  golden work stays as it is for now; what stays in the source and what moves out is decided when it is due.
 - **Also in the slices:** reorder pages, and duplicates (in the concept the system decides and the user undoes, D02).
 
 ## Open points
