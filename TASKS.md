@@ -4,6 +4,9 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
+- [ ] T-45 Golden comparison from dev dumps: process on dev, dump to `ds_snapshots`, compare locally against the golden folders, tweak and rerun (replaces the separate golden stack of T-34/T-42; see I-2) — started 2026-12-03
+  Next: compare command built (`tests.support.golden_compare`, submodule branch `andreas-modes-readme`, `436d02e`; readme `966d3f3`), baseline compared; `ds_labels/types.csv` with the starting values ("labels are fine", Andreas 2026-12-03); Andreas: review the baseline numbers, decide the first slice; decisions in I-2
+  Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [ ] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — started 2026-11-23
   Next: sign of life built, backend and browser (submodule `d7e566d`, `5c162af`; Architecture v37, data model v41), pushed; interrupt an upload on dev and see it shown as interrupted after 2 min, then done; order of continued uploads: handled by T-19 (batch, order by path)
 - [ ] T-9 Container images and a distributed deployment: workers on a remote host via SSH tunnel (stopover), then hosts by role on the office network with automatic deploy from self-hosted runners (target) — started 2026-11-23

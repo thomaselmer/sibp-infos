@@ -20,7 +20,22 @@ for it. Instead:
   benchmark comparing that stage (on correct input from the stage before), then tweaking the job. Start with
   `ocr_page` (classification), then grouping, `find_sections`, `classify_document`.
 
+## Decided (Andreas, 2026-12-03, T-45)
+- **Way of building:** each step is built completely, including its UI and correction actions, tested on its own at
+  the seam of its task and expected outcome; only then the next step.
+- **Comparison:** the golden project is processed in the dev app; a database dump in `ds_snapshots` is compared
+  locally against the golden folders and `ds_labels/types.csv` (starting values confirmed). No separate stack.
+- **Corrections stay** (never overwritten by a rerun or reset). Andreas prefers that they influence the weights of a
+  model rather than piling up as stored events and data; how they are kept is open (below). **Learning from
+  corrections is left out for now** ("ok for now keep the learning out", Andreas, 2026-12-03).
+- **Golden tooling outside the product source** ("for me side tools are fine, even the labeling machinery, i dont
+  want that stuff to be part of the p82b source", Andreas, 2026-12-03): comparison, labels, reports and the like
+  may exist as side tools, but not in the source submodule; where they live is open.
+- **Also in the slices:** reorder pages, and duplicates (in the concept the system decides and the user undoes, D02).
+
 ## Open points
+- How corrections are kept so that they survive a reset, serve as known values and adjust weights, without a growing
+  pile of events (Suggestion in chat, 2026-12-03: one current row per corrected object instead of an event history).
 - Andreas's concern: the repository should not grow around creating the test dataset; that is not paragraph82b's
   goal. To weigh against Codex's T-34 work (proposals and approval, order proposals, findings, snapshots, own
   stack for T-42) once Andreas has looked at it.
