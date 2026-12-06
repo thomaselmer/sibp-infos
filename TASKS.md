@@ -5,7 +5,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
 - [ ] T-46 [ready-for-agent] Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
-  Next: spec written (in the linked document); `/to-tickets`; Thomas confirms the correction workflow before prod
+  Next: T-47 built; continue with T-48; Thomas confirms the correction workflow before prod
 - [ ] T-45 Golden comparison from dev dumps: process on dev, dump to `ds_snapshots`, compare locally against the golden folders, tweak and rerun (replaces the separate golden stack of T-34/T-42; see I-2) — started 2026-12-03
   Next: compare command built (`tests.support.golden_compare`, submodule branch `andreas-modes-readme`, `436d02e`; readme `966d3f3`), baseline compared; `ds_labels/types.csv` with the starting values ("labels are fine", Andreas 2026-12-03); Andreas: review the baseline numbers, decide the first slice; decisions in I-2
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
@@ -23,7 +23,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## Blocked
 
 ## Open
-- [ ] T-47 [ready-for-agent] Explorer tree for the pages on the processing page (T-46, ticket in `docs/Processing_Page_Redesign.md`)
 - [ ] T-48 [ready-for-agent] Classification dot on each page, read only (T-46, ticket in `docs/Processing_Page_Redesign.md`) — Blocked by: T-47
 - [ ] T-49 [ready-for-agent] Change a page's classification, "Vorschlag" and user mark (T-46, ticket in `docs/Processing_Page_Redesign.md`) — Blocked by: T-48
 - [ ] T-50 [ready-for-agent] Apply changes: rework of what changed pages affect (T-46, ticket in `docs/Processing_Page_Redesign.md`) — Blocked by: T-49
@@ -48,6 +47,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-47 Explorer tree for the pages on the processing page — done 2026-12-06 — batches, folders and lazy page previews with live state (submodule `c474622`)
 - [x] T-33 Golden dataset on dev, read with the real models and recorded — done 2026-11-26 — all pages read (11 failed on NUL, fixed in `91ce5c4` and read again from the recordings), 574 OCR and 493 embedding answers in `ds_recordings` on the share, 3.24 M tokens (1.8% wasted); share writable for `alpsoft` (`/etc/fstab`); spark back to live
 - [x] T-36 Reading the golden dataset share — done 2026-11-26 — type mapping, file filtering, hash matching and recording destination guard; merge into `andreas` open after the recording run (submodule integration branch `andreas-golden-dataset-reader`).
 - [x] T-35 Robustness of engine, orchestrator and worker — done 2026-11-26 — design review findings, job graph, token meter (used/wasted, played-back answers count none), `ds_recordings`; two review rounds each; pushed and deployed (submodule `3f7b1ff`; Architecture and data model v44)
@@ -57,5 +57,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-29 Embedding call in the model layer — done 2026-11-25 — shared fallback/slot rules, fake, recordings, `embed` config (submodule `1a7d559`)
 - [x] T-28 Title features on every page — done 2026-11-25 — all 11 read and stored (submodule `3fe960a`)
 - [x] T-19 Upload redesign — done 2026-11-25 — folders dropped or picked keep their paths, batch per "Verarbeitung starten" ordered by path, `PAGE.sequence` 1000 apart, tier limit in Akt order, already uploaded by path and size (submodule `ab9ef97`, review fixes `edcc865`: batch at the press, hidden folders left out, `FILE.pages_before`; Architecture v42, data model v43); upload into a document moved to T-22
-- [x] T-11 Reach the dev environment directly — done 2026-11-25 — Caddy in front of frontend, api and Garage on the dev host, deployed from `andreas` for now (Architecture v35); the deploy switches to `dev` with T-9
-- [x] T-13 Page previews — done 2026-11-25 — WebP previews at ingest and for turned pages, one-off command for older pages, browser cache with the image version in the links, content types (submodule `572030b`, `2855bcf`; Architecture v40); run the command on dev after the next deploy

@@ -208,8 +208,9 @@ A user's classification survives the app reading the page again.
   the rerun ("Alles neu") when it is built.
 - **Events:** each change records `page_classification_changed` (page, from, to; the user), each apply
   `apply_changes`. Records only; the rework is driven by the apply event alone.
-- **Tree data:** one API call returns the tree without pages: batches, folders (from the files' relative paths,
-  natural order as in the batch order), files, each with name, page count and worst state. A second call returns
+- **Tree data:** one API call returns batches, folders (from the files' relative paths,
+  natural order as in the batch order), files, each with name, page count and worst state. Single-page files also
+  carry their page's preview metadata, avoiding one request per file (Andreas, 2026-12-06). A second call returns
   the pages of one file (id, index, preview version, app classification, user classification, reading state).
   The flat page list is replaced by these two.
 - **Node state:** red if any file or page below has a failed last job, orange if any is waiting, running or not
@@ -257,8 +258,8 @@ still opens the full image.
       directly in their batch; a file with one page shows its page directly.
 - [ ] Node state: red if any file or page below has a failed last job, orange if any is waiting, running or not read
       yet, green otherwise; computed for the whole tree in a few queries, not per node.
-- [ ] One API call returns the tree without pages; another returns the pages of one file. The flat page list goes.
-- [ ] All nodes start collapsed; open state is not remembered; only opened files load pages.
+- [ ] One API call returns the tree and single-page preview metadata; another returns the pages of one file. The flat page list goes.
+- [ ] All nodes start collapsed; open state is not remembered; multi-page files load pages when opened.
 - [ ] States refresh with the status stream; progress rows, failure notice and dev reset above stay as they are.
 - [ ] Works at phone width.
 - [ ] Backend tests through the API; component tests of the processing page.
