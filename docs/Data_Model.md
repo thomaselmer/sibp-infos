@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v47** · 2026-12-07
+Status: **draft** · current version **v48** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -20,8 +20,8 @@ An orchestrator reacts to events (job finished, user action), checks each job ty
 |---|---|---|
 | Start run | – | Everything whose precondition is met; at the press, every ready file without a batch gets the next batch number and its pages before it (v42, v43); a file ready after the press waits for the next one |
 | Cancel | Nothing; the pool is cleared and the orchestrator adds nothing new; at most some token usage remains. No cancel of single jobs (Andreas, 2026-11-17) | – |
-| Rerun | Everything (with warning) | Everything, from OCR |
-| Reset to before a job type (development tool; only with `stage_reset` in local and dev, never in prod) | That job type and every later one: their results and jobs are deleted (Andreas, 2026-11-23) | Nothing; Start run queues them again |
+| Rerun | Everything processing made (with warning); the users' corrections (CORRECTION) stay (ADR-paragraph-82b-0009) | Everything, from OCR; new suggestions are written beside the corrections |
+| Reset to before a job type (development tool; only with `stage_reset` in local and dev, never in prod) | That job type and every later one: their results and jobs are deleted (Andreas, 2026-11-23); the users' corrections, applied or waiting, stay (v48) | Nothing; Start run queues them again |
 | Upload files | – | OCR of the new pages; grouping of the new pages per batch on the next start (v42) |
 | Upload files into a document | The page, then its document as far as the page influences it | The steps the new pages need (OCR, embedding …), then the document; the user chooses the place in the document; no batch, no grouping (Andreas, 2026-11-25, v42) |
 | Remove file | Its pages, then as "remove page" | Rebuild of affected documents |
@@ -32,7 +32,7 @@ An orchestrator reacts to events (job finished, user action), checks each job ty
 | Turn a page by hand (automatic rotation wrong) | The page (turned version saved), then its document | OCR, then the document (Andreas, 2026-11-17) |
 | Take a page out of its document / assign a free page | The one document affected, as for "move" | Same (Andreas, 2026-11-17) |
 | Replace a page with a better photo | Via the duplicate flow: new page uploaded, old page marked duplicate; key infos on the old page are handled like a key info across a moved page (note, then rebuild) | Same (Andreas, 2026-11-17) |
-| Change page classification | The page’s embedding; later, its document | Same |
+| Change page classification | The page’s embedding; later, its document. Kept as a CORRECTION row (v48) | Same |
 | Mark page duplicate / original | Its document | Same |
 | Split document | Becomes two documents, each from the type down | Same for both |
 | Join documents | Become one, from the type down | Same |
@@ -90,7 +90,9 @@ Decided (Andreas, 2026-11-25, v42), grouping: grouping runs per batch, the files
 
 Built in the document tracer (v47): DOCUMENT has its project and batch; its pages hold document_id and their position within it. A batch start is a fixed border; the prototype rules decide other borders from the read window and store the decision, confidence and fired rules. A confidence below the configured cutoff (0.7 initially) marks the adjacent documents as unsure. PDF borders, classification boundaries, attachments, the tier cut and corrections follow in later tickets.
 
-## Entity-relationship diagram (v47)
+Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification). It keeps the suggestion it replaced, the model that made it (empty until suggestions carry their model; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
+
+## Entity-relationship diagram (v48)
 
 ```mermaid
 erDiagram
@@ -107,6 +109,9 @@ DOCUMENT ||--o| DOCUMENT_FEATURES : described_by
 DOCUMENT o|--o{ DOCUMENT : attaches
 DOCUMENT o|--o{ DOCUMENT : duplicate_of
 PAGE ||--o| PAGE_FEATURES : described_by
+PROJECT ||--o{ CORRECTION : keeps
+PAGE o|--o{ CORRECTION : corrected_by
+USER o|--o{ CORRECTION : makes
 PROJECT ||--o{ REFERENCE_NUMBER : knows
 DOCUMENT o|--o{ REFERENCE_NUMBER : carries
 DOCUMENT ||--o{ DOCUMENT_SECTION : has
@@ -211,8 +216,7 @@ int position "place within its document; set by grouping, changed by moves"
 int sequence "place in the original Akt; set from the batch order, never changed by moves"
 string image_path "rendered or rotated version"
 string classification "process, keep, discard; set by ocr_page"
-string user_classification "nullable, user correction retained on re-reading"
-string applied_classification "nullable, last applied user correction"
+string applied_classification "nullable, the user's choice last applied; kept by resets"
 boolean classification_pending "a change awaits application"
 string border_before "open, new_document, continuation"
 float border_score "nullable, confidence 0 to 1 that border_before is right"
@@ -221,6 +225,17 @@ string duplicate_state "nullable, original or duplicate"
 text text "OCR text of this page; confidential"
 vector embedding "nullable, from text"
 string embedding_model "nullable, model of the vector"
+}
+CORRECTION {
+uuid id PK
+uuid project_id FK "every content row carries its project"
+string kind "page_classification; borders and order follow"
+uuid page_id FK "nullable, the corrected page; one column per kind of object"
+string suggestion "nullable, the suggestion the correction replaced"
+string suggestion_model "nullable, model of that suggestion; empty: unknown"
+string choice "the user's choice"
+uuid user_id FK "nullable, who; empty: unknown (carried over)"
+datetime corrected_at
 }
 PAGE_FEATURES {
 uuid id PK
@@ -457,7 +472,6 @@ Status: tidied 2026-11-17
 ### Needs Thomas's agreement (deviations from the concept)
 
 - Key info split into KEYINFO, REQUIREMENT, EVIDENCE, EVIDENCE_CLAIM; the concept (D46) has one shared Key-Info object.
-- A rerun deletes everything, including what people entered, after a warning (D02: "human corrections are never overwritten").
 - A missing document is a REFERENCE_NUMBER without document, not an empty Bescheid (D04).
 - Duplicates are decided by the user through notes and marked with duplicate_state (D02, V04).
 - No tenant (D43).
@@ -465,7 +479,7 @@ Status: tidied 2026-11-17
 
 ### Decided, kept for reference
 
-- Rerun (Andreas, 2026-11-16): a rerun deletes everything, including what people entered (comments, matches set by hand, corrected summaries). Before it runs, the user confirms a warning that this cannot be undone. Only the rerun itself is kept as a user event.
+- Rerun (Andreas, 2026-11-16; amended 2026-12-07, ADR-paragraph-82b-0009): a rerun deletes everything processing made. The users' corrections stay and processing writes its new suggestions beside them (D02: "human corrections are never overwritten"); Thomas confirms this against D02 before prod. Before it runs, the user confirms a warning. The rerun itself is kept as a user event.
 - Values of EVIDENCE.kind (Andreas, 2026-11-16/17): more may follow.
   - erfüllt, hinfällig and ersetzt end the processing of the requirement; all others need further processing.
   - ersetzt: a Bescheid repeats a requirement of a Verhandlungsschrift; the old requirement is replaced by the Bescheid's. Preferably set on the parent requirement; the model also allows it on a child. A Verhandlungsschrift requirement the Bescheid does not repeat stays open.

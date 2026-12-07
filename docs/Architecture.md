@@ -193,7 +193,8 @@ Decided so far (data model, section "Architecture, not ER model", and versions v
   reset knows how to undo its results. The engine consumes the reset as a user event, so it stays the only writer of
   its project: results and jobs are deleted in one transaction, waiting jobs leave their lanes, a result still
   arriving for a deleted job is ignored. Start run then queues the stages again. Turned page images stay in the store
-  until unreferenced files are cleaned up.
+  until unreferenced files are cleaned up. The users' corrections are not results of a stage: a reset keeps them,
+  applied or waiting, and the stage run again writes its new suggestions beside them (ADR-paragraph-82b-0009).
 - **One engine per project** (first called an orchestrator per project, renamed in A5 below); projects never
   reference each other (Andreas, 2026-11-17).
 - **Events** are stored in a table and consumed by the project's orchestrator in order. Consuming an event and its

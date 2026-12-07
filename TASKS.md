@@ -21,6 +21,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided: a click on the pending count opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
   Next: build in one session (`/implement T-70`): waiting count per node and document in the API, marks and counts in both views
 
+- [ ] T-62 [ready-for-agent] Corrections survive a reset (tracer) (T-61, ticket in `docs/Corrections_as_Data.md`) — started 2026-12-07
+  Next: built and reviewed on source branch `andreas-t62` (`7d620af`), docs v48 on `andreas-t62` here; Andreas: merge (migration and Data_Model v48 clash with T-64's, renumber the second one merged), then done
 ## Blocked
 - [ ] T-46 [ready-for-agent] Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
   Next: T-47 to T-51 done and on dev (submodule `4193344`); review fixes from the dev test on 2026-12-07 included
@@ -35,7 +37,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-58 [side-tool] [ready-for-agent] Border measures in the golden comparison, in `tools/golden` (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
 - [ ] T-61 [ready-for-agent] Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — spec in `docs/Corrections_as_Data.md`, decisions in I-2, ADR-paragraph-82b-0009 (Accepted); tickets T-62 to T-66
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
-- [ ] T-62 [ready-for-agent] Corrections survive a reset (tracer) (T-61, ticket in `docs/Corrections_as_Data.md`)
 - [ ] T-63 [ready-for-agent] Suggestions carry their model (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-62
 - [ ] T-64 [ready-for-agent] Switches for tuning with corrections (T-61, ticket in `docs/Corrections_as_Data.md`)
 - [ ] T-65 [ready-for-agent] Export a project as a reference dataset (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-63, T-64
