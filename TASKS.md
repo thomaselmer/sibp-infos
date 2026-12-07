@@ -5,6 +5,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
 - [ ] T-65 [ready-for-agent] Export a project as a reference dataset (T-61) — spec in `docs/Reference_Export.md` (grilled 2026-12-07) — started 2026-12-07
+  Next: implemented on source branch `andreas-t65` (`84aaeab`, `5b36c4b`; `app.tools.export_reference`, 9 integration tests, reviewed); Andreas merges it into `andreas` and moves the submodule pointer, then T-66 can start
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
   Next: T-53 pushed together with T-63 (source `fa7a518`, deploy to dev started 2026-12-07); Andreas tries the documents view on dev; T-54 and T-58 can start, T-55 waits for T-70; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod
