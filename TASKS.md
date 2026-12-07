@@ -4,9 +4,6 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-77 [side-tool] The converter reports corrections that do not reach the reference (`corrections_not_in_reference`, page ids), from the T-66 review — started 2026-12-08
-  Instruction: "do the suggestion" (Andreas, 2026-12-08; scope: T-77; end: done)
-  Next: built and reviewed on `andreas-t77` (worktree `paragraph_82b-t66`), not merged; Andreas: merge into `andreas`
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
   Next: T-53 pushed together with T-63 (source `fa7a518`, deploy to dev started 2026-12-07); Andreas tries the documents view on dev; T-54 pushed with source `4b5a137` (2026-12-08); T-58 and T-70 can start, T-55 waits for T-70; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod
@@ -57,6 +54,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-77 The converter reports corrections that do not reach the reference — done 2026-12-08 — a correction on a page the converter cannot place (unmatched, unmapped, uploaded or on the share twice) is listed by page id under `corrections_not_in_reference`
+  Instruction: "merge and remove the worktrees" (Andreas, 2026-12-08; scope: T-66/T-77 finish: merge `andreas-t77` into `andreas`, remove the session's worktree; end: done)
 - [x] T-66 Compare reads the export — done 2026-12-08 — the golden converter and compare read `app.tools.export_reference` files instead of a dump (dump reader, Docker and psycopg gone); corrections go on top of the reference, the suggestion is measured, models are listed
   Instruction: "yes to 1 2 3 explain 4" (Andreas, 2026-12-08; scope: T-66 finish: merge `andreas-t66` into `andreas`, FEATURES line, republish `Architecture.html` (v48); explain only the gap for dropped corrections; end: done)
 - [x] T-54 "Ohne Dokument" and the tier cut — done 2026-12-08 — each batch ends with its pages without a document and their reason; "über dem Tarif" one flag without count; cut at the last border decided on read pages; source `4b5a137`, pushed to dev
@@ -78,5 +77,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-62 Corrections survive a reset (tracer) — done 2026-12-07 — CORRECTION table replaces the page's user classification; resets keep corrections, applied state and waiting marks; source `7d620af`, data model v48
   Instruction: "1 2 and 3" (Andreas, 2026-12-07 15:46 CET; scope: T-62 finish: add the FEATURES entry, merge `andreas-t62` into `andreas`, leave out the retro; end: this session)
 - [x] T-52 Documents in the "Dokumente" view (tracer) — done 2026-12-07 — borders, document assembly and view; source `8eac7f0`, data model v47
-- [x] T-68 Apply golden cleanup retrospective — done 2026-12-07 — agreed workflow guidance added; mixed grouping fixed on `andreas-t60`
-  Instruction: "1 yes, 2 yes, 3 i dont think thats necessary, 4 yes, 5 yes" (Andreas, 2026-12-07 14:34 CET; scope: retrospective improvements; end: this session).
