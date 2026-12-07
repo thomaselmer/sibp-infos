@@ -54,3 +54,9 @@ def test_a_reference_file_is_not_taken_for_an_export(tmp_path):
 def test_a_file_without_a_page_count_is_read(tmp_path):
   [page] = read_export(write_export(tmp_path / 'export.csv', 'a,0,,,p1,keep,model-a,,,f1,'))
   assert (page.classification, page.file_page_count) == ('keep', None)
+
+
+def test_a_bad_cell_names_the_file_and_line(tmp_path):
+  export = write_export(tmp_path / 'export.csv', 'a,0,,,p1,keep,model-a,,,f1,1', 'a,x,,,p2,keep,model-a,,,f1,1')
+  with pytest.raises(ValueError, match='export.csv line 3'):
+    read_export(export)

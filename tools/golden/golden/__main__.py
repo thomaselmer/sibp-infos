@@ -44,7 +44,7 @@ def main() -> None:
     earlier = read_export(args.against) if args.against else None
     result = compare(reference, pages)
     before = compare(reference, earlier) if earlier is not None else None
-    print(f'models: {models(pages)}' + (f' (before: {models(earlier)})' if earlier is not None else ''))
+    print(f'models in the export: {models(pages)}' + (f' (before: {models(earlier)})' if earlier is not None else ''))
     changes = shift(before, result) if before else {}
     other_changes = difference(before, result) if before else None
     class_names = result.classes.keys() | (before.classes.keys() if before else set())

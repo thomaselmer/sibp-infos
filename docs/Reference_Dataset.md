@@ -14,8 +14,8 @@ The key `(file_hash, page_index)` identifies a page only when the file content i
 reference. Ambiguous files, unmatched files and files outside mapped type folders are reported and not measured.
 The converter takes page indexes from the uploaded pages in the application export (below). Regenerate the
 reference after new pages arrive. Where the export holds a user's correction for a page, the correction wins over the
-folder's classification (I-2 round 3). When a file in a document is missing or incomplete, its remaining pages have no document
-key, so a partial document is not reported as an exact grouping.
+folder's classification (I-2 round 3). When a file in a document is missing or incomplete, its remaining pages have
+no document key, so a partial document is not reported as an exact grouping.
 The converter uses a type folder and its first child folder as a document key. A file directly in the type folder is
 a document only when `loose_files_as_documents` in `types.csv` says so. Nested files below a document folder share
 that document key. `types.csv` is UTF-8 with `folder`, `classification`, `document_type` and
