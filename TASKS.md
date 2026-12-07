@@ -4,6 +4,8 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
+- [ ] T-48 Classification dot on each page, read only — started 2026-12-06
+  Next: code review awaits the review base; frontend suite and processing-tree API tests passed (submodule `95bcab3`)
 - [ ] T-46 [ready-for-agent] Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
   Next: T-47 built; continue with T-48; Thomas confirms the correction workflow before prod
 - [ ] T-45 Golden comparison from dev dumps: process on dev, dump to `ds_snapshots`, compare locally against the golden folders, tweak and rerun (replaces the separate golden stack of T-34/T-42; see I-2) — started 2026-12-03
@@ -23,7 +25,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## Blocked
 
 ## Open
-- [ ] T-48 [ready-for-agent] Classification dot on each page, read only (T-46, ticket in `docs/Processing_Page_Redesign.md`) — Blocked by: T-47
 - [ ] T-49 [ready-for-agent] Change a page's classification, "Vorschlag" and user mark (T-46, ticket in `docs/Processing_Page_Redesign.md`) — Blocked by: T-48
 - [ ] T-50 [ready-for-agent] Apply changes: rework of what changed pages affect (T-46, ticket in `docs/Processing_Page_Redesign.md`) — Blocked by: T-49
 - [ ] T-51 [ready-for-agent] Resets remove corrections, with a notice naming the stages (T-46, ticket in `docs/Processing_Page_Redesign.md`) — Blocked by: T-49
