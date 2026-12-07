@@ -38,6 +38,13 @@ def test_shift_reports_percentage_point_change():
   assert shift(before, after) == {'invoice': {'before': 50.0, 'after': 100.0, 'change': 50.0}}
 
 
+def test_shift_retains_a_class_missing_from_the_later_run():
+  reference = [ReferencePage('one', 0, 'invoice', None)]
+  before = compare(reference, [Page('one', 0, 'invoice', None)])
+  after = compare(reference, [])
+  assert shift(before, after) == {'invoice': {'before': 100.0, 'after': None, 'change': None}}
+
+
 def test_ambiguous_uploaded_page_is_not_measured():
   reference = [ReferencePage('hash', 0, 'invoice', 'doc')]
   pages = [Page('hash', 0, 'invoice', 'one', file_id='1'), Page('hash', 0, 'invoice', 'two', file_id='2')]

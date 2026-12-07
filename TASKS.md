@@ -4,15 +4,8 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-60 [side-tool] Golden cleanup — started 2026-12-07
-  Next: finish and validate the comparison core in `tools/golden`, then implement the converter and dump reader, remove golden-only source code, and update the documentation (spec: `docs/Golden_Cleanup.md`).
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Next: tickets T-52 to T-58 written; build T-52 once T-47 is merged; Thomas confirms the PDF deviation (A03) and the correction workflow before prod
-- [ ] T-45 Golden comparison from dev dumps: process on dev, dump to `ds_snapshots`, compare locally against the golden folders, tweak and rerun (replaces the separate golden stack of T-34/T-42; see I-2) — started 2026-12-03
-  Next: compare command built (`tests.support.golden_compare`, submodule branch `andreas-modes-readme`, `436d02e`; readme `966d3f3`), baseline compared; `ds_labels/types.csv` with the starting values ("labels are fine", Andreas 2026-12-03); Andreas: review the baseline numbers, decide the first slice; decisions in I-2
-  Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
-- [ ] T-34 Golden tests with labels and approved results — started 2026-11-26
-  Next: built and on `origin/andreas` (merge `44640c5`), with T-37 to T-41; T-42 dropped (replaced by T-45, Andreas 2026-12-07); left: remove T-42's own stack (`.github/workflows/golden.yaml`, `scripts/golden-run.sh`) and decide under I-2 what of the golden tooling stays in the source
 - [ ] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — started 2026-11-23
   Next: tried on dev, works (Andreas, 2026-12-07); made faster on his wish: "abgebrochen" at once when the page closes or a file fails, timeout 10 s / 30 s, sign of life also from transfer progress (submodule branch `andreas-upload-gone`, `c2f0ffb`, `c99b8cf`; reviewed, not merged); Andreas: merge, push, try on dev, then done
 - [ ] T-9 Container images and a distributed deployment: workers on a remote host via SSH tunnel (stopover), then hosts by role on the office network with automatic deploy from self-hosted runners (target) — started 2026-11-23
@@ -37,7 +30,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-56 [ready-for-agent] Classification changes move borders (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55
 - [ ] T-57 [ready-for-agent] Resets remove documents and corrections (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55, T-51
 - [ ] T-58 [ready-for-agent] Border measures in the golden comparison (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
-- [ ] T-61 Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — decisions in I-2, ADR-paragraph-82b-0009 (Proposed) — Blocked by: T-60
+- [ ] T-61 Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — decisions in I-2, ADR-paragraph-82b-0009 (Proposed)
+  Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [ ] T-44 Fair queues per project and all resources busy at once (Andreas, 2026-11-26, after the golden run on dev ran stage by stage): grill the design with Andreas first (skill `grilling`), then plan — each lane holds one queue per project in Redis, workers take from the projects in turn (a ring per priority, FAST first; delayed jobs skipped); `project_cap` becomes only a memory guard, so ingest and OCR run side by side; a semaphore for the `code` lane (CPU and memory, in config); order within a lane stays first come, first served (no "later stages first", Andreas); not chosen: a cap per lane (A), per-lane caps shared by active projects (B); ADR-paragraph-82b-0007 stays Proposed until this is decided, then its scheduling points are amended (Andreas, 2026-12-07)
 - [ ] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): (1) "Ihre Uploads" stays at its old state until the whole upload ends (with ~550 files it looks as if nothing happened); show the files as they arrive, without reloading the list for every file; (2) two select buttons ("Dateien auswählen" in the drop zone, "Ordner auswählen" below) feel redundant; one control for files or a folder; (3) refused files show only in the upload box (a few while uploading, all in the summary) and never in the list, files the browser leaves out (system and hidden files) nowhere; show both, with the reason; takes "names of skipped files shown" from T-27; (4) processing page: after a run with failed jobs there is no way to try them again ("Verarbeitung starten" appears only for new or failed files, a file's status follows only `ingest_file`), and the error count includes failed attempts that later succeeded; offer "Fehlgeschlagene erneut versuchen" and count a page as failed only when its last attempt failed (seen when 11 OCR pages failed on NUL and were read again through the api); progress 2026-12-07: a failed attempt that a later one replaced no longer counts as failed (submodule `b9203cd`), "Fehlgeschlagene erneut versuchen" still open
 - [ ] T-32 Certificate and address for dev: Let's Encrypt via DNS challenge (provider, token) instead of Caddy's own authority, DNS entry for the address (left open in T-11)
@@ -50,6 +44,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-60 Golden cleanup — done 2026-12-07 — converter and comparison side tools, local dump reader, independent recordings setting and source cleanup; reviewed and tested
+- [x] T-45 Golden comparison from dev dumps — done 2026-12-07 — replaced by the T-60 comparison side tool
+- [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
 - [x] T-59 Golden cleanup: product features vs side tools — done 2026-12-07 — grilled in three rounds: decisions in I-2, glossary (suggestion, correction, reference dataset, side tool), ADR-paragraph-82b-0009 Proposed; work in T-60 and T-61
 - [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34
 - [x] T-41 Findings table and anonymous error catalogue — done 2026-12-07 — built, `docs/Error_Catalogue.md` (empty); on `origin/andreas` with T-34
@@ -57,6 +54,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-39 Page-order proposals and content checks — done 2026-12-07 — built (`32ea1e4`); similarity threshold set after the first golden comparison
 - [x] T-38 Golden label proposals and approval — done 2026-12-07 — built except attachment proposals (need T-22); on `origin/andreas` with T-34
 - [x] T-37 Measures and report — done 2026-12-07 — built; grouping measured once document results exist (T-22); on `origin/andreas` with T-34
-- [x] T-51 Resets remove corrections, with a notice naming the stages — done 2026-12-07 — a reset of reading clears corrections, waiting marks and the applied classification; integration tests pass (submodule `4193344`)
-- [x] T-50 Apply changes: rework of what changed pages affect — done 2026-12-07 — pending corrections apply to embeddings and start run (submodule `da9bc48`; data model v46)
-- [x] T-49 Change a page's classification, "Vorschlag" and user mark — done 2026-12-07 — corrections saved beside the app suggestion and marked for application (submodule `24385ab`)

@@ -40,8 +40,11 @@ def main() -> None:
     before = compare(reference, read_pages(args.against, args.project)) if args.against else None
     changes = shift(before, result) if before else {}
     other_changes = difference(before, result) if before else None
-    for name, count in sorted(result.classes.items()):
-      print(f'{name}: {count.correct}/{count.total}' + (f' {changes[name]}' if before else ''))
+    class_names = result.classes.keys() | (before.classes.keys() if before else set())
+    for name in sorted(class_names):
+      count = result.classes.get(name)
+      measured = f'{count.correct}/{count.total}' if count else 'not measured'
+      print(f'{name}: {measured}' + (f' {changes[name]}' if before else ''))
     for name, status in sorted(result.documents.items()):
       previous = other_changes.documents.get(name, (None, None))[0] if other_changes else None
       print(f'document {name}: {status}' + (f' (before: {previous})' if other_changes else ''))
