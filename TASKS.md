@@ -54,6 +54,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-68 Apply golden cleanup retrospective — done 2026-12-07 — agreed workflow guidance added; mixed grouping fixed on `andreas-t60`
+  Instruction: "1 yes, 2 yes, 3 i dont think thats necessary, 4 yes, 5 yes" (Andreas, 2026-12-07 14:34 CET; scope: retrospective improvements; end: this session).
 - [x] T-60 Golden cleanup — done 2026-12-07 — converter and comparison side tools, local dump reader, independent recordings setting and source cleanup; reviewed and tested
 - [x] T-45 Golden comparison from dev dumps — done 2026-12-07 — replaced by the T-60 comparison side tool
 - [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
@@ -63,4 +65,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-40 Golden run snapshots — done 2026-12-07 — built; on `origin/andreas` with T-34
 - [x] T-39 Page-order proposals and content checks — done 2026-12-07 — built (`32ea1e4`); similarity threshold set after the first golden comparison
 - [x] T-38 Golden label proposals and approval — done 2026-12-07 — built except attachment proposals (need T-22); on `origin/andreas` with T-34
-- [x] T-37 Measures and report — done 2026-12-07 — built; grouping measured once document results exist (T-22); on `origin/andreas` with T-34
