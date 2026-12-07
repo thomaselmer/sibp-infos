@@ -16,6 +16,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: architecture for the processing unit complete; object storage Garage decided v26 (built when needed); ADRs 0002–0006 accepted (2026-12-07); 0007 waits for T-44, 0008 for the discussion of encryption (Andreas, 2026-12-07); golden dataset format when Andreas says it is ready; A8, A10, A11 deferred
 - [ ] T-1 Data model for the clean start — `docs/Data_Model.html` (v32), no open questions for the scope up to key info extraction; deviations from the concept wait for Thomas — started 2026-11-16
   Next: settle the deviations from the concept with Thomas; also pricing (D19) and plan names (D16) for the tiers
+- [ ] T-70 Waiting changes findable: the tree marks only pages with a user choice, so a page set back to "Vorschlag" after applying waits unseen (the API's waiting mark is not shown) — started 2026-12-07
+  Decided (Andreas, 2026-12-07): a page shows the user mark and, independently, a waiting mark (clock, tooltip "Wartet auf „Änderungen anwenden“"); nodes show the "geändert" count and, while above 0, a waiting count
+  Decided: a click on the pending count opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
+  Next: build in one session (`/implement T-70`): waiting count per node and document in the API, marks and counts in both views
 
 ## Blocked
 - [ ] T-46 [ready-for-agent] Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -25,7 +29,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## Open
 - [ ] T-53 [ready-for-agent] Fixed borders, weak inputs and attachments (T-21, ticket in `docs/Grouping_and_Classification.md`)
 - [ ] T-54 [ready-for-agent] "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
-- [ ] T-55 [ready-for-agent] Split and join with "Vorschlag", user borders as correction rows (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53, T-62
+- [ ] T-55 [ready-for-agent] Split and join with "Vorschlag", user borders as correction rows (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53, T-62, T-70
 - [ ] T-56 [ready-for-agent] Classification changes move borders (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55
 - [ ] T-57 [ready-for-agent] Resets remove documents, corrections stay (T-21, ticket in `docs/Grouping_and_Classification.md`; amended for ADR 0009) — Blocked by: T-55, T-62
 - [ ] T-58 [side-tool] [ready-for-agent] Border measures in the golden comparison, in `tools/golden` (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53

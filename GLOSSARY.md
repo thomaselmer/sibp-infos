@@ -97,6 +97,11 @@ order, a **document**, a link between documents, a **key info** or a **requireme
 processed again.
 _Avoid_: label, override
 
+**Waiting change** (wartende Änderung):
+A **correction**, or its undoing, that has not yet been handed to processing with **Apply changes**. Its sign on a
+page is the **waiting mark**; nodes above count their waiting changes.
+_Avoid_: pending change, unsaved change
+
 **Apply changes** (Änderungen anwenden):
 The user action that hands the collected **corrections** of a project to processing as one event.
 
