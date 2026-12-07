@@ -21,8 +21,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided: a click on the pending count opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
   Next: build in one session (`/implement T-70`): waiting count per node and document in the API, marks and counts in both views
 
-- [ ] T-62 [ready-for-agent] Corrections survive a reset (tracer) (T-61, ticket in `docs/Corrections_as_Data.md`) — started 2026-12-07
-  Next: built and reviewed on source branch `andreas-t62` (`7d620af`), docs v48 on `andreas-t62` here; Andreas: merge (migration and Data_Model v48 clash with T-64's, renumber the second one merged), then done
 ## Blocked
 - [ ] T-46 [ready-for-agent] Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
   Next: T-47 to T-51 done and on dev (submodule `4193344`); review fixes from the dev test on 2026-12-07 included
@@ -59,6 +57,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-62 Corrections survive a reset (tracer) — done 2026-12-07 — CORRECTION table replaces the page's user classification; resets keep corrections, applied state and waiting marks; source `7d620af`, data model v48
+  Instruction: "1 2 and 3" (Andreas, 2026-12-07 15:46 CET; scope: T-62 finish: add the FEATURES entry, merge `andreas-t62` into `andreas`, leave out the retro; end: this session)
 - [x] T-52 Documents in the "Dokumente" view (tracer) — done 2026-12-07 — borders, document assembly and view; source `8eac7f0`, data model v47
 - [x] T-68 Apply golden cleanup retrospective — done 2026-12-07 — agreed workflow guidance added; mixed grouping fixed on `andreas-t60`
   Instruction: "1 yes, 2 yes, 3 i dont think thats necessary, 4 yes, 5 yes" (Andreas, 2026-12-07 14:34 CET; scope: retrospective improvements; end: this session).
@@ -69,4 +69,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34
 - [x] T-41 Findings table and anonymous error catalogue — done 2026-12-07 — built, `docs/Error_Catalogue.md` (empty); on `origin/andreas` with T-34
 - [x] T-40 Golden run snapshots — done 2026-12-07 — built; on `origin/andreas` with T-34
-- [x] T-39 Page-order proposals and content checks — done 2026-12-07 — built (`32ea1e4`); similarity threshold set after the first golden comparison
