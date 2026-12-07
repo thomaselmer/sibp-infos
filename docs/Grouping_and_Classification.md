@@ -384,3 +384,107 @@ stage bar; paging (T-26).
 - Builds on T-47 to T-51 (tree, dots, classification changes, apply, resets).
 - Thomas confirms the PDF deviation (A03) and the correction workflow before prod.
 - The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page.
+
+## Tickets: slice Dokumente bilden (T-21)
+From the spec above, 2026-12-07, approved by Andreas. Entries in `TASKS.md`. After T-53, T-54, T-55 and T-58 can run
+in parallel; after T-55, T-56 and T-57.
+
+### T-52: Documents in the "Dokumente" view (tracer)
+**What to build:** the whole path once, with the batch start as the only fixed border: the app decides borders,
+builds documents, and the user sees them in a "Dokumente" view on the processing page.
+
+**Blocked by:** T-47 (built, not merged yet).
+
+- [ ] The border decision seam: window features in; decision, 0–1 score and the rules that fired out. The
+      prototype's rules (adapted as decided above) are its first implementation, chosen in configuration; weights,
+      threshold and score cap in `config/<env>.yaml`.
+- [ ] `decide_border` per pair of neighbouring pages in a batch, once `ocr_page` is done for its window; writes
+      `border_before`, `border_score`, `border_rules`. The batch's first page is a fixed border.
+- [ ] `assemble_document` per stretch once both borders are decided (a batch's last page counts once all its pages
+      are read); `DOCUMENT` rows, `PAGE.document_id`, `PAGE.position`.
+- [ ] One API call returns batches with their documents in Akt order (page count, worst state, unsure mark); another
+      returns the pages of one document.
+- [ ] A switch on the processing page between "Upload" and "Dokumente"; "Dokumente" is the default once documents
+      exist; collapsed at the start, only opened documents load their pages, states refresh with the status stream,
+      works at phone width; tooltip and accessible label for the unsure mark.
+- [ ] `docs/Data_Model.md` (and its HTML history): `DOCUMENT` as far as this slice needs it.
+- [ ] Unit tests of the seam (each rule, threshold, score mapping); backend tests through the API with the job pool;
+      component tests of the view.
+
+### T-53: Fixed borders, weak inputs and attachments
+**What to build:** documents follow the fixed borders and weak inputs decided in the grilling, and plans and plant
+photos appear nested under the document they belong to.
+
+**Blocked by:** T-52.
+
+- [ ] Fixed borders: a PDF's first and last page, a change between `process` and `keep` (`discard` pages skipped).
+- [ ] Weak inputs to the seam: skipped `discard` page between, folder change, same PDF file.
+- [ ] `discard` pages belong to no document; a PDF holding several documents is split by the rules.
+- [ ] `keep` documents get `attached_to_document_id` pointing to the `process` document before them and are shown
+      nested under it.
+- [ ] `docs/Data_Model.md`: the PDF deviation from the concept (A03), marked for Thomas.
+- [ ] Backend tests through the API; component test of the nesting.
+
+### T-54: "Ohne Dokument" and the tier cut
+**What to build:** no page is silently lost: each batch ends with its pages without a document and the reason, and
+a document crossing the tier limit is not built.
+
+**Blocked by:** T-53.
+
+- [ ] Each batch ends with "Ohne Dokument"; each page shows its reason: irrelevant, not read yet, failed, not
+      grouped yet, "über dem Tarif".
+- [ ] Only pages up to the last border within the tier limit go further; a document crossing it is not assembled.
+- [ ] No count of pages beyond the tier is sent (the margin stays silent).
+- [ ] A `discard` page there can be taken back through its dot (T-49).
+- [ ] Backend tests through the API; component test of the group and its reasons.
+
+### T-55: Split and join with "Vorschlag"
+**What to build:** the user corrects a border: splits a document at a page or joins it with the one before; the
+app's border stays as "Vorschlag"; "Änderungen anwenden" rebuilds the affected documents.
+
+**Blocked by:** T-53, T-50.
+
+- [ ] "Hier trennen" on a page and "Mit vorigem zusammenführen" on a document set the user's border beside the
+      app's; saved at once, shown straight away with a user mark, marked as waiting.
+- [ ] Choosing "Vorschlag" removes the user's border and the mark.
+- [ ] Allowed across a PDF's start or end and a folder change; refused with a short reason at a batch start and at a
+      change between `process` and `keep`.
+- [ ] Each correction records `document_split` or `documents_joined` (page; user).
+- [ ] The waiting count of the processing status includes border changes; "Änderungen anwenden" re-assembles the
+      stretches whose effective border (the user's if set, else the app's) changed.
+- [ ] A re-run of `decide_border` writes only the app's border; the user's stays.
+- [ ] Tooltip and accessible label: who set the border, the app's suggestion.
+- [ ] `docs/Data_Model.md`: user border and waiting mark on PAGE; "Split document" and "Join documents" as built.
+- [ ] Backend tests through the API with the job pool; component tests of the controls, refusal, mark and count.
+
+### T-56: Classification changes move borders
+**What to build:** applying a changed page classification also moves the borders it affects.
+
+**Blocked by:** T-55.
+
+- [ ] "Änderungen anwenden" re-runs `decide_border` for every border whose window holds a page with a changed
+      classification and re-assembles what changed.
+- [ ] User borders stay; one whose page became `discard` lapses, and a notice names it.
+- [ ] Backend tests through the API; component test of the notice.
+
+### T-57: Resets remove documents and corrections
+**What to build:** resetting grouping or an earlier stage removes documents, app borders and user borders, and the
+user is told beforehand.
+
+**Blocked by:** T-55, T-51.
+
+- [ ] A reset of grouping or an earlier stage removes documents, app borders, user borders and their waiting marks.
+- [ ] The confirmation names the stages and says their results and the user's corrections are removed.
+- [ ] Backend test through the API; component test of the confirmation.
+
+### T-58: Border measures in the golden comparison
+**What to build:** the golden comparison reports how well the app forms documents.
+
+**Blocked by:** T-53.
+
+- [ ] Each golden document (subfolder) is reported as right (same pages in one document), split, or joined (with
+      pages of another).
+- [ ] Counted twice: with and without the folder-change input; Bescheide also on their own.
+- [ ] Extended where `golden_compare` lives now (submodule branch `andreas-modes-readme`); where golden tools live
+      stays open in I-2.
+- [ ] Unit tests on made-up folders and documents.
