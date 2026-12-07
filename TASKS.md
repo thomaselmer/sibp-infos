@@ -29,12 +29,12 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-56 [ready-for-agent] Classification changes move borders (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55
 - [ ] T-57 [ready-for-agent] Resets remove documents and corrections (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55, T-51
 - [ ] T-58 [ready-for-agent] Border measures in the golden comparison (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
-- [ ] T-61 [ready-for-agent] Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — spec in `docs/Corrections_as_Data.md`, decisions in I-2, ADR-paragraph-82b-0009 (Proposed); tickets T-62 to T-66 — Blocked by: T-60
+- [ ] T-61 [ready-for-agent] Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — spec in `docs/Corrections_as_Data.md`, decisions in I-2, ADR-paragraph-82b-0009 (Proposed); tickets T-62 to T-66
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
-- [ ] T-62 [ready-for-agent] Corrections survive a reset (tracer) (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-60
+- [ ] T-62 [ready-for-agent] Corrections survive a reset (tracer) (T-61, ticket in `docs/Corrections_as_Data.md`)
 - [ ] T-63 [ready-for-agent] Suggestions carry their model (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-62
-- [ ] T-64 [ready-for-agent] Switches for tuning with corrections (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-60
-- [ ] T-65 [ready-for-agent] Export a project as a reference dataset (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-63, T-64, T-60
+- [ ] T-64 [ready-for-agent] Switches for tuning with corrections (T-61, ticket in `docs/Corrections_as_Data.md`)
+- [ ] T-65 [ready-for-agent] Export a project as a reference dataset (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-63, T-64
 - [ ] T-66 [side-tool] [ready-for-agent] Compare reads the export (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-65
 - [ ] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — waits for the portable checker (Andreas builds it in his own tooling)
   Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
