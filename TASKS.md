@@ -25,7 +25,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## Open
 - [ ] T-70 [ready-for-agent] Waiting changes findable: waiting mark on pages, waiting count on nodes, "N wartend · anzeigen" opens them, both views — spec in `docs/Waiting_Changes.md` — Blocked by: T-54
   Decided (Andreas, 2026-12-07): a page shows the user mark and, independently, a waiting mark (clock, tooltip "Wartet auf „Änderungen anwenden“"); nodes show the "geändert" count and, while above 0, a waiting count
-  Decided: a click on the pending count opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
+  Decided: a link "N wartend · anzeigen" beside the apply button (the button keeps applying) opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
 - [ ] T-53 [ready-for-agent] Fixed borders, weak inputs and attachments (T-21, ticket in `docs/Grouping_and_Classification.md`)
 - [ ] T-54 [ready-for-agent] "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
 - [ ] T-55 [ready-for-agent] Split and join with "Vorschlag", user borders as correction rows (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53, T-62, T-70
