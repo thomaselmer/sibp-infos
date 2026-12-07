@@ -57,8 +57,7 @@ stateDiagram-v2
 
 ## 3. How jobs block each other
 
-- **Dependencies** (`JOB_DEPENDENCY`): "B may only start after A is done". Not used by any job type yet;
-  `decide_border` (T-21) will be the first, waiting for the reading of every page in its window.
+- **Dependencies** (`JOB_DEPENDENCY`): "B may only start after A is done". `decide_border` waits for the reading of every page in its window.
 - **Targets** (`JOB_TARGET`): a job reads or writes objects (a file, a page). It only starts if none of its write
   targets is in use and none of its read targets is being written.
 - Among runnable jobs: lower priority first (0 = "Apply changes", 1 = normal), then creation order.
@@ -78,20 +77,20 @@ flowchart LR
   subgraph waiting["waiting"]
     E3["embed_page<br/>page 3<br/>writes page 3"]
     E2["embed_page<br/>page 2<br/>writes page 2"]
-    B23["decide_border 2|3<br/>(T-21, later)<br/>reads pages 1–4"]
+    B12["decide_border 1|2<br/>writes page 2; reads 1, 3, 4"]
   end
   O3 -. "target busy:<br/>page 3 is written" .-> E3
-  O1 -- "dependency done" --> B23
-  O2 -- "dependency done" --> B23
-  O3 -- "dependency open" --> B23
+  O1 -- "dependency done" --> B12
+  O2 -- "dependency done" --> B12
+  O3 -- "dependency open" --> B12
   E2:::ready
   classDef ready stroke-width:3px
 ```
 
 ## 4. Job types and how they follow each other
 
-Today the chain runs through follow-ups: when a job's result is written, its job type returns the next jobs. Dashed:
-planned in the slices T-21 to T-24.
+Ingest and start-run schedule border jobs as each page window becomes available; each waits for the reading of its window.
+A decided stretch schedules document assembly. Dashed links are planned work.
 
 ```mermaid
 flowchart LR
@@ -99,8 +98,12 @@ flowchart LR
   SR -. "catch-up: pages not read<br/>or not embedded" .-> OP
   IF --> OP["ocr_page<br/>per page · writes page"]
   OP -- "if process + text" --> EP["embed_page<br/>per page · writes page"]
-  OP -.-> DB["decide_border<br/>per pair of pages"]
-  DB -.-> AD["assemble_document<br/>per stretch"]
+  IF -- "page window available" --> DB["decide_border<br/>per pair of pages"]
+  SR -. "catch-up" .-> DB
+  OP -- "window read" --> DB
+  DB --> AD["assemble_document<br/>per stretch"]
+  IF -- "single-page batch" --> AD
+  OP -- "single page read" --> AD
   AD -.-> FS["find_sections<br/>per document"]
   FS -.-> CD["classify_document<br/>per document"]
 ```
