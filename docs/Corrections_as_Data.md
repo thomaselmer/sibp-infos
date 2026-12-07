@@ -207,6 +207,9 @@ default, and prod refuses to start with the environment switch on.
 **What to build:** Andreas exports one project's state as a reference dataset with an admin command, where both
 switches allow it.
 
+Spec: `docs/Reference_Export.md` (grilled 2026-12-07); it replaces "document key empty until documents exist"
+below with `document_key` empty until T-55 and a `suggested_document` column.
+
 **Blocked by:** T-63, T-64, T-60
 
 **Status:** ready-for-agent
