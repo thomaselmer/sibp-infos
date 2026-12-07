@@ -4,8 +4,6 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-65 [ready-for-agent] Export a project as a reference dataset (T-61) — spec in `docs/Reference_Export.md` (grilled 2026-12-07) — started 2026-12-07
-  Next: implemented on source branch `andreas-t65` (`84aaeab`, `5b36c4b`; `app.tools.export_reference`, 9 integration tests, reviewed); Andreas merges it into `andreas` and moves the submodule pointer, then T-66 can start
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
   Next: T-53 pushed together with T-63 (source `fa7a518`, deploy to dev started 2026-12-07); Andreas tries the documents view on dev; T-54 and T-58 can start, T-55 waits for T-70; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod
@@ -38,7 +36,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-61 [ready-for-agent] Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — spec in `docs/Corrections_as_Data.md`, decisions in I-2, ADR-paragraph-82b-0009 (Accepted); tickets T-62 to T-66
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [ ] T-73 A per-page "reviewed" mark, so an uncorrected suggestion counts as a known value in an export (T-65 Q5: "a now b later", Andreas, 2026-12-07)
-- [ ] T-66 [side-tool] [ready-for-agent] Compare reads the export (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-65
+- [ ] T-66 [side-tool] [ready-for-agent] Compare reads the export (T-61, ticket in `docs/Corrections_as_Data.md`)
 - [ ] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — waits for the portable checker (Andreas builds it in his own tooling)
   Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
   Scope: claim/close/parent rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; migrate tickets T-52 to T-66 and their specs (no status header yet) and the lines over 300 characters
@@ -55,6 +53,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-65 Export a project as a reference dataset — done 2026-12-07 — `app.tools.export_reference` writes one CSV row per page (correction else suggestion, model, suggested document, ids), only where tuning is allowed and the project agrees; source `0a67c32`, pushed (deploy to dev)
+  Instruction: "merge and push" (Andreas, 2026-12-07; scope: T-65 finish: merge `andreas-t65` into `andreas` in both repositories and push; end: done)
 - [x] T-69 CI runs the integration tests and frontend checks before deploying — done 2026-12-07 — a `checks` job on any dev host gates every deploy: lint, unit, integration tests on their own PostgreSQL/Redis/Garage (`p82b-ci`), `tsc`, `vitest`; tests need no model key; source `384da5f`, pushed
   Instruction: "do 1A, 2 and 3" (Andreas, 2026-12-07; scope: T-69 open points: checks job, clear runner variables, one test database fixture; end: done)
   Instruction: "yes register it, merge and push", "also cleanup" (Andreas, 2026-12-07 23:45 CET; scope: T-69 finish; the flaky test was already T-72, so nothing new registered; end: done)
@@ -70,4 +70,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "1 yes, 2 yes, 3 i dont think thats necessary, 4 yes, 5 yes" (Andreas, 2026-12-07 14:34 CET; scope: retrospective improvements; end: this session).
 - [x] T-60 Golden cleanup — done 2026-12-07 — converter and comparison side tools, local dump reader, independent recordings setting and source cleanup; reviewed and tested
 - [x] T-45 Golden comparison from dev dumps — done 2026-12-07 — replaced by the T-60 comparison side tool
-- [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
