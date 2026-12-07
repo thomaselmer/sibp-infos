@@ -445,7 +445,7 @@ a document crossing the tier limit is not built.
 **What to build:** the user corrects a border: splits a document at a page or joins it with the one before; the
 app's border stays as "Vorschlag"; "Änderungen anwenden" rebuilds the affected documents.
 
-**Blocked by:** T-53, T-50.
+**Blocked by:** T-53, T-50, T-62.
 
 - [ ] "Hier trennen" on a page and "Mit vorigem zusammenführen" on a document set the user's border beside the
       app's; saved at once, shown straight away with a user mark, marked as waiting.
@@ -457,7 +457,9 @@ app's border stays as "Vorschlag"; "Änderungen anwenden" rebuilds the affected 
       stretches whose effective border (the user's if set, else the app's) changed.
 - [ ] A re-run of `decide_border` writes only the app's border; the user's stays.
 - [ ] Tooltip and accessible label: who set the border, the app's suggestion.
-- [ ] `docs/Data_Model.md`: user border and waiting mark on PAGE; "Split document" and "Join documents" as built.
+- [ ] The user's border is a correction of kind border (the correction rows of T-62, ADR-paragraph-82b-0009), with
+      its waiting mark; `docs/Data_Model.md` and "Split document" and "Join documents" as built (amended
+      2026-12-07; was: user border on PAGE).
 - [ ] Backend tests through the API with the job pool; component tests of the controls, refusal, mark and count.
 
 ### T-56: Classification changes move borders

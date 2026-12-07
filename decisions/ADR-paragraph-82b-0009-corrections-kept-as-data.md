@@ -1,8 +1,8 @@
 # ADR-paragraph-82b-0009: Corrections are kept as data and survive reruns and resets
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-07
-- **Decided by:** —
+- **Decided by:** Andreas, 2026-12-07
 
 ## Context
 Users correct what processing suggests, e.g. a page's classification (T-46 to T-51). Andreas wants to tune
@@ -14,10 +14,14 @@ that is not kept when it is made cannot be recovered later. Worked out with Andr
 in I-2).
 
 ## Decision
-- A correction is kept as one current row per corrected object and kind (page classification now; borders and order
-  later): the suggestion at that moment, the user's choice, the model or version that made the suggestion, who and
-  when. A later correction of the same object replaces the row.
-- Corrections survive a rerun and a reset; they are removed only with their object (file or page).
+- A correction is kept as one current row per corrected object and kind: the suggestion at that moment, the user's
+  choice, the model or version that made the suggestion, who and when. A later correction of the same object
+  replaces the row.
+- This covers every object processing suggests something about, not only pages and files: a page's classification
+  now; borders and page order next; later documents, links between documents (e.g. an attachment to its main
+  document), key infos and requirements.
+- Corrections survive a rerun and a reset; they are removed only when the user removes what they are about (e.g. a
+  file or a page), and a correction of a link goes when either end goes.
 - Processing quality is always measured on the suggestion, never on the corrected value.
 - An admin command exports one project's state as a reference dataset: per page, identified by the application's
   page identity, the suggestion, the correction if any, and the model or version; no user names.
@@ -36,6 +40,9 @@ in I-2).
 ## Consequences
 - The data model gets a correction row per object and kind; T-51's behaviour and the rerun note in
   `docs/Data_Model.md` are reversed (T-61).
+- Objects that processing builds anew on a rerun or reset (documents, key infos, requirements) need an identity that
+  survives the rebuild before they can be corrected, e.g. anchored to their pages or text position; how is decided
+  when the first such correction is built.
 - After a rerun, the application shows the user's choice where a correction exists and the new suggestion is kept
   beside it.
 - The reference dataset format is described in this repository's docs; side tools read only that format.

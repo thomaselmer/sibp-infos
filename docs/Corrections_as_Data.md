@@ -1,6 +1,6 @@
 # Corrections as data (T-61)
 
-Spec for T-61 `[ready-for-agent]`. Decisions: I-2 (rounds 1 to 3 of 2026-12-07), ADR-paragraph-82b-0009 (Proposed).
+Spec for T-61 `[ready-for-agent]`. Decisions: I-2 (rounds 1 to 3 of 2026-12-07), ADR-paragraph-82b-0009 (Accepted).
 Terms: `GLOSSARY.md` (suggestion, correction, reference dataset, side tool). Builds on T-60 (`docs/Golden_Cleanup.md`):
 the reference dataset format and compare exist there.
 

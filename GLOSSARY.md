@@ -92,8 +92,9 @@ on.
 _Avoid_: prediction, app result
 
 **Correction** (D02):
-A user's choice that replaces the **suggestion** for one object, e.g. a page's classification, a border or an
-order; it stays when the object is processed again.
+A user's choice that replaces the **suggestion** for one object, e.g. a page's classification, a border, a page
+order, a **document**, a link between documents, a **key info** or a **requirement**; it stays when the object is
+processed again.
 _Avoid_: label, override
 
 **Apply changes** (Änderungen anwenden):
