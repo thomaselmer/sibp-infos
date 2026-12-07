@@ -22,6 +22,7 @@ class Page:
   file_id: str | None = None
   file_page_count: int | None = None
   model: str | None = None
+  page_id: str | None = None
 
 
 @dataclass(frozen=True)

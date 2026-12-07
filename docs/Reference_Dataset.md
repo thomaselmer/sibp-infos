@@ -14,8 +14,9 @@ The key `(file_hash, page_index)` identifies a page only when the file content i
 reference. Ambiguous files, unmatched files and files outside mapped type folders are reported and not measured.
 The converter takes page indexes from the uploaded pages in the application export (below). Regenerate the
 reference after new pages arrive. Where the export holds a user's correction for a page, the correction wins over the
-folder's classification (I-2 round 3). When a file in a document is missing or incomplete, its remaining pages have
-no document key, so a partial document is not reported as an exact grouping.
+folder's classification (I-2 round 3). A correction on a page the converter cannot place (unmatched, ambiguous or
+unmapped file) is listed under `corrections_not_in_reference` by page id. When a file in a document is missing or
+incomplete, its remaining pages have no document key, so a partial document is not reported as an exact grouping.
 The converter uses a type folder and its first child folder as a document key. A file directly in the type folder is
 a document only when `loose_files_as_documents` in `types.csv` says so. Nested files below a document folder share
 that document key. `types.csv` is UTF-8 with `folder`, `classification`, `document_type` and
@@ -55,6 +56,7 @@ command reports their number.
 | `suggestion_model` | Not used | Listed as the models measured (empty: `unknown`) |
 | `suggested_document` | Not used | The measured document of the page |
 | `file_id`, `file_page_count` | Find duplicate uploads and incomplete documents | Find duplicate uploads |
-| `classification`, `document_key`, `page_id` | Not used | Not used |
+| `page_id` | Names corrected pages that do not reach the reference | Not used |
+| `classification`, `document_key` | Not used | Not used |
 
 A file without all export columns is refused, so a reference is never taken for an export.

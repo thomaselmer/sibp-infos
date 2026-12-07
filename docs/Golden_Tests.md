@@ -17,7 +17,8 @@ The loop:
 3. Export the project with the application's admin command `app.tools.export_reference` (source readme). It runs only
    where `tuning_with_corrections` is on and the project agrees (`app.tools.set_tuning`).
 4. Convert the dataset with that export into a reference. Where the export holds a correction for a page, the
-   correction wins over the folder's classification.
+   correction wins over the folder's classification; a correction on a page that does not reach the reference is
+   listed under `corrections_not_in_reference`.
 5. Compare the export with the reference: this is the baseline.
 6. Change the processing, reset or rerun the project in the application, and export again into a new file.
 7. Compare the new export with the reference, `--against` the earlier export, to see the change.

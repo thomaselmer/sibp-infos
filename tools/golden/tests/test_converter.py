@@ -160,3 +160,24 @@ def test_a_correction_in_the_application_wins_over_the_folder(tmp_path):
     ReferencePage(digest, 0, 'discard', '1_invoices/two-pages.pdf'),
     ReferencePage(digest, 1, 'process', '1_invoices/two-pages.pdf'),
   ]
+
+
+def test_corrections_that_do_not_reach_the_reference_are_reported(tmp_path):
+  (tmp_path / '1_invoices').mkdir()
+  (tmp_path / '1_invoices' / 'placed.pdf').write_bytes(b'placed')
+  (tmp_path / '9_unmapped').mkdir()
+  (tmp_path / '9_unmapped' / 'unmapped.pdf').write_bytes(b'unmapped')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n1_invoices,process,invoice,true\n'
+  )
+  placed, unmapped, absent = (hashlib.sha256(content).hexdigest() for content in (b'placed', b'unmapped', b'absent'))
+  result = convert(tmp_path, [
+    Page(placed, 0, 'process', None, correction='keep', file_id='f1', page_id='p1'),
+    Page(unmapped, 0, 'process', None, correction='keep', file_id='f2', page_id='p2'),
+    Page(absent, 0, 'process', None, correction='discard', file_id='f3', page_id='p3'),
+    Page(absent, 1, 'process', None, file_id='f3', page_id='p4'),
+  ])
+  assert result.pages == [ReferencePage(placed, 0, 'keep', '1_invoices/placed.pdf')]
+  assert result.gaps['corrections_not_in_reference'] == ['p2', 'p3']
