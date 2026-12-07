@@ -144,3 +144,91 @@ that export instead of a database dump.
 - Work in worktrees of their own, on branches from `andreas`; no AI material or reference to this repository in the
   submodule's files or commits.
 - The ADR stays Proposed until Andreas accepts it.
+
+## Tickets
+
+Entries T-62 to T-66 in `TASKS.md`; work them blockers first, each in a fresh session with `/implement`.
+
+### T-62: Corrections survive a reset (tracer)
+
+**What to build:** a user's correction of a page's classification is kept as a correction of its own and survives a
+reset of reading; the application keeps showing the user's choice, and a new reading writes its suggestion beside it.
+
+**Blocked by:** T-60
+
+**Status:** ready-for-agent
+
+- [ ] A correction is one row per project, kind and object: the suggestion it replaced, the user's choice, who and
+  when; a later correction replaces it, undoing deletes it
+- [ ] Existing user classifications are carried over by the migration (suggestion from the page, model unknown), and
+  the page's own column for them goes
+- [ ] The API's page responses still give the user's classification; correcting and "Änderungen anwenden" work as
+  before
+- [ ] A reset of reading keeps corrections, the applied classification and waiting marks; a new reading writes a new
+  suggestion beside them
+- [ ] The notice before a reset says that corrections stay
+- [ ] Removing a file or page removes its corrections
+- [ ] The correction falls under the project's Row Level Security
+- [ ] `docs/Data_Model.md` and `.html` updated, the rerun note reversed; resets in `docs/Architecture.md` updated
+
+### T-63: Suggestions carry their model
+
+**What to build:** every suggestion of a page's classification is stored with the name of the model that made it, so
+a correction records which model the user disagreed with.
+
+**Blocked by:** T-62
+
+**Status:** ready-for-agent
+
+- [ ] `ocr_page` stores the model name its answer reports with the page's suggestion
+- [ ] A reset of reading clears it with the suggestion
+- [ ] A new correction copies the suggestion's model; a correction carried over keeps "unknown"
+- [ ] Replayed and fake answers store the model name they report
+- [ ] The data model document shows the new field
+
+### T-64: Switches for tuning with corrections
+
+**What to build:** an environment can allow tuning with corrections, and a project can agree to it; both are off by
+default, and prod refuses to start with the environment switch on.
+
+**Blocked by:** T-60
+
+**Status:** ready-for-agent
+
+- [ ] A setting in `config/<env>.yaml`, off by default; prod refuses to start with it on (as for recordings and the
+  fake model)
+- [ ] A flag on the project for its agreement, off by default
+- [ ] An admin command beside the tier tool sets and clears the flag and lists projects with it
+- [ ] The source's readme describes the setting and the command
+- [ ] The data model document shows the flag
+
+### T-65: Export a project as a reference dataset
+
+**What to build:** Andreas exports one project's state as a reference dataset with an admin command, where both
+switches allow it.
+
+**Blocked by:** T-63, T-64, T-60
+
+**Status:** ready-for-agent
+
+- [ ] Writes the reference dataset format of T-60: per page the application's page identity, the file's content
+  hash, the page index, the suggestion with its model, the correction (choice) if any; document key empty until
+  documents exist
+- [ ] Contains no user names
+- [ ] Refuses with a clear message when the environment switch or the project's flag is off
+- [ ] Reads through the modules' public interfaces
+- [ ] The source's readme describes the command
+
+### T-66 `[side-tool]`: Compare reads the export
+
+**What to build:** compare in the side tools measures a run from the export, so it no longer needs a database dump,
+Docker or knowledge of the database tables.
+
+**Blocked by:** T-65
+
+**Status:** ready-for-agent
+
+- [ ] Compare reads export files; the temporary dump reader of T-60 is removed
+- [ ] A correction in the export never changes the measure; the suggestion is measured
+- [ ] The reference dataset format document describes the fields the export fills
+- [ ] `docs/Golden_Tests.md` describes the loop with the export
