@@ -57,8 +57,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [x] T-77 The converter reports corrections that do not reach the reference — done 2026-12-08 — a correction on a page the converter cannot place (unmatched, unmapped, uploaded or on the share twice) is listed by page id under `corrections_not_in_reference`
   Instruction: "merge and remove the worktrees" (Andreas, 2026-12-08; scope: T-66/T-77 finish: merge `andreas-t77` into `andreas`, remove the session's worktree; end: done)
+  Instruction: "skip the retro" (Andreas, 2026-12-08; scope: the retro step for T-66 and T-77; end: done)
 - [x] T-66 Compare reads the export — done 2026-12-08 — the golden converter and compare read `app.tools.export_reference` files instead of a dump (dump reader, Docker and psycopg gone); corrections go on top of the reference, the suggestion is measured, models are listed
   Instruction: "yes to 1 2 3 explain 4" (Andreas, 2026-12-08; scope: T-66 finish: merge `andreas-t66` into `andreas`, FEATURES line, republish `Architecture.html` (v48); explain only the gap for dropped corrections; end: done)
+  Instruction: "skip the retro" (Andreas, 2026-12-08; scope: the retro step for T-66 and T-77; end: done)
 - [x] T-54 "Ohne Dokument" and the tier cut — done 2026-12-08 — each batch ends with its pages without a document and their reason; "über dem Tarif" one flag without count; cut at the last border decided on read pages; source `4b5a137`, pushed to dev
   Decided: "id take the last border which was fully decideable with all read pages," (Andreas, 2026-12-07 23:43 CET; the tier cut is the last border whose whole window is read; a border whose window reaches past the limit waits for a larger tier)
   Instruction: "i accept, you can merge and pusn" (Andreas, 2026-12-07 23:59 CET; scope: T-54 finish: merge `andreas-t54` into `andreas` in both repositories and push; end: this session)
