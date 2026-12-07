@@ -18,7 +18,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: settle the deviations from the concept with Thomas; also pricing (D19) and plan names (D16) for the tiers
 - [ ] T-69 CI: run the integration tests (PostgreSQL, Redis) and the frontend checks (`tsc`, `vitest`) before deploying; today `deploy-dev.yaml` runs only `ruff` and the backend unit tests (T-52 retro, 2026-12-07) — started 2026-12-07
   Also: 35 integration tests fail without `OPENAI_API_KEY` (19 already on old `andreas`, 16 in the T-52 grouping tests, merge 2026-12-07); make them use the fake model or recordings, or create the client only when used
-  Next: built and reviewed on source branch `andreas-t69` (`709dccf`, `b034ee7`), checks run by hand in a clean copy, green; Andreas merges and pushes (the workflow itself has not run on GitHub yet)
+  Next: built and reviewed on source branch `andreas-t69` (`709dccf`, `b034ee7`, `b2c63a6`: checks job gates every deploy, runner variables cleared), checks run by hand in a clean copy; known flaky test `test_one_retry_recovers_grouping_with_a_distant_ingest_failure` (also on `a77edbb`) can stop a deploy; Andreas merges and pushes (the workflow itself has not run on GitHub yet)
 
 ## Blocked
 - [ ] T-46 [ready-for-agent] Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
