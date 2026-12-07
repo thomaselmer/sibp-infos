@@ -64,6 +64,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "i accept, you can merge and pusn" (Andreas, 2026-12-07 23:59 CET; scope: T-54 finish: merge `andreas-t54` into `andreas` in both repositories and push; end: this session)
   Instruction: "yes and run retor" (Andreas, 2026-12-08; scope: T-54 finish: add the FEATURES entry, run the retro; end: this session)
   Instruction: "do it as proposed but add 6 to t72" (Andreas, 2026-12-08 00:15 CET; scope: T-54 retro: tickets T-78 to T-80 (first numbered T-74 to T-76, taken by T-67 and renumbered), flaky pool test into T-72, deploy checks as one script in the source, glossary "Tier cut", memory note on test databases; end: this session)
+  Retro done: deploy checks are `scripts/checks.sh` in the source (`20d46c5`, pushed to dev 2026-12-08), called by `deploy-dev.yaml`
 - [x] T-65 Export a project as a reference dataset — done 2026-12-07 — `app.tools.export_reference` writes one CSV row per page (correction else suggestion, model, suggested document, ids), only where tuning is allowed and the project agrees; source `0a67c32`, pushed (deploy to dev)
   Instruction: "merge and push" (Andreas, 2026-12-07; scope: T-65 finish: merge `andreas-t65` into `andreas` in both repositories and push; end: done)
   Instruction: "yes to both" (Andreas, 2026-12-08; scope: T-65 finish: add the FEATURES entry, remove its worktrees, branches and test databases; end: done)
