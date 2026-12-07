@@ -3,3 +3,4 @@
 - The processing page shows each page’s classification and reading state.
 - On the processing page, users can correct a read page’s classification and restore the app’s suggestion.
 - Page classification corrections can be applied together, updating affected embeddings; starting a run applies them too.
+- The processing page groups read pages into documents within each upload batch and marks uncertain borders.

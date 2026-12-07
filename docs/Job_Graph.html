@@ -94,7 +94,7 @@ stateDiagram-v2
     <h2>3. How jobs block each other</h2>
     <p>Two kinds of links decide when a waiting job may run:</p>
     <ul>
-      <li><strong>Dependencies</strong> (table <code>JOB_DEPENDENCY</code>): "B may only start after A is done". Not used by any job type yet; <code>decide_border</code> (T-21) will be the first, waiting for the reading of every page in its window.</li>
+      <li><strong>Dependencies</strong> (table <code>JOB_DEPENDENCY</code>): "B may only start after A is done". <code>decide_border</code> waits for the reading of every page in its window.</li>
       <li><strong>Targets</strong> (table <code>JOB_TARGET</code>): each job reads or writes objects (a file, a page). A job only starts if none of its write targets is in use, and none of its read targets is being written.</li>
     </ul>
     <div class="diagram"><pre class="mermaid">
@@ -109,12 +109,12 @@ flowchart LR
   subgraph waiting["waiting"]
     E3["embed_page<br/>page 3<br/>writes page 3"]
     E2["embed_page<br/>page 2<br/>writes page 2"]
-    B23["decide_border 2|3<br/>(T-21, later)<br/>reads pages 1–4"]
+    B12["decide_border 1|2<br/>writes page 2; reads 1, 3, 4"]
   end
   O3 -. "target busy:<br/>page 3 is written" .-> E3
-  O1 -- "dependency done" --> B23
-  O2 -- "dependency done" --> B23
-  O3 -- "dependency open" --> B23
+  O1 -- "dependency done" --> B12
+  O2 -- "dependency done" --> B12
+  O3 -- "dependency open" --> B12
   E2:::ready
   classDef ready stroke-width:3px
 </pre></div>
@@ -123,15 +123,19 @@ flowchart LR
 
   <section>
     <h2>4. Which job types exist and how they follow each other</h2>
-    <p>Today the chain runs through <strong>follow-ups</strong>: when a job's result is written, its job type returns the next jobs. Dashed: planned in the slices T-21 to T-24.</p>
+    <p>Ingest and start-run schedule border jobs as each page window becomes available; each waits for the reading of its window. A decided stretch schedules document assembly. Dashed links are planned work.</p>
     <div class="diagram"><pre class="mermaid">
 flowchart LR
   SR(["Verarbeitung starten"]) --> IF["ingest_file<br/>per file · writes file"]
   SR -. "catch-up: pages not read<br/>or not embedded" .-> OP
   IF --> OP["ocr_page<br/>per page · writes page"]
   OP -- "if process + text" --> EP["embed_page<br/>per page · writes page"]
-  OP -.-> DB["decide_border<br/>per pair of pages"]
-  DB -.-> AD["assemble_document<br/>per stretch"]
+  IF -- "page window available" --> DB["decide_border<br/>per pair of pages"]
+  SR -. "catch-up" .-> DB
+  OP -- "window read" --> DB
+  DB --> AD["assemble_document<br/>per stretch"]
+  IF -- "single-page batch" --> AD
+  OP -- "single page read" --> AD
   AD -.-> FS["find_sections<br/>per document"]
   FS -.-> CD["classify_document<br/>per document"]
 </pre></div>

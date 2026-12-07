@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v46** · 2026-12-07
+Status: **draft** · current version **v47** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -88,7 +88,9 @@ Decided (Andreas, 2026-11-17): page turning stays inside ocr_page; duplicate che
 
 Decided (Andreas, 2026-11-25, v42), grouping: grouping runs per batch, the files of one press of "Verarbeitung starten"; within a batch the api orders the files by relative path. The batch's first page and every change between process and keep pages (discard pages skipped) and between photos and PDF pages (v32) are fixed borders. discard pages belong to no document; a skipped discard page ("separator between") and a change of folder are weak inputs only. keep pages form documents of their own; assemble_document attaches each to the process document right before it (DOCUMENT.attached_to_document_id); a later batch never joins an older document. The border decision and the type decision sit behind a seam each, so a trained model can replace the rules later. Plan and reasons: `Grouping_and_Classification.md`.
 
-## Entity-relationship diagram (v43)
+Built in the document tracer (v47): DOCUMENT has its project and batch; its pages hold document_id and their position within it. A batch start is a fixed border; the prototype rules decide other borders from the read window and store the decision, confidence and fired rules. A confidence below the configured cutoff (0.7 initially) marks the adjacent documents as unsure. PDF borders, classification boundaries, attachments, the tier cut and corrections follow in later tickets.
+
+## Entity-relationship diagram (v47)
 
 ```mermaid
 erDiagram
@@ -214,7 +216,7 @@ string applied_classification "nullable, last applied user correction"
 boolean classification_pending "a change awaits application"
 string border_before "open, new_document, continuation"
 float border_score "nullable, confidence 0 to 1 that border_before is right"
-jsonb border_rules "nullable, names and points of the rules that fired"
+jsonb border_rules "nullable, fixed border or names of the rules that fired"
 string duplicate_state "nullable, original or duplicate"
 text text "OCR text of this page; confidential"
 vector embedding "nullable, from text"
@@ -269,6 +271,7 @@ bool has_ergeht_an
 DOCUMENT {
 uuid id PK
 uuid project_id FK
+int batch "the upload batch whose pages form the document"
 uuid attached_to_document_id FK "nullable, main document of an attachment"
 uuid duplicate_of_document_id FK "nullable, original of a duplicate"
 string document_type
