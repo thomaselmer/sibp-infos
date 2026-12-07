@@ -3,3 +3,4 @@
 - The processing page shows each page’s classification and reading state.
 - On the processing page, users can correct a read page’s classification and restore the app’s suggestion.
 - Page classification corrections can be applied together, updating affected embeddings; starting a run applies them too.
+- Convert the golden dataset to a reference and compare processing suggestions against local database dumps.
