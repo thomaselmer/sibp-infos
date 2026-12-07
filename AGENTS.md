@@ -114,6 +114,13 @@ Python/FastAPI, SQLAlchemy, Next.js/TypeScript, PostgreSQL with pgvector. Detail
 
 ## Agent skills
 
+### Skill flow (fixed)
+
+Work follows the skills' main flow: decisions are grilled (`grilling` with `domain-modeling`), never asked in ad-hoc
+question dialogs; then `to-spec`, `to-tickets`, `implement` with `tdd`, `code-review` and `retro`, as the size of the
+work calls for. A step is left out only when the person the agent works for explicitly says so; record their words in
+the task entry.
+
 ### Issue tracker
 
 Tasks in `TASKS.md` are the issue tracker; no GitHub issues or pull requests. See `docs/agents/issue-tracker.md`.
