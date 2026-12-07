@@ -1,6 +1,7 @@
 # Tracker takeover — spec (T-67)
 
-Status: grilled (docs/Tracker_Takeover.md#decisions, Andreas 2026-12-08). Tracked as T-67 in `TASKS.md`; decided in
+Status: ticketed — grilled (docs/Tracker_Takeover.md#decisions, Andreas 2026-12-08). Tickets T-74, T-75 below.
+Tracked as T-67 in `TASKS.md`; decided in
 ADR-paragraph-82b-0010.
 
 ## Decisions
@@ -126,3 +127,34 @@ are written down, and `README.md` tells people how to switch the hooks on for th
 ## Further Notes
 
 - Until decisions 6 and 7 are built in Andreas's tooling, this branch is not merged.
+
+## Tickets
+
+### T-74: Tracker copy and task-list migration
+
+**What to build:** `tools/tracker/` is a copy of Andreas's tracker folder at a pushed commit, with `SOURCE.md`, and
+`tracker.toml` sits at the top level (decisions 1, 8–10, Implementation Decisions). The task list and the four specs
+are migrated: status markers per decision 9, `Status: ticketed` lines per decision 8, long entries moved per decision 3.
+
+**Blocked by:** None in `TASKS.md`; waits for the offered install mode and the guard change in Andreas's own tooling to
+be merged and pushed there (decisions 6, 7), since the copy is taken at that commit.
+
+- [ ] The copy's test suite passes inside `tools/tracker/`; no file of the copy is edited here.
+- [ ] The copy's checker reports no error on this repository.
+- [ ] Every ticket of decision 9 carries its marker; trackers and plain tasks carry none; `[side-tool]` stays.
+- [ ] No `TASKS.md` line is over 300 characters; nothing of the moved text is lost.
+- [ ] Offered install tried on a temporary clone with a worktree: files git-ignored, worktree commit checked.
+
+### T-75: Rules text and README entry
+
+**What to build:** the claim, close and parent rules, the status markers and gate, overrides by deciders, and what the
+checker and guards refuse are written in `docs/agents/issue-tracker.md`; `AGENTS.md` "Tasks" carries the core rules and
+a pointer; `docs/agents/triage-labels.md` explains `ready-for-agent` as replaced by the status markers; `README.md` has a
+short section on the install command and the Codex `/hooks` step (decisions 2, 5, 11).
+
+**Blocked by:** None (can start immediately).
+
+- [ ] A reader learns from `docs/agents/issue-tracker.md` alone how to claim, close and mark tickets here.
+- [ ] `AGENTS.md` names the core rules and points there.
+- [ ] `README.md` tells a person how to switch the hooks on for their clone.
+- [ ] No text names anything outside this repository except "Andreas's own tooling".

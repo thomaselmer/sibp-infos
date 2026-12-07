@@ -29,6 +29,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
+- [ ] T-74 [ready-for-agent] Tracker copy and task-list migration (T-67, ticket in `docs/Tracker_Takeover.md`; waits for the offered install and guard change in Andreas's own tooling)
+- [ ] T-75 [ready-for-agent] Rules text and README entry (T-67, ticket in `docs/Tracker_Takeover.md`)
 - [ ] T-72 [ready-for-agent] Diagnose the flaky grouping retry test (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) — ticket in `docs/Flaky_Grouping_Retry_Test.md`
 - [ ] T-70 [ready-for-agent] Waiting changes findable: waiting mark on pages, waiting count on nodes, "N wartend · anzeigen" opens them, both views — spec in `docs/Waiting_Changes.md` — Blocked by: T-54
   Decided (Andreas, 2026-12-07): a page shows the user mark and, independently, a waiting mark (clock, tooltip "Wartet auf „Änderungen anwenden“"); nodes show the "geändert" count and, while above 0, a waiting count
