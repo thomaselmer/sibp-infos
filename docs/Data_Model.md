@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v47** · 2026-12-07
+Status: **draft** · current version **v48** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -90,7 +90,9 @@ Decided (Andreas, 2026-11-25, v42), grouping: grouping runs per batch, the files
 
 Built in the document tracer (v47): DOCUMENT has its project and batch; its pages hold document_id and their position within it. A batch start is a fixed border; the prototype rules decide other borders from the read window and store the decision, confidence and fired rules. A confidence below the configured cutoff (0.7 initially) marks the adjacent documents as unsure. PDF borders, classification boundaries, attachments, the tier cut and corrections follow in later tickets.
 
-## Entity-relationship diagram (v47)
+A project agrees, or not, that its users' corrections may be used to tune the processing (`PROJECT.agrees_to_tuning`, off by default; v48). It counts only where the environment allows tuning with corrections (`tuning_with_corrections` in `config/<env>.yaml`, never in prod); set by hand with an admin command until a screen exists (ADR-paragraph-82b-0009).
+
+## Entity-relationship diagram (v48)
 
 ```mermaid
 erDiagram
@@ -172,6 +174,7 @@ uuid owner_user_id FK
 uuid tier_id FK
 string name
 string address
+bool agrees_to_tuning "corrections may be used for tuning; default false"
 datetime created_at
 datetime updated_at
 datetime deleted_at
