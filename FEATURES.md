@@ -5,3 +5,4 @@
 - Page classification corrections can be applied together, updating affected embeddings; starting a run applies them too.
 - Convert the golden dataset to a reference and compare processing suggestions against local database dumps.
 - The processing page groups read pages into documents within each upload batch and marks uncertain borders.
+- A user's corrections of page classifications are kept as data of their own and survive resets of reading.
