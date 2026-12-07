@@ -34,13 +34,14 @@ for it. Instead:
 - **Coarse direction** (Andreas, 2026-12-03): build UI features for the actions a user can take in the app; the T-34
   golden work stays as it is for now; what stays in the source and what moves out is decided when it is due.
 - **Also in the slices:** reorder pages, and duplicates (in the concept the system decides and the user undoes, D02).
+- **No own stack for the golden run** (Andreas, 2026-12-07): the golden project runs in the dev application itself
+  (T-45); T-42's own stack is dropped and its workflow and script are removed under T-34.
 
 ## Open points
 - How corrections are kept so that they survive a reset, serve as known values and adjust weights, without a growing
   pile of events (Suggestion in chat, 2026-12-03: one current row per corrected object instead of an event history).
 - Andreas's concern: the repository should not grow around creating the test dataset; that is not paragraph82b's
-  goal. To weigh against Codex's T-34 work (proposals and approval, order proposals, findings, snapshots, own
-  stack for T-42) once Andreas has looked at it.
-- A golden run on spark: in the dev application itself or beside it (own stack); Andreas leans towards no own stack.
+  goal. To weigh against Codex's T-34 work (proposals and approval, order proposals, findings, snapshots) once
+  Andreas has looked at it.
 - The correction actions are part of Thomas's concept; their workflow needs his confirmation.
 - Reorganising T-21 to T-25 into slices with a correction part, and shrinking T-34 to "compare against known values".
