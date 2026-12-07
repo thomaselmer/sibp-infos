@@ -6,3 +6,4 @@
 - Convert the golden dataset to a reference and compare processing suggestions against local database dumps.
 - The processing page groups read pages into documents within each upload batch and marks uncertain borders.
 - A user's corrections of page classifications are kept as data of their own and survive resets of reading.
+- Documents follow fixed borders (batch, PDF start and end, evaluated pages vs. plans and photos); irrelevant pages belong to no document; plans and photos are nested under the document before them.

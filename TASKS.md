@@ -4,11 +4,8 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-53 [ready-for-agent] Fixed borders, weak inputs and attachments (T-21, ticket in `docs/Grouping_and_Classification.md`) — started 2026-12-07
-  Built on `andreas-t53` (source `2f2d4d9`, `andreas` merged in; data model v50); review findings fixed; weak-input weights 0 in config until set (question to Andreas)
-  Next: Andreas decides the weak-input weights, merges `andreas-t53` in both repositories and tries it on dev; Thomas confirms the PDF deviation
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
-  Next: T-52 merged and pushed (source `550b15d`); T-53 next (fixed borders and attachments); Thomas confirms the PDF deviation (A03) and the correction workflow before prod
+  Next: T-53 merged into `andreas` (source `2f2d4d9`, not pushed); T-54 and T-58 can start, T-55 waits for T-70; weak-input weights are 0 until Andreas sets them; Thomas confirms the PDF deviation (A03) and the correction workflow before prod
 - [ ] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — started 2026-11-23
   Next: tried on dev, works (Andreas, 2026-12-07); made faster on his wish: "abgebrochen" at once when the page closes or a file fails, timeout 10 s / 30 s, sign of life also from transfer progress (submodule branch `andreas-upload-gone`, `c2f0ffb`, `c99b8cf`; reviewed, not merged); Andreas: merge, push, try on dev, then done
 - [ ] T-9 Container images and a distributed deployment: workers on a remote host via SSH tunnel (stopover), then hosts by role on the office network with automatic deploy from self-hosted runners (target) — started 2026-11-23
@@ -29,11 +26,11 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-70 [ready-for-agent] Waiting changes findable: waiting mark on pages, waiting count on nodes, "N wartend · anzeigen" opens them, both views — spec in `docs/Waiting_Changes.md` — Blocked by: T-54
   Decided (Andreas, 2026-12-07): a page shows the user mark and, independently, a waiting mark (clock, tooltip "Wartet auf „Änderungen anwenden“"); nodes show the "geändert" count and, while above 0, a waiting count
   Decided: a link "N wartend · anzeigen" beside the apply button (the button keeps applying) opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
-- [ ] T-54 [ready-for-agent] "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
-- [ ] T-55 [ready-for-agent] Split and join with "Vorschlag", user borders as correction rows (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53, T-70
+- [ ] T-54 [ready-for-agent] "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`)
+- [ ] T-55 [ready-for-agent] Split and join with "Vorschlag", user borders as correction rows (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-70
 - [ ] T-56 [ready-for-agent] Classification changes move borders (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55
 - [ ] T-57 [ready-for-agent] Resets remove documents, corrections stay (T-21, ticket in `docs/Grouping_and_Classification.md`; amended for ADR 0009) — Blocked by: T-55
-- [ ] T-58 [side-tool] [ready-for-agent] Border measures in the golden comparison, in `tools/golden` (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
+- [ ] T-58 [side-tool] [ready-for-agent] Border measures in the golden comparison, in `tools/golden` (T-21, ticket in `docs/Grouping_and_Classification.md`)
 - [ ] T-61 [ready-for-agent] Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — spec in `docs/Corrections_as_Data.md`, decisions in I-2, ADR-paragraph-82b-0009 (Accepted); tickets T-62 to T-66
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [ ] T-63 [ready-for-agent] Suggestions carry their model (T-61, ticket in `docs/Corrections_as_Data.md`)
@@ -57,6 +54,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-53 Fixed borders, weak inputs and attachments — done 2026-12-07 — PDF start/end and process/keep changes are fixed borders, discard pages skipped and in no document, weak inputs in config (weights 0 until Andreas sets them), keep documents nested under their process document; source `2f2d4d9`, data model v50
+  Instruction: "yes merge them, yes for features, update the artifact as well" (Andreas, 2026-12-07 22:36 CET; scope: T-53 finish: merge `andreas-t53` into `andreas` in both repositories, add the FEATURES entry, republish the data model artifact; end: this session)
 - [x] T-64 Switches for tuning with corrections — done 2026-12-07 — `tuning_with_corrections` setting (off, prod refuses), `project.agrees_to_tuning` and `app.tools.set_tuning`; source `4399efe`, merged after T-62 (migration follows T-62's), data model v49
 - [x] T-62 Corrections survive a reset (tracer) — done 2026-12-07 — CORRECTION table replaces the page's user classification; resets keep corrections, applied state and waiting marks; source `7d620af`, data model v48
   Instruction: "1 2 and 3" (Andreas, 2026-12-07 15:46 CET; scope: T-62 finish: add the FEATURES entry, merge `andreas-t62` into `andreas`, leave out the retro; end: this session)
@@ -68,4 +67,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
 - [x] T-59 Golden cleanup: product features vs side tools — done 2026-12-07 — grilled in three rounds: decisions in I-2, glossary (suggestion, correction, reference dataset, side tool), ADR-paragraph-82b-0009 Proposed; work in T-60 and T-61
 - [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34
-- [x] T-41 Findings table and anonymous error catalogue — done 2026-12-07 — built, `docs/Error_Catalogue.md` (empty); on `origin/andreas` with T-34
