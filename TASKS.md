@@ -4,11 +4,8 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-52 [ready-for-agent] Documents in the "Dokumente" view (tracer) — started 2026-12-07
-  Next: finish second review and full validation, conduct retro, update FEATURES and commit the project documents; source branch `andreas-t52` at `8eac7f0`
-  Instruction: "below 0.7 but make it configurable" (Andreas, 2026-12-07 11:15 CET; scope: unsure border cutoff; end: session)
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
-  Next: tickets T-52 to T-58 written; build T-52 once T-47 is merged; Thomas confirms the PDF deviation (A03) and the correction workflow before prod
+  Next: T-52 built on source branch `andreas-t52` (`8eac7f0`); T-53 adds fixed borders and attachments; Thomas confirms the PDF deviation (A03) and the correction workflow before prod
 - [ ] T-45 Golden comparison from dev dumps: process on dev, dump to `ds_snapshots`, compare locally against the golden folders, tweak and rerun (replaces the separate golden stack of T-34/T-42; see I-2) — started 2026-12-03
   Next: compare command built (`tests.support.golden_compare`, submodule branch `andreas-modes-readme`, `436d02e`; readme `966d3f3`), baseline compared; `ds_labels/types.csv` with the starting values ("labels are fine", Andreas 2026-12-03); Andreas: review the baseline numbers, decide the first slice; decisions in I-2
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
@@ -31,7 +28,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
-- [ ] T-53 [ready-for-agent] Fixed borders, weak inputs and attachments (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-52
+- [ ] T-53 [ready-for-agent] Fixed borders, weak inputs and attachments (T-21, ticket in `docs/Grouping_and_Classification.md`)
 - [ ] T-54 [ready-for-agent] "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
 - [ ] T-55 [ready-for-agent] Split and join with "Vorschlag" (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53, T-50
 - [ ] T-56 [ready-for-agent] Classification changes move borders (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55
@@ -60,6 +57,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-52 Documents in the "Dokumente" view (tracer) — done 2026-12-07 — borders, document assembly and view; source `8eac7f0`, data model v47
 - [x] T-59 Golden cleanup: product features vs side tools — done 2026-12-07 — grilled in three rounds: decisions in I-2, glossary (suggestion, correction, reference dataset, side tool), ADR-paragraph-82b-0009 Proposed; work in T-60 and T-61
 - [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34
 - [x] T-41 Findings table and anonymous error catalogue — done 2026-12-07 — built, `docs/Error_Catalogue.md` (empty); on `origin/andreas` with T-34
@@ -69,4 +67,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-37 Measures and report — done 2026-12-07 — built; grouping measured once document results exist (T-22); on `origin/andreas` with T-34
 - [x] T-51 Resets remove corrections, with a notice naming the stages — done 2026-12-07 — a reset of reading clears corrections, waiting marks and the applied classification; integration tests pass (submodule `4193344`)
 - [x] T-50 Apply changes: rework of what changed pages affect — done 2026-12-07 — pending corrections apply to embeddings and start run (submodule `da9bc48`; data model v46)
-- [x] T-49 Change a page's classification, "Vorschlag" and user mark — done 2026-12-07 — corrections saved beside the app suggestion and marked for application (submodule `24385ab`)

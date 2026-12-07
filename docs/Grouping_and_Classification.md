@@ -393,29 +393,31 @@ in parallel; after T-55, T-56 and T-57.
 **What to build:** the whole path once, with the batch start as the only fixed border: the app decides borders,
 builds documents, and the user sees them in a "Dokumente" view on the processing page.
 
-**Blocked by:** T-47 (built, not merged yet).
+**Prerequisite:** T-47 (built).
 
-- [ ] The border decision seam: window features in; decision, 0–1 score and the rules that fired out. The
+**Instruction:** "below 0.7 but make it configurable" (Andreas, 2026-12-07 11:15 CET; scope: unsure-border cutoff; end: session).
+
+- [x] The border decision seam: window features in; decision, 0–1 score and the rules that fired out. The
       prototype's rules (adapted as decided above) are its first implementation, chosen in configuration; weights,
       threshold and score cap in `config/<env>.yaml`.
-- [ ] `decide_border` per pair of neighbouring pages in a batch, once `ocr_page` is done for its window; writes
+- [x] `decide_border` per pair of neighbouring pages in a batch, once `ocr_page` is done for its window; writes
       `border_before`, `border_score`, `border_rules`. The batch's first page is a fixed border.
-- [ ] `assemble_document` per stretch once both borders are decided (a batch's last page counts once all its pages
+- [x] `assemble_document` per stretch once both borders are decided (a batch's last page counts once all its pages
       are read); `DOCUMENT` rows, `PAGE.document_id`, `PAGE.position`.
-- [ ] One API call returns batches with their documents in Akt order (page count, worst state, unsure mark); another
+- [x] One API call returns batches with their documents in Akt order (page count, worst state, unsure mark); another
       returns the pages of one document.
-- [ ] A switch on the processing page between "Upload" and "Dokumente"; "Dokumente" is the default once documents
+- [x] A switch on the processing page between "Upload" and "Dokumente"; "Dokumente" is the default once documents
       exist; collapsed at the start, only opened documents load their pages, states refresh with the status stream,
       works at phone width; tooltip and accessible label for the unsure mark.
-- [ ] `docs/Data_Model.md` (and its HTML history): `DOCUMENT` as far as this slice needs it.
-- [ ] Unit tests of the seam (each rule, threshold, score mapping); backend tests through the API with the job pool;
+- [x] `docs/Data_Model.md` (and its HTML history): `DOCUMENT` as far as this slice needs it.
+- [x] Unit tests of the seam (each rule, threshold, score mapping); backend tests through the API with the job pool;
       component tests of the view.
 
 ### T-53: Fixed borders, weak inputs and attachments
 **What to build:** documents follow the fixed borders and weak inputs decided in the grilling, and plans and plant
 photos appear nested under the document they belong to.
 
-**Blocked by:** T-52.
+**Prerequisite:** T-52 (built).
 
 - [ ] Fixed borders: a PDF's first and last page, a change between `process` and `keep` (`discard` pages skipped).
 - [ ] Weak inputs to the seam: skipped `discard` page between, folder change, same PDF file.
