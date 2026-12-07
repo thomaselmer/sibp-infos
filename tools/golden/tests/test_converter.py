@@ -140,3 +140,23 @@ def test_document_with_unprocessed_file_pages_has_no_grouping_reference(tmp_path
   result = convert(tmp_path, [Page(digest, 0, 'process', None, file_page_count=2)])
   assert result.pages == [ReferencePage(digest, 0, 'process', None)]
   assert result.gaps['incomplete_documents'] == ['1_type/doc']
+
+
+def test_a_correction_in_the_application_wins_over_the_folder(tmp_path):
+  folder = tmp_path / '1_invoices'
+  folder.mkdir()
+  (folder / 'two-pages.pdf').write_bytes(b'two pages')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n1_invoices,process,invoice,true\n'
+  )
+  digest = hashlib.sha256(b'two pages').hexdigest()
+  result = convert(tmp_path, [
+    Page(digest, 0, 'process', None, correction='discard', file_id='f', file_page_count=2),
+    Page(digest, 1, 'keep', None, file_id='f', file_page_count=2),
+  ])
+  assert result.pages == [
+    ReferencePage(digest, 0, 'discard', '1_invoices/two-pages.pdf'),
+    ReferencePage(digest, 1, 'process', '1_invoices/two-pages.pdf'),
+  ]

@@ -21,6 +21,7 @@ class Page:
   correction: str | None = None
   file_id: str | None = None
   file_page_count: int | None = None
+  model: str | None = None
 
 
 @dataclass(frozen=True)

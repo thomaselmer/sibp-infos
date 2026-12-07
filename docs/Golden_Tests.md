@@ -5,25 +5,37 @@ application as usual, review and correct the results there, and use the referenc
 suggestions. Change the processing and compare a later run with the earlier one. A correction does not change the
 measured suggestion. Each error found becomes a test before its fix.
 
-The side tools are in `tools/golden`, with their own Python project and no application imports. Set
-`P82B_GOLDEN_DATASET_DIR` to the mounted dataset and use a local custom-format PostgreSQL dump. The dump reader
-restores it in a temporary local Docker container, which it removes after reading. Keep dumps, references, reports,
-recordings and all real data outside Git.
+The side tools are in `tools/golden`, with their own Python project and no application imports. They read the
+application's pages from a project export (`docs/Reference_Dataset.md`), so they need no database, Docker or
+knowledge of the database tables. Set `P82B_GOLDEN_DATASET_DIR` to the mounted dataset. Keep exports, references,
+reports, recordings and all real data outside Git.
+
+The loop:
+
+1. Upload the golden project in the application and let it process.
+2. Review it there and correct what is wrong; corrections survive later resets and reruns.
+3. Export the project with the application's admin command `app.tools.export_reference` (source readme). It runs only
+   where `tuning_with_corrections` is on and the project agrees (`app.tools.set_tuning`).
+4. Convert the dataset with that export into a reference. Where the export holds a correction for a page, the
+   correction wins over the folder's classification.
+5. Compare the export with the reference: this is the baseline.
+6. Change the processing, reset or rerun the project in the application, and export again into a new file.
+7. Compare the new export with the reference, `--against` the earlier export, to see the change.
 
 ```bash
 cd tools/golden
-uv run python -m golden convert /path/to/local.dump --output /path/outside/git/reference.csv --project "project name"
-uv run python -m golden compare /path/outside/git/reference.csv /path/to/later.dump --against /path/to/earlier.dump --project "project name"
+uv run python -m golden convert /path/outside/git/export.csv --output /path/outside/git/reference.csv
+uv run python -m golden compare /path/outside/git/reference.csv /path/outside/git/later-export.csv --against /path/outside/git/export.csv
 ```
 
-The project argument may be omitted when the dump contains exactly one project. The converter reads
-`ds_labels/types.csv`, matches by SHA-256 file content, reports gaps and produces the format in
-`Reference_Dataset.md`. Regenerate the reference when the uploaded files or their page counts change: only pages
-present in the conversion dump can be included. A document with missing files or pages is excluded from grouping.
-Comparison reports per-class accuracy, grouping where document results exist, and changes since the earlier dump.
-It counts a document that is both split and joined in both grouping measures.
-The current dump adapter has no document data: grouping remains
-unmeasured until the application stores it. The application export planned in T-61 will replace this adapter.
+The converter reads `ds_labels/types.csv`, matches by SHA-256 file content, reports gaps and produces the format in
+`Reference_Dataset.md`. Regenerate the reference when the uploaded files or their page counts change, or after new
+corrections: only pages present in the export can be included, and a correction enters the reference only through
+conversion. A document with missing files or pages is excluded from grouping.
+
+Compare measures the suggestion of each page and its suggested document, never the correction. It reports the models
+it measured, per-class accuracy, grouping per reference document (exact, split, joined, unmeasured) and the change
+since the earlier export. It counts a document that is both split and joined in both grouping measures.
 
 Model recording and replay remain separate application test infrastructure. Set `P82B_RECORDINGS_DIR` to the existing
 recordings folder when using them; existing recordings remain usable. Upload the golden project manually through the
