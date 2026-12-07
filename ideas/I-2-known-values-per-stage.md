@@ -37,11 +37,50 @@ for it. Instead:
 - **No own stack for the golden run** (Andreas, 2026-12-07): the golden project runs in the dev application itself
   (T-45); T-42's own stack is dropped and its workflow and script are removed under T-34.
 
+## Decided (Andreas, 2026-12-07, T-59 grilling round 1)
+- **One reference format, two sources:** the golden dataset's truth comes from its folder structure through a
+  converter (side tool); a project's corrections come from an export of the application. Both give a reference
+  dataset in one format; comparison reads only that format and the application's export, never the share layout or
+  the database. Label files, proposals and approval by renaming are dropped.
+- **Side tools live in this repository, outside the source submodule** (a folder of their own with its own Python
+  project); they import nothing from the application.
+- **A correction is kept as one current row per corrected object and kind:** the application's suggestion at that
+  moment, the user's choice, the model or version that made the suggestion, who and when. A later correction of the
+  same object replaces the row; no event history.
+- **Corrections survive a rerun and a reset;** they are removed only with their object. This reverses T-51's
+  behaviour and the rerun note in `docs/Data_Model.md`; Thomas confirms it against D02 before prod.
+- **User corrections are captured now; using them for tuning is configurable** and off until Thomas (and legal
+  advice) have answered; the instruction "ok for now keep the learning out" stays.
+- **Side-tool tasks carry the marker `[side-tool]`;** a spec whose user stories all have the developer as actor is a
+  side tool.
+
+## Decided (Andreas, 2026-12-07, T-59 grilling round 2)
+- **Tuning with user corrections needs two switches:** the environment allows it (`config/<env>.yaml`) and the
+  project agrees (a flag per project); both off by default, prod off until Thomas has answered.
+- **Export:** an admin command in the application writes one project's state as a reference dataset (per page the
+  application's result, the correction if any, the model or version; no user names); it refuses when a switch is
+  off. Its format is described in this repository's docs. Pages are identified as in round 3.
+- **Recording and replaying model answers stays in the product** as test infrastructure; its folder becomes a setting
+  of its own instead of `${P82B_GOLDEN_DATASET_DIR}/ds_recordings`; `golden_order_similarity_threshold` goes.
+- **Two tasks:** T-60 `[side-tool]` removal and move (takes T-34 and T-45), T-61 corrections as data and the export
+  (after T-60; `/to-spec` and `/to-tickets` for T-61 only).
+
+## Decided (Andreas, 2026-12-07, T-59 grilling round 3)
+- **Pages in the export keep the application's page identity;** the tuning loop reruns the same project (corrections
+  survive). Exact hash matching stays only in the golden converter (share file to uploaded file); matching similar
+  but different images waits for the duplicate checks (T-25).
+- **Golden reference = the converter's output with the golden project's corrections on top;** where both speak, the
+  correction wins. **What is measured is always the suggestion,** never the corrected value. The label files of T-34
+  are not needed: per-page truth is corrected in the application (none were written on the share; `types.csv` stays).
+- **Split of T-34:** to `tools/`: compare, measures, the converter parts of the share reader (type mapping, file
+  filtering, hash matching). Out of the source: label files, proposals and approval (T-38), order proposals and
+  checks (T-39), snapshots (T-40, replaced by the export), findings table (T-41), the golden browser test,
+  `config/e2e-golden.yaml`, `docker-compose.golden.yaml`, workflow and script (T-42); `docs/Error_Catalogue.md` goes,
+  the rule "every error found becomes a test first" stays. Page order is compared again with T-55 and T-56.
+
 ## Open points
-- How corrections are kept so that they survive a reset, serve as known values and adjust weights, without a growing
-  pile of events (Suggestion in chat, 2026-12-03: one current row per corrected object instead of an event history).
-- Andreas's concern: the repository should not grow around creating the test dataset; that is not paragraph82b's
-  goal. To weigh against Codex's T-34 work (proposals and approval, order proposals, findings, snapshots) once
-  Andreas has looked at it.
-- The correction actions are part of Thomas's concept; their workflow needs his confirmation.
-- Reorganising T-21 to T-25 into slices with a correction part, and shrinking T-34 to "compare against known values".
+- How corrections adjust weights (learning) is left out for now; kept as rows, they can serve it later.
+- The correction actions are part of Thomas's concept; their workflow, and corrections surviving reruns and resets,
+  need his confirmation (D02).
+- Whether user corrections may be used for tuning at all: Thomas and legal advice (questionnaire to follow).
+- Reorganising T-21 to T-25 into slices with a correction part (done for T-21, tickets T-52 to T-58).

@@ -86,8 +86,18 @@ The processing of a project's files, started by the user with "Start run".
 Something that happened in a project: a user action, or a result that means something to the user.
 _Avoid_: message, signal
 
+**Suggestion** (Vorschlag):
+What processing proposes for one object, e.g. a page's classification; what the quality of processing is measured
+on.
+_Avoid_: prediction, app result
+
+**Correction** (D02):
+A user's choice that replaces the **suggestion** for one object, e.g. a page's classification, a border or an
+order; it stays when the object is processed again.
+_Avoid_: label, override
+
 **Apply changes** (Änderungen anwenden):
-The user action that hands the collected corrections of a project to processing as one event.
+The user action that hands the collected **corrections** of a project to processing as one event.
 
 **Job** (Verarbeitungsschritt):
 One unit of work on one object, e.g. reading one page.
@@ -134,4 +144,14 @@ The channel through which workers return the results of one project's jobs to it
 
 **Golden dataset**:
 One representative project with correct documents, document types and a sample of key infos, used to measure
-processing quality.
+processing quality; its folder structure and its **corrections** give its **reference dataset**.
+
+**Reference dataset**:
+The known correct state of a project's pages in one fixed format: from the **golden dataset**, or from a project's
+**corrections**; what processing is measured against.
+_Avoid_: labels, ground truth, snapshot
+
+**Side tool**:
+A tool that only serves checking or tuning the processing, e.g. comparing a run against a **reference dataset**; no
+user of the application needs it, and it is not part of the application.
+_Avoid_: golden machinery, test harness
