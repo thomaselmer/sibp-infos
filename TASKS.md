@@ -10,19 +10,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: compare command built (`tests.support.golden_compare`, submodule branch `andreas-modes-readme`, `436d02e`; readme `966d3f3`), baseline compared; `ds_labels/types.csv` with the starting values ("labels are fine", Andreas 2026-12-03); Andreas: review the baseline numbers, decide the first slice; decisions in I-2
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [ ] T-34 Golden tests with labels and approved results — started 2026-11-26
-  Next: built, review fixes done, merged into `andreas` (submodule `44640c5`: merge `c291288`, format commit; 391 passed, real-dataset tests hung on the share), not pushed; Andreas: push `andreas` (deploys to dev), then start the `golden` workflow
-- [ ] T-37 Measures and report — started 2026-11-26
-  Next: built; grouping is measured once document results exist (T-22); review with T-34.
-- [ ] T-38 Golden label proposals and approval — started 2026-11-26
-  Next: built except attachment proposals (need T-22); review with T-34.
-- [ ] T-39 Page-order proposals and content checks — started 2026-11-26
-  Next: built and merged (`32ea1e4`); the similarity threshold is set after the first golden run; review with T-34.
-- [ ] T-40 Golden run snapshots — started 2026-11-26
-  Next: built; review with T-34.
-- [ ] T-41 Findings table and anonymous error catalogue — started 2026-11-26
-  Next: built, `docs/Error_Catalogue.md` added (empty); review with T-34.
-- [ ] T-42 Manual golden replay workflow — started 2026-11-26
-  Next: built (`.github/workflows/golden.yaml`, `scripts/golden-run.sh`); first run is Andreas's step after the merge.
+  Next: built and on `origin/andreas` (merge `44640c5`), with T-37 to T-41; T-42 dropped (replaced by T-45, Andreas 2026-12-07); left: remove T-42's own stack (`.github/workflows/golden.yaml`, `scripts/golden-run.sh`) and decide under I-2 what of the golden tooling stays in the source
 - [ ] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — started 2026-11-23
   Next: tried on dev, works (Andreas, 2026-12-07); made faster on his wish: "abgebrochen" at once when the page closes or a file fails, timeout 10 s / 30 s, sign of life also from transfer progress (submodule branch `andreas-upload-gone`, `c2f0ffb`, `c99b8cf`; reviewed, not merged); Andreas: merge, push, try on dev, then done
 - [ ] T-9 Container images and a distributed deployment: workers on a remote host via SSH tunnel (stopover), then hosts by role on the office network with automatic deploy from self-hosted runners (target) — started 2026-11-23
@@ -59,13 +47,13 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34
+- [x] T-41 Findings table and anonymous error catalogue — done 2026-12-07 — built, `docs/Error_Catalogue.md` (empty); on `origin/andreas` with T-34
+- [x] T-40 Golden run snapshots — done 2026-12-07 — built; on `origin/andreas` with T-34
+- [x] T-39 Page-order proposals and content checks — done 2026-12-07 — built (`32ea1e4`); similarity threshold set after the first golden comparison
+- [x] T-38 Golden label proposals and approval — done 2026-12-07 — built except attachment proposals (need T-22); on `origin/andreas` with T-34
+- [x] T-37 Measures and report — done 2026-12-07 — built; grouping measured once document results exist (T-22); on `origin/andreas` with T-34
 - [x] T-51 Resets remove corrections, with a notice naming the stages — done 2026-12-07 — a reset of reading clears corrections, waiting marks and the applied classification; integration tests pass (submodule `4193344`)
 - [x] T-50 Apply changes: rework of what changed pages affect — done 2026-12-07 — pending corrections apply to embeddings and start run (submodule `da9bc48`; data model v46)
 - [x] T-49 Change a page's classification, "Vorschlag" and user mark — done 2026-12-07 — corrections saved beside the app suggestion and marked for application (submodule `24385ab`)
 - [x] T-48 Classification dot on each page, read only — done 2026-12-07 — classification and reading state on previews (submodule `af60544`)
-- [x] T-47 Explorer tree for the pages on the processing page — done 2026-12-06 — batches, folders and lazy page previews with live state (submodule `c474622`)
-- [x] T-33 Golden dataset on dev, read with the real models and recorded — done 2026-11-26 — all pages read (11 failed on NUL, fixed in `91ce5c4` and read again from the recordings), 574 OCR and 493 embedding answers in `ds_recordings` on the share, 3.24 M tokens (1.8% wasted); share writable for `alpsoft` (`/etc/fstab`); spark back to live
-- [x] T-36 Reading the golden dataset share — done 2026-11-26 — type mapping, file filtering, hash matching and recording destination guard; merge into `andreas` open after the recording run (submodule integration branch `andreas-golden-dataset-reader`).
-- [x] T-35 Robustness of engine, orchestrator and worker — done 2026-11-26 — design review findings, job graph, token meter (used/wasted, played-back answers count none), `ds_recordings`; two review rounds each; pushed and deployed (submodule `3f7b1ff`; Architecture and data model v44)
-- [x] T-20 Slice 1: page embeddings and title features — done 2026-11-25 — implemented, two review rounds fixed, merged into `andreas` (submodule `8066360`, not pushed)
-- [x] T-31 Catch-up and undo for embeddings — done 2026-11-25 — start run catches up, re-read clears and re-queues, resets tested (submodule `32078b8`)

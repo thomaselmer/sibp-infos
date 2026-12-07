@@ -1,5 +1,17 @@
 # Completed tasks — paragraph82b
 
+- [x] T-47 Explorer tree for the pages on the processing page — done 2026-12-06 — batches, folders and lazy page previews with live state (submodule `c474622`)
+
+- [x] T-33 Golden dataset on dev, read with the real models and recorded — done 2026-11-26 — all pages read (11 failed on NUL, fixed in `91ce5c4` and read again from the recordings), 574 OCR and 493 embedding answers in `ds_recordings` on the share, 3.24 M tokens (1.8% wasted); share writable for `alpsoft` (`/etc/fstab`); spark back to live
+
+- [x] T-36 Reading the golden dataset share — done 2026-11-26 — type mapping, file filtering, hash matching and recording destination guard; merge into `andreas` open after the recording run (submodule integration branch `andreas-golden-dataset-reader`).
+
+- [x] T-35 Robustness of engine, orchestrator and worker — done 2026-11-26 — design review findings, job graph, token meter (used/wasted, played-back answers count none), `ds_recordings`; two review rounds each; pushed and deployed (submodule `3f7b1ff`; Architecture and data model v44)
+
+- [x] T-20 Slice 1: page embeddings and title features — done 2026-11-25 — implemented, two review rounds fixed, merged into `andreas` (submodule `8066360`, not pushed)
+
+- [x] T-31 Catch-up and undo for embeddings — done 2026-11-25 — start run catches up, re-read clears and re-queues, resets tested (submodule `32078b8`)
+
 - [x] T-30 `embed_page` after reading — done 2026-11-25 — vector columns, job type, progress stage (submodule `c6dc4d8`)
 
 - [x] T-29 Embedding call in the model layer — done 2026-11-25 — shared fallback/slot rules, fake, recordings, `embed` config (submodule `1a7d559`)
