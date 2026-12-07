@@ -24,7 +24,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
-- [ ] T-72 [ready-for-agent] Diagnose the flaky grouping retry test (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) — ticket in `docs/Flaky_Grouping_Retry_Test.md`
+- [ ] T-72 [ready-for-agent] Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md`
+- [ ] T-74 [ready-for-agent] Bug: the `api` fixture of the integration tests (`test_uploads.py`, one test in `test_embed.py`) runs the app startup, which connects to the database `DATABASE_NAME` instead of the test database `<DATABASE_NAME>_test`: a normal run writes into the local `app` database, and with a database name of its own (parallel sessions) 14 tests error with "user_account does not exist" (T-54 retro, 2026-12-08)
+- [ ] T-75 [ready-for-agent] Integration tests take a PostgreSQL advisory lock on their test database at session start and stop at once with "test database in use by another run", so two runs on one database never break each other (T-54 retro, 2026-12-08)
+- [ ] T-76 [ready-for-agent] One named function for "a page without an `ocr_page` job lies beyond the tier limit", used by `decide_border` and both planners in `pipeline/grouping.py` instead of three inferences (T-54 retro, 2026-12-08)
 - [ ] T-70 [ready-for-agent] Waiting changes findable: waiting mark on pages, waiting count on nodes, "N wartend · anzeigen" opens them, both views — spec in `docs/Waiting_Changes.md`
   Decided (Andreas, 2026-12-07): a page shows the user mark and, independently, a waiting mark (clock, tooltip "Wartet auf „Änderungen anwenden“"); nodes show the "geändert" count and, while above 0, a waiting count
   Decided: a link "N wartend · anzeigen" beside the apply button (the button keeps applying) opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
@@ -56,6 +59,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided: "id take the last border which was fully decideable with all read pages," (Andreas, 2026-12-07 23:43 CET; the tier cut is the last border whose whole window is read; a border whose window reaches past the limit waits for a larger tier)
   Instruction: "i accept, you can merge and pusn" (Andreas, 2026-12-07 23:59 CET; scope: T-54 finish: merge `andreas-t54` into `andreas` in both repositories and push; end: this session)
   Instruction: "yes and run retor" (Andreas, 2026-12-08; scope: T-54 finish: add the FEATURES entry, run the retro; end: this session)
+  Instruction: "do it as proposed but add 6 to t72" (Andreas, 2026-12-08 00:15 CET; scope: T-54 retro: tickets T-74 to T-76, flaky pool test into T-72, deploy checks as one script in the source, glossary "Tier cut", memory note on test databases; end: this session)
 - [x] T-65 Export a project as a reference dataset — done 2026-12-07 — `app.tools.export_reference` writes one CSV row per page (correction else suggestion, model, suggested document, ids), only where tuning is allowed and the project agrees; source `0a67c32`, pushed (deploy to dev)
   Instruction: "merge and push" (Andreas, 2026-12-07; scope: T-65 finish: merge `andreas-t65` into `andreas` in both repositories and push; end: done)
   Instruction: "yes to both" (Andreas, 2026-12-08; scope: T-65 finish: add the FEATURES entry, remove its worktrees, branches and test databases; end: done)

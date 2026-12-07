@@ -23,6 +23,12 @@ _Avoid_: plan (the tenant's booking), quota (for the tier itself)
 The pages a project's tier lets it read: planned pages plus margin, counted in upload order. Users see only the
 planned pages; the margin is a silent grace.
 
+**Tier cut** (Tarifgrenze):
+Where grouping stops in a batch that reaches beyond the page limit: the last border decided with its whole window
+read. A border whose window needs a page beyond the limit waits for a larger tier. Pages after the cut form no
+document and are shown only as "über dem Tarif", never listed or counted, so the margin stays silent.
+_Avoid_: tier limit (that is the page limit)
+
 ## Akt
 
 **File** (Datei):
