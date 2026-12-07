@@ -1,8 +1,8 @@
 # ADR-paragraph-82b-0003: Event-driven job pool instead of a pipeline
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-07)
 - **Date:** 2026-11-17
-- **Decided by:** —
+- **Decided by:** Andreas
 
 ## Context
 The prototype processed projects in a fixed, idempotent pipeline. For the clean start Andreas decided on a

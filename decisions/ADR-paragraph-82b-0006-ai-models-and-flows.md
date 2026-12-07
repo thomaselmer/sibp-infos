@@ -1,8 +1,8 @@
 # ADR-paragraph-82b-0006: AI models per job type, flows with LangChain and LangGraph
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-07)
 - **Date:** 2026-11-18
-- **Decided by:** —
+- **Decided by:** Andreas
 
 ## Context
 Every processing step that uses a model sends confidential page content to a provider (D06). Quality and cost

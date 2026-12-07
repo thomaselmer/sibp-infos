@@ -804,7 +804,8 @@ decision).
 ## 12. Deployment and environments
 
 **Decided** (Andreas, 2026-11-18, A2; ADR-paragraph-82b-0005): **containers on rented servers of a European
-provider**, run with Docker Compose, as in the prototype. No US cloud provider holds customer data.
+provider or on the company's own hardware** (amended 2026-12-07), run with Docker Compose, as in the prototype. No
+US cloud provider holds customer data.
 
 | Environment | Purpose | Who works there |
 |---|---|---|

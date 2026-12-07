@@ -1,8 +1,8 @@
 # ADR-paragraph-82b-0002: One branch per person
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-07)
 - **Date:** 2026-11-17
-- **Decided by:** —
+- **Decided by:** Andreas
 
 ## Context
 Several people work on the clean start, with and without AI agents. Agreed by Andreas on 2026-11-17.

@@ -1,8 +1,8 @@
 # ADR-paragraph-82b-0005: Containers on servers of a European provider
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-07)
 - **Date:** 2026-11-18
-- **Decided by:** —
+- **Decided by:** Andreas
 
 ## Context
 The concept requires EU hosting, GDPR compliance, backups and later encryption per tenant (D14). Customer content is
@@ -10,7 +10,8 @@ confidential (D06): business secrets and open defects. The prototype ran on Dock
 2026-11-18 (architecture decision A2).
 
 ## Decision
-- The application runs as containers with Docker Compose on rented servers of a European provider.
+- The application runs as containers with Docker Compose on rented servers of a European provider or on the
+  company's own hardware (amended 2026-12-07).
 - No US cloud provider holds customer data.
 - Environments: local (development; the only place agents work), dev (live test version), prod (customers).
 - All environments run the same images; secrets in `.env` or environment variables, all other settings in

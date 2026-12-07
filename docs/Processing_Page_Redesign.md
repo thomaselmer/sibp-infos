@@ -77,10 +77,12 @@ Checked in the source, submodule `8090ab3`:
 
 **What the user sees**
 - The processing page shows a file-explorer tree instead of the flat grid: batch, folders, files, pages; a file
-  with one page shows its page directly. Everything starts collapsed; whether a node is open is not remembered.
+  with one page shows its page directly; a folder's one-page files share one grid of thumbnails (2026-12-07, so a
+  folder of photos fills the width). Everything starts collapsed; whether a node is open is not remembered.
   Paging comes with T-26.
 - Batch, folder and file nodes show the name, the number of pages and the worst state: green no error, orange
-  being processed or not read yet, red failure.
+  being processed or not read yet, red failure. A node above pages the user changed also shows the user mark with
+  the number of those pages; the state colours keep their meaning (Andreas, 2026-12-07, after testing on dev).
 - An open file shows its pages as a grid of thumbnails. Each has a dot in its upper right corner: green
   "Aktenseite", yellow "Relevant, nicht ausgewertet", red "Irrelevant" (concept V03); grey hollow for not read yet,
   grey with a warning sign for failed, neither clickable.
