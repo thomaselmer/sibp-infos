@@ -33,8 +33,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-58 [side-tool] [ready-for-agent] Border measures in the golden comparison, in `tools/golden` (T-21, ticket in `docs/Grouping_and_Classification.md`)
 - [ ] T-61 [ready-for-agent] Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — spec in `docs/Corrections_as_Data.md`, decisions in I-2, ADR-paragraph-82b-0009 (Accepted); tickets T-62 to T-66
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
-- [ ] T-63 [ready-for-agent] Suggestions carry their model (T-61, ticket in `docs/Corrections_as_Data.md`)
-- [ ] T-65 [ready-for-agent] Export a project as a reference dataset (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-63
+- [ ] T-65 [ready-for-agent] Export a project as a reference dataset (T-61, ticket in `docs/Corrections_as_Data.md`)
 - [ ] T-66 [side-tool] [ready-for-agent] Compare reads the export (T-61, ticket in `docs/Corrections_as_Data.md`) — Blocked by: T-65
 - [ ] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — waits for the portable checker (Andreas builds it in his own tooling)
   Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
@@ -54,6 +53,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-63 Suggestions carry their model — done 2026-12-07 — `PAGE.classification_model` written by `ocr_page`, cleared by a reset, copied into new corrections; source `fa7a518` on `andreas-t63` (not merged), data model v51
 - [x] T-53 Fixed borders, weak inputs and attachments — done 2026-12-07 — PDF start/end and process/keep changes are fixed borders, discard pages skipped and in no document, weak inputs in config (weights 0 until Andreas sets them), keep documents nested under their process document; source `2f2d4d9`, data model v50
   Instruction: "yes merge them, yes for features, update the artifact as well" (Andreas, 2026-12-07 22:36 CET; scope: T-53 finish: merge `andreas-t53` into `andreas` in both repositories, add the FEATURES entry, republish the data model artifact; end: this session)
 - [x] T-64 Switches for tuning with corrections — done 2026-12-07 — `tuning_with_corrections` setting (off, prod refuses), `project.agrees_to_tuning` and `app.tools.set_tuning`; source `4399efe`, merged after T-62 (migration follows T-62's), data model v49
@@ -66,4 +66,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-45 Golden comparison from dev dumps — done 2026-12-07 — replaced by the T-60 comparison side tool
 - [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
 - [x] T-59 Golden cleanup: product features vs side tools — done 2026-12-07 — grilled in three rounds: decisions in I-2, glossary (suggestion, correction, reference dataset, side tool), ADR-paragraph-82b-0009 Proposed; work in T-60 and T-61
-- [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34

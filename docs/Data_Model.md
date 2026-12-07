@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v50** · 2026-12-07
+Status: **draft** · current version **v51** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -92,11 +92,13 @@ Built in the document tracer (v47): DOCUMENT has its project and batch; its page
 
 Built with fixed borders and attachments (v50): a PDF's first page and the page after its last page are fixed borders, like the batch start and a change between process and keep pages (discard pages skipped); fixed borders are set before the rules and stored with their reason. Inside a PDF the rules decide, with "same PDF file" as a weak input beside "separator between" and "folder change"; the weak inputs have configured weights that together stay at or below the threshold, so they never make a border on their own. A discard page belongs to no document; its border_before is none. A border whose window still waits for an unread page is decided once that page is read. assemble_document leaves discard pages out and sets DOCUMENT.attached_to_document_id on each keep document to the nearest process document before it, whichever of the two is assembled first. **Deviation from the concept, to be confirmed by Thomas:** concept V04 and A03 keep a collected PDF as one document automatically ("Sammel-PDFs bleiben automatisch ein Dokument"); here a PDF may hold several documents (Andreas, 2026-12-07).
 
-Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification). It keeps the suggestion it replaced, the model that made it (empty until suggestions carry their model; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
+Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification). It keeps the suggestion it replaced, the model that made it (copied from PAGE.classification_model, v51; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
+
+Every suggestion of a page's classification carries the model that made it (`PAGE.classification_model`, v51), as the answer reports it (also a replayed or fake answer); a reset of reading clears it with the suggestion, and a correction copies it, so it shows which model the user disagreed with. Pages read before v51 have it empty (unknown).
 
 A project agrees, or not, that its users' corrections may be used to tune the processing (`PROJECT.agrees_to_tuning`, off by default; v49). It counts only where the environment allows tuning with corrections (`tuning_with_corrections` in `config/<env>.yaml`, never in prod); set by hand with an admin command until a screen exists (ADR-paragraph-82b-0009).
 
-## Entity-relationship diagram (v50)
+## Entity-relationship diagram (v51)
 
 ```mermaid
 erDiagram
@@ -221,6 +223,7 @@ int position "place within its document; set by grouping, changed by moves"
 int sequence "place in the original Akt; set from the batch order, never changed by moves"
 string image_path "rendered or rotated version"
 string classification "process, keep, discard; set by ocr_page"
+string classification_model "nullable, model that suggested the classification; set by ocr_page, cleared with it"
 string applied_classification "nullable, the user's choice last applied; kept by resets"
 boolean classification_pending "a change awaits application"
 string border_before "open, new_document, continuation, none (discard page)"
