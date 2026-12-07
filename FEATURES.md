@@ -8,3 +8,4 @@
 - A user's corrections of page classifications are kept as data of their own and survive resets of reading.
 - Documents follow fixed borders (batch, PDF start and end, evaluated pages vs. plans and photos); irrelevant pages belong to no document; plans and photos are nested under the document before them.
 - An admin can export one project as a reference dataset (`app.tools.export_reference`), where tuning with corrections is allowed and the project agrees.
+- Each upload batch ends with "Ohne Dokument": pages without a document and why; pages over the tier are shown as "über dem Tarif" without a count.
