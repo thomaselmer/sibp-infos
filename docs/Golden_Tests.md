@@ -18,8 +18,10 @@ uv run python -m golden compare /path/outside/git/reference.csv /path/to/later.d
 
 The project argument may be omitted when the dump contains exactly one project. The converter reads
 `ds_labels/types.csv`, matches by SHA-256 file content, reports gaps and produces the format in
-`Reference_Dataset.md`. Comparison reports per-class accuracy, grouping where document results exist, and change in
-classification accuracy in percentage points. The current dump adapter has no document data: grouping remains
+`Reference_Dataset.md`. Regenerate the reference when the uploaded files or their page counts change: only pages
+present in the conversion dump can be included. A document with missing files or pages is excluded from grouping.
+Comparison reports per-class accuracy, grouping where document results exist, and changes since the earlier dump.
+The current dump adapter has no document data: grouping remains
 unmeasured until the application stores it. The application export planned in T-61 will replace this adapter.
 
 Model recording and replay remain separate application test infrastructure. Set `P82B_RECORDINGS_DIR` to the existing

@@ -97,3 +97,46 @@ def test_unmapped_file_with_multiple_pages_is_reported_once(tmp_path):
   digest = hashlib.sha256(b'unknown type').hexdigest()
   result = convert(tmp_path, [Page(digest, 0, 'process', None), Page(digest, 1, 'process', None)])
   assert result.gaps == {'unmapped_files': ['1_unknown/unknown.pdf']}
+
+
+def test_document_with_unmatched_file_does_not_claim_complete_grouping(tmp_path):
+  folder = tmp_path / '1_type' / 'doc'
+  folder.mkdir(parents=True)
+  (folder / 'one.pdf').write_bytes(b'one')
+  (folder / 'two.pdf').write_bytes(b'two')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n1_type,process,invoice,false\n'
+  )
+  digest = hashlib.sha256(b'one').hexdigest()
+  result = convert(tmp_path, [Page(digest, 0, 'process', None)])
+  assert result.pages == [ReferencePage(digest, 0, 'process', None)]
+  assert result.gaps['incomplete_documents'] == ['1_type/doc']
+
+
+def test_unmapped_files_are_listed_even_without_uploaded_pages(tmp_path):
+  folder = tmp_path / '1_unknown'
+  folder.mkdir()
+  (folder / 'unknown.pdf').write_bytes(b'unknown')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text('folder,classification,document_type,loose_files_as_documents\n')
+  result = convert(tmp_path, [])
+  assert result.gaps['unmapped_files'] == ['1_unknown/unknown.pdf']
+  assert result.gaps['unmatched_golden_files'] == ['1_unknown/unknown.pdf']
+
+
+def test_document_with_unprocessed_file_pages_has_no_grouping_reference(tmp_path):
+  folder = tmp_path / '1_type' / 'doc'
+  folder.mkdir(parents=True)
+  (folder / 'one.pdf').write_bytes(b'one')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n1_type,process,invoice,false\n'
+  )
+  digest = hashlib.sha256(b'one').hexdigest()
+  result = convert(tmp_path, [Page(digest, 0, 'process', None, file_page_count=2)])
+  assert result.pages == [ReferencePage(digest, 0, 'process', None)]
+  assert result.gaps['incomplete_documents'] == ['1_type/doc']

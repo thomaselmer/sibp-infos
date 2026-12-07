@@ -50,9 +50,9 @@ def read_pages(dump: Path, project: str | None) -> list[Page]:
     if project not in names:
       raise ValueError(f'name the project with --project; the dump holds: {", ".join(names) or "none"}')
     rows = conn.execute(
-      'SELECT f.content_hash, p.file_page_index, p.classification, f.id '
+      'SELECT f.content_hash, p.file_page_index, p.classification, f.id, f.page_count '
       'FROM page p JOIN file f ON f.id = p.file_id JOIN project pr ON pr.id = p.project_id '
       'WHERE pr.name = %s AND f.content_hash IS NOT NULL', (project,),
     )
-    return [Page(file_hash, index, classification, None, file_id=str(file_id))
-            for file_hash, index, classification, file_id in rows]
+    return [Page(file_hash, index, classification, None, file_id=str(file_id), file_page_count=page_count)
+            for file_hash, index, classification, file_id, page_count in rows]

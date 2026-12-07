@@ -1,4 +1,4 @@
-from golden.compare import Page, ReferencePage, compare, shift
+from golden.compare import Page, ReferencePage, compare, difference, shift
 
 
 def test_classification_uses_suggestion_not_correction():
@@ -12,12 +12,23 @@ def test_classification_uses_suggestion_not_correction():
 def test_grouping_reports_exact_split_joined_and_missing():
   reference = [ReferencePage(str(i), 0, 'invoice', doc) for i, doc in enumerate(
     ['exact', 'split', 'split', 'joined', 'joined', 'missing'])]
+  reference.append(ReferencePage('extra', 0, 'invoice', 'other'))
   pages = [Page(str(i), 0, 'invoice', doc) for i, doc in enumerate(
     ['a', 'b', 'c', 'd', 'd'])]
   pages.append(Page('extra', 0, 'invoice', 'd'))
   result = compare(reference, pages)
-  assert result.documents == {'exact': 'exact', 'split': 'split', 'joined': 'joined', 'missing': 'unmeasured'}
-  assert result.gaps == {'missing_pages': 1, 'unmatched_pages': 1}
+  assert result.documents == {
+    'exact': 'exact', 'split': 'split', 'joined': 'joined', 'missing': 'unmeasured', 'other': 'joined',
+  }
+  assert result.gaps == {'missing_pages': 1, 'unmatched_pages': 0}
+
+
+def test_unknown_pages_do_not_affect_grouping():
+  reference = [ReferencePage('known', 0, 'invoice', 'doc')]
+  pages = [Page('known', 0, 'invoice', 'a'), Page('unknown', 0, 'invoice', 'a')]
+  result = compare(reference, pages)
+  assert result.documents == {'doc': 'exact'}
+  assert result.gaps['unmatched_pages'] == 1
 
 
 def test_shift_reports_percentage_point_change():
@@ -43,3 +54,12 @@ def test_identical_uploaded_files_remain_ambiguous_when_pages_do_not_overlap():
   assert not result.classes
   assert result.documents['doc'] == 'unmeasured'
   assert result.gaps['ambiguous_pages'] == 2
+
+
+def test_difference_reports_document_and_gap_changes():
+  reference = [ReferencePage('one', 0, 'invoice', 'doc'), ReferencePage('two', 0, 'invoice', 'doc')]
+  before = compare(reference, [Page('one', 0, 'invoice', 'a')])
+  after = compare(reference, [Page('one', 0, 'invoice', 'a'), Page('two', 0, 'invoice', 'a')])
+  result = difference(before, after)
+  assert result.documents == {'doc': ('unmeasured', 'exact')}
+  assert result.gaps['missing_pages'] == -1

@@ -4,7 +4,7 @@ import argparse
 import os
 from pathlib import Path
 
-from golden.compare import compare, shift
+from golden.compare import compare, difference, shift
 from golden.converter import convert
 from golden.dump import read_pages
 from golden.reference import read_reference, write_reference
@@ -39,12 +39,18 @@ def main() -> None:
     result = compare(reference, read_pages(args.dump, args.project))
     before = compare(reference, read_pages(args.against, args.project)) if args.against else None
     changes = shift(before, result) if before else {}
+    other_changes = difference(before, result) if before else None
     for name, count in sorted(result.classes.items()):
       print(f'{name}: {count.correct}/{count.total}' + (f' {changes[name]}' if before else ''))
     for name, status in sorted(result.documents.items()):
-      print(f'document {name}: {status}')
+      previous = other_changes.documents.get(name, (None, None))[0] if other_changes else None
+      print(f'document {name}: {status}' + (f' (before: {previous})' if other_changes else ''))
     for name, count in result.gaps.items():
-      print(f'{name}: {count}')
+      delta = other_changes.gaps.get(name, 0) if other_changes else 0
+      print(f'{name}: {count}' + (f' (change: {delta:+})' if other_changes else ''))
+    if other_changes:
+      for name in sorted(other_changes.gaps.keys() - result.gaps.keys()):
+        print(f'{name}: 0 (change: {other_changes.gaps[name]:+})')
 
 
 if __name__ == '__main__':

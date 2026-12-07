@@ -6,7 +6,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from golden.compare import Page, ReferencePage
+from golden.compare import Page, ReferencePage, ambiguous_file_hashes
 
 
 @dataclass(frozen=True)
@@ -54,12 +54,36 @@ def convert(root: Path, pages: list[Page]) -> Conversion:
       files[digest].append(relative)
   result = []
   uploaded = {page.file_hash for page in pages}
-  identities: dict[str, set[str]] = defaultdict(set)
+  ambiguous = {digest for digest, paths in files.items() if len(paths) > 1} | ambiguous_file_hashes(pages)
+  def document_key(path: Path) -> str | None:
+    label = mapping.get(path.parts[0])
+    if label is None:
+      return None
+    has_document = len(path.parts) > 2 or label['loose_files_as_documents'].strip().casefold() == 'true'
+    return '/'.join(path.parts[:2]) if has_document else None
+
+  incomplete = {
+    document for digest, paths in files.items() if digest not in uploaded or digest in ambiguous
+    for path in paths if (document := document_key(path)) is not None
+  }
+  page_indexes: dict[str, set[int]] = defaultdict(set)
   for page in pages:
-    if page.file_id is not None:
-      identities[page.file_hash].add(page.file_id)
-  ambiguous = {digest for digest, paths in files.items() if len(paths) > 1 or len(identities[digest]) > 1}
+    page_indexes[page.file_hash].add(page.index)
+  for page in pages:
+    if page.file_page_count is not None and len(page_indexes[page.file_hash]) < page.file_page_count:
+      for path in files.get(page.file_hash, []):
+        document = document_key(path)
+        if document is not None:
+          incomplete.add(document)
+  active_documents = {
+    document for digest, paths in files.items() if digest in uploaded and digest not in ambiguous
+    for path in paths if (document := document_key(path)) is not None
+  }
+  incomplete &= active_documents
+  if incomplete:
+    gaps['incomplete_documents'].extend(sorted(incomplete))
   for digest, paths in files.items():
+    gaps['unmapped_files'].extend(str(path) for path in paths if path.parts[0] not in mapping)
     if digest not in uploaded:
       gaps['unmatched_golden_files'].extend(map(str, paths))
     elif digest in ambiguous:
@@ -67,16 +91,18 @@ def convert(root: Path, pages: list[Page]) -> Conversion:
   for page in pages:
     paths = files.get(page.file_hash, [])
     if not paths:
-      gaps['unmatched_uploaded_files'].append(page.file_hash)
+      gaps['unmatched_uploaded_files'].append(
+        f'{page.file_hash}:{page.file_id}' if page.file_id is not None else page.file_hash
+      )
       continue
     if page.file_hash in ambiguous:
       continue
     path = paths[0]
     if path.parts[0] not in mapping:
-      gaps['unmapped_files'].append(str(path))
       continue
     label = mapping[path.parts[0]]
-    has_document = len(path.parts) > 2 or label['loose_files_as_documents'].strip().casefold() == 'true'
-    document = '/'.join(path.parts[:2]) if has_document else None
+    document = document_key(path)
+    if document in incomplete:
+      document = None
     result.append(ReferencePage(page.file_hash, page.index, label['classification'], document))
-  return Conversion(result, {reason: list(dict.fromkeys(entries)) for reason, entries in gaps.items()})
+  return Conversion(result, {reason: list(dict.fromkeys(entries)) for reason, entries in gaps.items() if entries})
