@@ -20,5 +20,26 @@ a document only when `loose_files_as_documents` in `types.csv` says so. Nested f
 that document key. `types.csv` is UTF-8 with `folder`, `classification`, `document_type` and
 `loose_files_as_documents` columns.
 
-The future application export (T-61) adds the application's page identity, suggestion, correction and model or
-version. These fields are not yet emitted by the converter; their exact representation belongs to that task.
+## Application export (T-65)
+
+`python -m app.tools.export_reference "<project>" <file>` writes one project in this format, extended by fields the
+application knows (spec: `docs/Reference_Export.md`). Columns, in this order:
+
+| Field | Meaning |
+|---|---|
+| `file_hash`, `page_index` | As above |
+| `classification` | The user's correction where there is one, otherwise the suggestion; empty for a page not read yet |
+| `document_key` | Empty until border corrections exist (T-55); then the key of the known document |
+| `page_id` | The application's id of the page |
+| `suggestion`, `suggestion_model` | The page's current suggestion and the model that made it; empty if not read |
+| `correction` | The user's choice; empty if none |
+| `suggested_document` | The application's id of the document the page is in; empty for a page in no document |
+| `file_id`, `file_page_count` | The application's id of the file and its page count |
+
+**Limit of `classification`:** for an uncorrected page it is the unchecked suggestion, not a known value. The export
+alone is therefore a reference only for a project whose pages were all reviewed. For the golden project the reference
+stays the converter's output with the corrections on top. A per-page "reviewed" mark is T-73.
+
+The export runs only where `tuning_with_corrections` is on and the project agrees; it never overwrites a file. It
+writes no user names, file names, paths or texts. Pages of files without a content hash are left out, and the
+command reports their number. These fields are not yet read by the converter or compare (T-66).
