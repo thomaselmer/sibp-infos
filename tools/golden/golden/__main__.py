@@ -48,6 +48,10 @@ def main() -> None:
     for name, status in sorted(result.documents.items()):
       previous = other_changes.documents.get(name, (None, None))[0] if other_changes else None
       print(f'document {name}: {status}' + (f' (before: {previous})' if other_changes else ''))
+    previous_counts = before.document_counts if before else {}
+    for name, count in result.document_counts.items():
+      change = count - previous_counts[name] if before else 0
+      print(f'documents {name}: {count}' + (f' (change: {change:+})' if before else ''))
     for name, count in result.gaps.items():
       delta = other_changes.gaps.get(name, 0) if other_changes else 0
       print(f'{name}: {count}' + (f' (change: {delta:+})' if other_changes else ''))

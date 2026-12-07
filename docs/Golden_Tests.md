@@ -21,6 +21,7 @@ The project argument may be omitted when the dump contains exactly one project. 
 `Reference_Dataset.md`. Regenerate the reference when the uploaded files or their page counts change: only pages
 present in the conversion dump can be included. A document with missing files or pages is excluded from grouping.
 Comparison reports per-class accuracy, grouping where document results exist, and changes since the earlier dump.
+It counts a document that is both split and joined in both grouping measures.
 The current dump adapter has no document data: grouping remains
 unmeasured until the application stores it. The application export planned in T-61 will replace this adapter.
 

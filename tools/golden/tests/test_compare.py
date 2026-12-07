@@ -31,6 +31,18 @@ def test_unknown_pages_do_not_affect_grouping():
   assert result.gaps['unmatched_pages'] == 1
 
 
+def test_document_can_be_both_split_and_joined():
+  reference = [
+    ReferencePage('a', 0, 'process', 'first'),
+    ReferencePage('b', 0, 'process', 'first'),
+    ReferencePage('c', 0, 'process', 'second'),
+  ]
+  pages = [Page('a', 0, 'process', 'x'), Page('b', 0, 'process', 'y'), Page('c', 0, 'process', 'y')]
+  result = compare(reference, pages)
+  assert result.documents == {'first': 'split and joined', 'second': 'joined'}
+  assert result.document_counts == {'exact': 0, 'split': 1, 'joined': 2, 'unmeasured': 0}
+
+
 def test_shift_reports_percentage_point_change():
   reference = [ReferencePage('a', 0, 'invoice', None), ReferencePage('b', 0, 'invoice', None)]
   before = compare(reference, [Page('a', 0, 'invoice', None), Page('b', 0, 'other', None)])

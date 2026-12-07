@@ -35,6 +35,16 @@ class Comparison:
   documents: dict[str, str]
   gaps: dict[str, int]
 
+  @property
+  def document_counts(self) -> dict[str, int]:
+    statuses = self.documents.values()
+    return {
+      'exact': sum(status == 'exact' for status in statuses),
+      'split': sum('split' in status for status in statuses),
+      'joined': sum('joined' in status for status in statuses),
+      'unmeasured': sum(status == 'unmeasured' for status in statuses),
+    }
+
 
 @dataclass(frozen=True)
 class Difference:
@@ -77,7 +87,8 @@ def compare(reference: list[ReferencePage], pages: list[Page]) -> Comparison:
       continue
     found = {actual[key].document for key in keys}
     joined = any(not actual_docs[doc] <= keys for doc in found if doc is not None)
-    documents[name] = 'joined' if joined else 'split' if len(found) > 1 else 'exact'
+    split = len(found) > 1
+    documents[name] = 'split and joined' if split and joined else 'joined' if joined else 'split' if split else 'exact'
   gaps = {
     'missing_pages': len(expected.keys() - candidates.keys()),
     'unmatched_pages': len(actual.keys() - expected.keys()),
