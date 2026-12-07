@@ -1,5 +1,7 @@
 # Completed tasks — paragraph82b
 
+- [x] T-49 Change a page's classification, "Vorschlag" and user mark — done 2026-12-07 — corrections saved beside the app suggestion and marked for application (submodule `24385ab`)
+
 - [x] T-48 Classification dot on each page, read only — done 2026-12-07 — classification and reading state on previews (submodule `af60544`)
 
 - [x] T-47 Explorer tree for the pages on the processing page — done 2026-12-06 — batches, folders and lazy page previews with live state (submodule `c474622`)

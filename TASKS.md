@@ -58,6 +58,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-68 Apply golden cleanup retrospective — done 2026-12-07 — agreed workflow guidance added; mixed grouping fixed on `andreas-t60`
+  Instruction: "1 yes, 2 yes, 3 i dont think thats necessary, 4 yes, 5 yes" (Andreas, 2026-12-07 14:34 CET; scope: retrospective improvements; end: this session).
 - [x] T-59 Golden cleanup: product features vs side tools — done 2026-12-07 — grilled in three rounds: decisions in I-2, glossary (suggestion, correction, reference dataset, side tool), ADR-paragraph-82b-0009 Proposed; work in T-60 and T-61
 - [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34
 - [x] T-41 Findings table and anonymous error catalogue — done 2026-12-07 — built, `docs/Error_Catalogue.md` (empty); on `origin/andreas` with T-34
@@ -67,4 +69,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-37 Measures and report — done 2026-12-07 — built; grouping measured once document results exist (T-22); on `origin/andreas` with T-34
 - [x] T-51 Resets remove corrections, with a notice naming the stages — done 2026-12-07 — a reset of reading clears corrections, waiting marks and the applied classification; integration tests pass (submodule `4193344`)
 - [x] T-50 Apply changes: rework of what changed pages affect — done 2026-12-07 — pending corrections apply to embeddings and start run (submodule `da9bc48`; data model v46)
-- [x] T-49 Change a page's classification, "Vorschlag" and user mark — done 2026-12-07 — corrections saved beside the app suggestion and marked for application (submodule `24385ab`)

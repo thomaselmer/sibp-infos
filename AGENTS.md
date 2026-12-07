@@ -63,6 +63,8 @@ This file states the rules for agents completely. Decisions with background are 
 - The source submodule follows the same Git rules (`dev` from `main`, personal branches from `dev`).
 - Each agent session works in a git worktree of its own, for this repository and for the submodule; the main
   checkouts belong to the person. Stage only your own changes: other sessions may have open work in the same files.
+- Before a deployment-triggering push, inspect the entire outgoing commit range and diff against the destination;
+  show the person all included work and coupled changes before they approve the push.
 - A push of `andreas` in the submodule deploys to dev (`.github/workflows/deploy-dev.yaml`): push it only when the
   person says so.
 
@@ -120,6 +122,14 @@ Work follows the skills' main flow: decisions are grilled (`grilling` with `doma
 question dialogs; then `to-spec`, `to-tickets`, `implement` with `tdd`, `code-review` and `retro`, as the size of the
 work calls for. A step is left out only when the person the agent works for explicitly says so; record their words in
 the task entry.
+
+- Before replacing an earlier spec or implementation, compare its documented decisions and relevant changes in
+  other worktrees with the new spec. Carry forward relevant accepted decisions unless superseded; flag omissions or
+  conflicts. Do not copy another session's edits or treat an uncommitted proposal as accepted.
+- Before specifying developer or evaluation work, identify its actor, destination, dependencies and whether ordinary
+  product users need it. Settle the product-versus-side-tool boundary with the person before ticketing.
+- Before a deployment-triggering push, run the deployment workflow's existing checks locally in a clean environment
+  without the host's `.env`, using made-up placeholders when necessary.
 
 ### Issue tracker
 
