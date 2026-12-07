@@ -131,6 +131,9 @@ Each slice is built test-first, ends with a quality run on the golden dataset an
    `border_before`, `border_score`, `border_rules`. Measured: borders right, with and without the folder input.
 4. **`assemble_document`:** `DOCUMENT` rows, `PAGE.document_id`, `PAGE.position`, simple attachment links. Measured:
    documents matched exactly, too many joined or split. The "Dokumente" view shows them.
+
+   Slices 3 and 4 are built as one slice, "Dokumente bilden", with its view and correction actions (Andreas,
+   2026-12-07, T-21); "upload into a document" moves to a task of its own. See "Grilling: slice Dokumente bilden".
 5. **`find_sections`:** `DOCUMENT_SECTION` (root + found sections), `DOCUMENT_FEATURES`. Prototype prompt with
    `[L<n>]` line markers kept as it is.
 6. **`classify_document` + `check_reference_numbers`:** `document_type`, `short_title`, `stated_date`,
@@ -173,3 +176,211 @@ Collected here, written as one new version each once this plan is agreed.
   first run.
 
 No open questions remain.
+
+## Grilling: slice Dokumente bilden (T-21)
+2026-12-07, Andreas. Slices 3 and 4 as one vertical slice: borders, documents, their view and the border
+corrections, without the document type. Why: borders alone show the user nothing and cannot be corrected; the
+corrections (split, join) need documents (I-2: each step built completely, with its UI and correction actions).
+
+**Engine**
+- `decide_border` keeps the decision seam decided above: features of the window in; decision, score and rules out.
+  The prototype's rules and weights (threshold 7) are the first implementation; weights, threshold and the score cap
+  go into `config/<env>.yaml`. The stability analysis of the concept (V04) comes later, as its own step.
+- **PDFs may hold several documents** (Andreas): a PDF's first and last page are fixed borders, the borders inside
+  it are decided by the rules, and "same PDF file" is a weak input. Deviation from the concept (V04, A03: "Sammel-PDFs
+  bleiben automatisch ein Dokument"), to be confirmed by Thomas.
+- The other fixed borders stay: batch start, change between `process` and `keep` (`discard` skipped). Weak inputs:
+  skipped `discard` page, folder change, same PDF file.
+- `assemble_document` builds the documents of a stretch and attaches each `keep` document to the `process` document
+  before it. The tier cut is part of the slice: a document that crosses the limit does not go on.
+
+**What the user sees**
+- The processing page tree (T-47) gets a switch: "Upload" (batch, folders, files, pages) and "Dokumente" (batch,
+  documents in Akt order, pages; `keep` attachments nested under their main document). "Dokumente" is the default
+  once documents exist.
+- Same behaviour as the tree: collapsed at the start, only opened documents load their pages, states refresh with
+  the status stream, works at phone width. A document node shows its page count, worst state and a mark when one of
+  its borders is unsure.
+- Each batch ends with "Ohne Dokument": its pages without a document, each with its reason: irrelevant
+  (`discard`), not read yet, failed, not grouped yet, beyond the tier ("über dem Tarif", no count, so the margin
+  stays silent). A `discard` page is taken back through its dot (T-49).
+- The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page.
+
+**Corrections**
+- "Hier trennen" on a page (a new document starts here) and "Mit vorigem zusammenführen" on a document. Both change
+  one border, so a document stays a stretch in Akt order.
+- Allowed across a PDF start or end and a folder change; refused, with a short reason, at a batch start and at a
+  change between `process` and `keep` (there the user changes the page's classification).
+- Same model as T-46: saved at once and shown straight away, marked as waiting; the app's border stays beside it as
+  "Vorschlag", choosing it removes the correction; "Änderungen anwenden" re-assembles the affected stretches; a
+  re-run of `decide_border` writes only the app's border; a reset of grouping or an earlier stage removes the
+  correction, and its confirmation says so (T-51).
+- Applying a changed classification (T-50) also re-runs `decide_border` for every border whose window holds a
+  changed page and re-assembles what changed; user borders stay; one whose page became `discard` lapses, with a
+  notice.
+
+**Measured** in `golden_compare` (T-45), extended where it lives now; where golden tools live is open in I-2. Each
+golden document (subfolder) is right (same pages in one document), split, or joined (with pages of another). Counted
+twice, with and without the folder-change input; Bescheide also on their own. Targets are set after the first run.
+
+**Left out:** upload into a document (own task); moving and reordering pages, taking a page out, documents from free
+pages, re-linking attachments; the document type (T-24); learning weights and the stability analysis.
+
+**Done:** tests at the seams, Andreas reviews it on dev with the golden Akt, and one comparison run gives the
+baseline. Thomas confirms the PDF deviation and the correction workflow before prod.
+
+## Spec: slice Dokumente bilden (T-21)
+Written 2026-12-07 from the grilling above; seams confirmed by Andreas.
+
+### Problem Statement
+After the pages are read, the user still sees only pages: by batch, folder and file. A Prüfer thinks in documents
+(a Bescheid, a Verhandlungsschrift, a plan set), and every later step (sections, type, Auflagen) works on documents.
+Today nothing decides where one document ends and the next begins, so there are no documents to look at and nothing
+to correct; a photo series of several documents or a PDF scanned from a whole folder stays one undivided stream.
+
+### Solution
+The app decides, page by page, where a new document begins and builds the documents of every batch. On the
+processing page the user switches to "Dokumente" and sees the Akt as documents in the order it was photographed,
+with plans and plant photos nested under the document they belong to, unsure borders marked, and the pages without
+a document listed with their reason. Where the app drew a border wrongly, the user splits a document at a page or
+joins it with the one before; the app's border stays visible as "Vorschlag". "Änderungen anwenden" rebuilds the
+affected documents. The quality of the borders is measured against the golden dataset.
+
+### User Stories
+1. As a user, I want the app to group my read pages into documents on its own, so that I do not sort hundreds of
+   photos by hand.
+2. As a user, I want documents to form within each batch only, so that a later upload never changes an older
+   document.
+3. As a user, I want a document never to mix pages that are evaluated with plans or plant photos, so that plans
+   stay apart from Bescheide.
+4. As a user, I want a PDF that holds several documents to be split by the app, so that a folder scanned into one
+   PDF becomes its documents.
+5. As a user, I want a photo series never to continue a PDF document, so that photographed and digital material
+   stay apart.
+6. As a user, I want irrelevant pages (folder spines, failed shots) to belong to no document, so that they do not
+   split or pollute a document.
+7. As a user, I want plans and plant photos to form documents of their own, attached to the document before them,
+   so that I see them with the document they belong to.
+8. As a user, I want to switch the processing page between "Upload" and "Dokumente", so that I see either how I
+   uploaded or what the app made of it.
+9. As a user, I want "Dokumente" to be shown first once documents exist, so that I land on the result.
+10. As a user, I want the documents of a batch in the order of the original Akt, so that I find my way as in the
+    paper file.
+11. As a user, I want attachments nested under their main document, so that I see what belongs together.
+12. As a user, I want each document to show its page count and its worst state, so that I see problems without
+    opening it.
+13. As a user, I want a mark on a document whose border is unsure, so that I check those first.
+14. As a user, I want everything collapsed at the start and only opened documents to load their pages, so that the
+    page stays fast with a large Akt.
+15. As a user, I want the documents to refresh on their own while processing runs, so that I do not reload.
+16. As a user, I want each opened document to show its pages as thumbnails with their classification dots, so that
+    I recognise the pages and can still correct a classification.
+17. As a user, I want each batch to end with "Ohne Dokument", so that no page is silently lost.
+18. As a user, I want every page there to show why it has no document (irrelevant, not read yet, failed, not
+    grouped yet, beyond the tier), so that I know what to do about it.
+19. As a user, I want pages beyond my tier shown as "über dem Tarif" without a count, so that I know a larger tier
+    would process them.
+20. As a user, I want to take back an irrelevant page through its dot, so that a page wrongly thrown out returns.
+21. As a user, I want to split a document at a page ("Hier trennen"), so that two documents the app joined become
+    two.
+22. As a user, I want to join a document with the one before ("Mit vorigem zusammenführen"), so that a document the
+    app split becomes one.
+23. As a user, I want to split and join across a PDF's start or end and across a folder change, so that my
+    correction is not blocked by how the material was uploaded.
+24. As a user, I want a short reason when a join is not possible (batch start, plan next to an evaluated page), so
+    that I know to change the page's classification instead.
+25. As a user, I want my correction shown at once and marked as waiting, so that I see it took effect in the view.
+26. As a user, I want the app's border kept as "Vorschlag", so that I can go back to it.
+27. As a user, I want "Änderungen anwenden (n)" to count my border corrections too, so that I know how many wait.
+28. As a user, I want "Änderungen anwenden" to rebuild only the affected documents, so that it is fast.
+29. As a user, I want my corrections to survive when the app decides the borders again, so that my work is not
+    overwritten.
+30. As a user, I want a changed page classification to move the borders it affects when I apply it, so that
+    documents follow my correction.
+31. As a user, I want a notice when one of my borders lapses because its page became irrelevant, so that nothing is
+    dropped silently.
+32. As a user, I want the reset confirmation to name the stages and my corrections it removes, so that I decide
+    knowingly.
+33. As a user, I want the "Dokumente" view to work on a phone, so that I can check on the go.
+34. As a user, I want hover and screen readers to give a border's state (app or mine, unsure), so that the view is
+    accessible.
+35. As a developer, I want the border decision behind one seam with fixed inputs and outputs, so that a trained
+    model can replace the rules later.
+36. As a developer, I want the weights, the threshold and the score cap in configuration, so that I tune them
+    without code changes.
+37. As a developer, I want every decision to keep its score and the rules that fired, so that I see why a border
+    was drawn.
+38. As a developer, I want the golden comparison to report each golden document as right, split or joined, so that
+    I see the grouping quality.
+39. As a developer, I want the comparison counted with and without the folder input, so that the real quality is
+    not hidden by the golden folders.
+40. As a developer, I want Bescheide counted on their own, so that I see whether Bescheide stay with their Auflagen.
+41. As a Prüfer's office, I want each correction recorded as an event with who made it, so that changes are
+    traceable.
+
+### Implementation Decisions
+- **Decision seam:** one function takes the features of a window (the pages before and after the border, `discard`
+  pages skipped, plus the weak inputs separator between, folder change, same PDF file) and returns the decision, a
+  0–1 score and the rules that fired. The prototype's rules, adapted as decided above, are its first implementation;
+  the implementation is chosen in configuration. Weights, threshold and score cap in `config/<env>.yaml`.
+- **Fixed borders** are set before the rules run: batch start, a PDF's first and last page, a change between
+  `process` and `keep`. They are not passed to the seam.
+- **`decide_border`** (job type, per pair of neighbouring pages in a batch): runs once `ocr_page` is done for every
+  page in its window; writes `border_before`, `border_score`, `border_rules` on the page after the border.
+  Re-running it writes only the app's border.
+- **`assemble_document`** (job type, per stretch): runs once the borders at both ends are decided (a batch's last page
+  counts once all its pages are read); creates `DOCUMENT` rows, sets `PAGE.document_id` and `PAGE.position`, and
+  `DOCUMENT.attached_to_document_id` for `keep` documents (the `process` document before them). Only pages up to the
+  last border within the tier limit go further; a document crossing it is not assembled.
+- **Data model:** new `DOCUMENT` table as in `docs/Data_Model.md` as far as this slice needs it (project, batch,
+  attachment link; type fields come with T-24); `PAGE` gets the user's border beside the app's and a waiting mark
+  for border changes (the classification waiting mark from T-49 is reused or joined, whichever keeps one count).
+  `docs/Data_Model.md` and its HTML history are updated with it, including the PDF deviation.
+- **User actions:** "Hier trennen" and "Mit vorigem zusammenführen" set or clear the user's border on one page;
+  choosing "Vorschlag" clears it. Refused at a batch start and at a `process`/`keep` change, with a reason. Each
+  records an event (`document_split`, `documents_joined`; page, user).
+- **Apply:** the `apply_changes` handler (T-50) also re-assembles the stretches whose effective borders changed
+  (user border if set, else the app's), and, for pages whose classification changed, re-queues `decide_border` for
+  every border whose window holds them, then re-assembles. A user border on a page that became `discard` is removed
+  and a notice names it.
+- **Resets:** resetting grouping or an earlier stage removes documents, app borders and user borders; the
+  confirmation names them (as in T-51).
+- **API:** the tree call gets a "Dokumente" shape: batches, documents in Akt order (sequence of their first page)
+  with page count, worst state, unsure mark and nested attachments, and per batch the pages without a document with
+  their reason; a second call returns the pages of one document. Pages beyond the tier carry only "über dem Tarif".
+  The processing status count of waiting changes includes border changes.
+- **Frontend:** a switch on the processing page between "Upload" and "Dokumente"; "Dokumente" is the default once
+  documents exist; same tree component, thumbnails and dots; split and join controls; the refusal reason; tooltips
+  and accessible labels for border state.
+- **Measures:** `golden_compare` reports per golden document right, split or joined; counted with and without the
+  folder-change input; Bescheide also on their own.
+
+### Testing Decisions
+- Good tests check behaviour seen from outside (API responses, queued jobs, what the user sees), not internals.
+- **Backend, through the API with the job pool running** and a made-up reader answering features and
+  classifications: documents built with fixed borders; a PDF split by the rules; `keep` attachments; "Ohne Dokument"
+  with every reason; the tier cut; split, join, "Vorschlag"; refusals at fixed borders; apply re-assembles; user
+  borders survive a re-run of `decide_border`; a classification change re-decides borders and a user border on a now
+  `discard` page lapses with a notice; a reset removes corrections; events recorded. Prior art: the integration tests
+  for embedding and the processing tree.
+- **Border decision on its own:** unit tests of the seam with made-up window features: each rule, the threshold,
+  the score mapping from config; no database.
+- **Frontend, component tests of the processing page** with the API mocked: the view switch and its default;
+  documents nested, collapsed and loading their pages when opened; unsure mark; "Ohne Dokument" with reasons; split
+  and join controls, refusal reason, waiting mark and button count; the reset notice. Prior art: the existing
+  processing page tests.
+- **Golden comparison:** unit tests on made-up folders and documents for right, split, joined, with and without the
+  folder input, Bescheide on their own. Prior art: the golden measure tests.
+- No new end-to-end test; Andreas reviews the slice on dev with the golden Akt and one comparison run gives the
+  baseline.
+
+### Out of Scope
+Upload into a document (own task); moving pages between documents, reordering pages, taking a page out, documents
+from free pages, re-linking attachments; the document type, short title, date and reference numbers (T-24); notes
+for unsure borders (`NOTE`, T-24); learning weights and the stability analysis; where golden tools live (I-2); the
+stage bar; paging (T-26).
+
+### Further Notes
+- Builds on T-47 to T-51 (tree, dots, classification changes, apply, resets).
+- Thomas confirms the PDF deviation (A03) and the correction workflow before prod.
+- The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page.
