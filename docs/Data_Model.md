@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v45** · 2026-12-07
+Status: **draft** · current version **v46** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -32,7 +32,7 @@ An orchestrator reacts to events (job finished, user action), checks each job ty
 | Turn a page by hand (automatic rotation wrong) | The page (turned version saved), then its document | OCR, then the document (Andreas, 2026-11-17) |
 | Take a page out of its document / assign a free page | The one document affected, as for "move" | Same (Andreas, 2026-11-17) |
 | Replace a page with a better photo | Via the duplicate flow: new page uploaded, old page marked duplicate; key infos on the old page are handled like a key info across a moved page (note, then rebuild) | Same (Andreas, 2026-11-17) |
-| Change page classification | Its document | Same |
+| Change page classification | The page’s embedding; later, its document | Same |
 | Mark page duplicate / original | Its document | Same |
 | Split document | Becomes two documents, each from the type down | Same for both |
 | Join documents | Become one, from the type down | Same |
@@ -210,6 +210,7 @@ int sequence "place in the original Akt; set from the batch order, never changed
 string image_path "rendered or rotated version"
 string classification "process, keep, discard; set by ocr_page"
 string user_classification "nullable, user correction retained on re-reading"
+string applied_classification "nullable, last applied user correction"
 boolean classification_pending "a change awaits application"
 string border_before "open, new_document, continuation"
 float border_score "nullable, confidence 0 to 1 that border_before is right"
