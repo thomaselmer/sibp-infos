@@ -55,6 +55,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-54 "Ohne Dokument" and the tier cut — done 2026-12-08 — each batch ends with its pages without a document and their reason; "über dem Tarif" one flag without count; cut at the last border decided on read pages; source `4b5a137`, pushed to dev
   Decided: "id take the last border which was fully decideable with all read pages," (Andreas, 2026-12-07 23:43 CET; the tier cut is the last border whose whole window is read; a border whose window reaches past the limit waits for a larger tier)
   Instruction: "i accept, you can merge and pusn" (Andreas, 2026-12-07 23:59 CET; scope: T-54 finish: merge `andreas-t54` into `andreas` in both repositories and push; end: this session)
+  Instruction: "yes and run retor" (Andreas, 2026-12-08; scope: T-54 finish: add the FEATURES entry, run the retro; end: this session)
 - [x] T-65 Export a project as a reference dataset — done 2026-12-07 — `app.tools.export_reference` writes one CSV row per page (correction else suggestion, model, suggested document, ids), only where tuning is allowed and the project agrees; source `0a67c32`, pushed (deploy to dev)
   Instruction: "merge and push" (Andreas, 2026-12-07; scope: T-65 finish: merge `andreas-t65` into `andreas` in both repositories and push; end: done)
   Instruction: "yes to both" (Andreas, 2026-12-08; scope: T-65 finish: add the FEATURES entry, remove its worktrees, branches and test databases; end: done)
