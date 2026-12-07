@@ -15,3 +15,5 @@ When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the 
 Labels are markers in square brackets in a `TASKS.md` entry; `wontfix` is set only by Andreas.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+`[side-tool]` marks work whose code belongs in this repository outside the application source.

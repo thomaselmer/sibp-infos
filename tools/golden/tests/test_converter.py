@@ -1,0 +1,99 @@
+import hashlib
+
+import pytest
+
+from golden.compare import Page, ReferencePage
+from golden.converter import convert
+
+
+def test_matches_uploaded_content_even_when_renamed(tmp_path):
+  folder = tmp_path / '1_invoices' / 'document'
+  folder.mkdir(parents=True)
+  (folder / 'original.pdf').write_bytes(b'made-up file')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n1_invoices,process,invoice,false\n'
+  )
+  digest = hashlib.sha256(b'made-up file').hexdigest()
+  result = convert(tmp_path, [Page(digest, 0, 'process', None)])
+  assert result.pages == [ReferencePage(digest, 0, 'process', '1_invoices/document')]
+  assert result.gaps == {}
+
+
+def test_ambiguous_and_unmatched_files_are_not_measured(tmp_path):
+  folder = tmp_path / '1_invoices'
+  folder.mkdir()
+  (folder / 'one.pdf').write_bytes(b'duplicate')
+  (folder / 'two.pdf').write_bytes(b'duplicate')
+  (folder / 'missing.pdf').write_bytes(b'missing')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n1_invoices,process,invoice,true\n'
+  )
+  digest = hashlib.sha256(b'duplicate').hexdigest()
+  unknown = hashlib.sha256(b'unknown').hexdigest()
+  result = convert(tmp_path, [Page(digest, 0, 'process', None), Page(unknown, 0, 'process', None)])
+  assert not result.pages
+  assert result.gaps == {
+    'ambiguous_files': ['1_invoices/one.pdf', '1_invoices/two.pdf'],
+    'unmatched_golden_files': ['1_invoices/missing.pdf'],
+    'unmatched_uploaded_files': [unknown],
+  }
+
+
+def test_identical_uploaded_files_are_ambiguous(tmp_path):
+  folder = tmp_path / '1_invoices'
+  folder.mkdir()
+  (folder / 'one.pdf').write_bytes(b'duplicate')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n1_invoices,process,invoice,true\n'
+  )
+  digest = hashlib.sha256(b'duplicate').hexdigest()
+  result = convert(tmp_path, [
+    Page(digest, 0, 'process', None, file_id='one'), Page(digest, 0, 'process', None, file_id='two'),
+  ])
+  assert not result.pages
+  assert result.gaps == {'ambiguous_files': ['1_invoices/one.pdf']}
+
+
+def test_unmapped_and_outside_type_files_are_reported(tmp_path):
+  folder = tmp_path / '1_unknown'
+  folder.mkdir()
+  (folder / 'unknown.pdf').write_bytes(b'unknown type')
+  outside = tmp_path / 'unsorted'
+  outside.mkdir()
+  (outside / 'loose.pdf').write_bytes(b'outside')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text('folder,classification,document_type,loose_files_as_documents\n')
+  digest = hashlib.sha256(b'unknown type').hexdigest()
+  result = convert(tmp_path, [Page(digest, 0, 'process', None)])
+  assert not result.pages
+  assert result.gaps == {'outside_type_folders': ['unsorted/loose.pdf'], 'unmapped_files': ['1_unknown/unknown.pdf']}
+
+
+def test_duplicate_type_mapping_is_refused(tmp_path):
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text(
+    'folder,classification,document_type,loose_files_as_documents\n'
+    '1_type,process,invoice,true\n1_type,discard,invoice,true\n'
+  )
+  with pytest.raises(ValueError, match='duplicate'):
+    convert(tmp_path, [])
+
+
+def test_unmapped_file_with_multiple_pages_is_reported_once(tmp_path):
+  folder = tmp_path / '1_unknown'
+  folder.mkdir()
+  (folder / 'unknown.pdf').write_bytes(b'unknown type')
+  labels = tmp_path / 'ds_labels'
+  labels.mkdir()
+  (labels / 'types.csv').write_text('folder,classification,document_type,loose_files_as_documents\n')
+  digest = hashlib.sha256(b'unknown type').hexdigest()
+  result = convert(tmp_path, [Page(digest, 0, 'process', None), Page(digest, 1, 'process', None)])
+  assert result.gaps == {'unmapped_files': ['1_unknown/unknown.pdf']}

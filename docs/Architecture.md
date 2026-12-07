@@ -695,111 +695,36 @@ through wrappers that will handle encryption later; today they pass data through
 
 ## 11. Testing and quality
 
-**Decided** (Andreas, 2026-11-18, A13):
+### Golden dataset and comparison
 
-### Golden dataset
-- One golden dataset from a single representative project: **documents and their classification are complete;
-  key infos are representative** (a sample, not all of them).
-- **Stored outside Git**, on a shared Alpsoft drive (a subdirectory of the mount); found through an environment
-  variable with its path. Neither the main repository nor the source submodule holds real data (AGENTS.md rule 6,
-  ADR-paragraph-82b-0005). The drive is fine for this data (Andreas, 2026-11-18).
-- Layout (Andreas, 2026-11-18; dataset still being completed):
-  - Inputs as they would be uploaded: PDFs (several pages) or images (one page each), as in the data model.
-  - **Group folder = document type** (e.g. Bescheide, Verhandlungsschriften, other authority documents, emails);
-    **subfolder = one document**. Grouping and classification are therefore labelled by the folder structure.
-  - **Key infos** are labelled in YAML files per document (e.g. requirements of a Bescheid), each with a type.
-  - Folders not yet sorted, and output of earlier prototype runs, are not part of the golden dataset.
-  - Parts are usable already for OCR, grouping and classification (Bescheide, Verhandlungsschriften, other authority
-    documents, emails); key infos follow.
-  - The exact format of the label files follows when the dataset is ready.
-- **No separate loader** (Andreas, 2026-11-18): one shared pytest fixture (`conftest.py`) is the only code that knows
-  the layout. It reads the path from the environment variable (tests are skipped, not failed, when it is missing, so
-  the default run works without the drive, e.g. in CI) and returns plain objects: documents (type from the group
-  folder, files and pages from the subfolder) and key infos (from the YAML, with type). Tests and quality runs both
-  use it; quality runs feed the files through the same path as an upload (`ingest_file`), so the real processing is
-  measured, not a test-only path.
-  - Environment variable with the path: `P82B_GOLDEN_DATASET_DIR` (Andreas, 2026-11-18).
-- **Raw input and expected result** (Andreas, 2026-11-23): `P82B_INPUT_DATASET_DIR` holds the raw input files as a
-  user would upload them; quality runs feed these through the upload path, and the application changes only its own
-  copies in the file store. `P82B_GOLDEN_DATASET_DIR` holds the expected result to compare against. **Neither
-  folder is ever written to** by the application or the tests; both paths are machine-local, in `.env`. The drive
-  does not enforce this yet (the folders are writable for the local user). **Exception** (Andreas, 2026-11-25,
-  T-16): the recorder writes the recorded model answers into `ds_recordings/` of `P82B_GOLDEN_DATASET_DIR`, and
-  nothing else; code writes only into folders starting with `ds_`, and the dataset fixture skips them (top-level
-  folders are document types) (renamed from `recordings/`, Andreas, 2026-11-26, v44).
-- **Golden dataset on dev** (Andreas, 2026-11-25, v43): the golden dataset may be uploaded to dev (internal network)
-  and read there with the real models, as a project of its own on a tier large enough for it. The dev workers record
-  the answers while `MODEL_RECORDINGS` in their `.env` says so, into a volume of their host; copied into
-  `ds_recordings/` of the golden dataset, they let local runs replay the dataset without tokens. A page whose image
-  renders differently locally (other library builds) has no recording and is recorded locally. Recordings follow
-  the prompt and answer schema: when they change (e.g. T-28), the affected recordings are outdated.
-- **Building it up** (Andreas, 2026-11-23): first run on the raw input, then Andreas reviews the results and reports
-  findings in the terminal; corrections become tests first (below). The golden dataset grows from what he confirms.
+The golden dataset is a representative project on the shared Alpsoft drive, outside Git. Its folders describe
+classification and document membership. `P82B_GOLDEN_DATASET_DIR` names the local mount for the side tools; the
+application processes the uploaded project through its normal path. Side tools in this repository, outside the
+source submodule, convert the dataset to a reference dataset and compare processing suggestions against it. They run
+locally, use a local database dump until the application export exists, and keep real data outside Git. The format
+is in `docs/Reference_Dataset.md` and the working loop is in `docs/Golden_Tests.md`.
 
-### What is measured, stage by stage
-
-| Stage | In the golden dataset | Measured |
-|---|---|---|
-| pages → documents (borders, V04) | complete | borders right, documents matched exactly, too many joined or split; measured with and without the folder input, since the golden subfolders are the document labels (Andreas, 2026-11-25) |
-| document type (V07) | complete | right per type, confusions (e.g. Bescheid taken for Verhandlungsschrift) |
-| key infos (V08, V09) | representative | recall on the marked key infos; key infos found beyond them go to a list for review, not counted as wrong |
-
-- **Each stage is measured with the golden inputs of the stage before** (e.g. document type on the golden documents,
-  not on our own grouping), so an error is seen where it arises, not only where it shows. The job pool makes this
-  easy: every job gets its inputs and returns a result.
-- Each quality run also reports cost and time per page, per job type and model (basis for switching models, A3).
+Classification is measured per class and grouping per reference document where document results exist. Border,
+document type and key information measurements remain future work; each stage should also be assessed using the
+reference inputs of the preceding stage so earlier mistakes do not conceal its own quality.
 
 ### From error to test to fix
-1. A quality run finds an error.
-2. It goes into the **error catalogue** (`docs/Error_Catalogue.md`, to be created): error class, stage, case id in the
-   golden dataset, cause; no document content.
-3. A test that produces the error is written first (red); the fix is developed until it passes without breaking
-   other tests; the test stays as a regression test.
 
-| Kind of error | Example | Test |
-|---|---|---|
-| in code, deterministic | border rules, contradicting page numbers, matching by Geschäftszahl | unit test on the features of the pages concerned; runs always; in the repository with made-up text showing the same pattern |
-| in the model (prompt, model choice) | requirement missed, wrong document type | eval case run live against the model several times (answers vary), passing when e.g. 3 of 3 runs are right; uses the golden dataset, runs locally only |
+Every error found becomes a test first; the fix follows and the test stays as a regression test. Deterministic
+errors use made-up data in unit tests. Model errors can use local evaluation cases on the golden dataset, run more
+than once because answers vary. No real data or excerpts enter Git.
 
 ### Test levels
 
-| Level | What | Data |
-|---|---|---|
-| job tests | each job as a pure function: input in, result out | made-up example pages |
-| engine tests | preconditions, invalidation, restart, lanes, cap per project, with fake workers | no model |
-| integration | whole flow with PostgreSQL, Redis and Garage in Docker Compose | made-up mini Akt |
-| quality runs and eval cases | stage metrics and error cases | golden dataset, local only |
-| frontend unit and component (vitest, Testing Library) | logic and pages; the api answered by Mock Service Worker, a request no test answers fails the test | made-up |
-| end to end (Playwright) | the whole application in a browser, started next to local development: own database, Redis database and ports | made-up mini Akt, fake model |
-| golden end to end and golden tests | the golden dataset through the real path with recorded model answers; files found, pages per file, comparison with the expected result as the label format allows | golden dataset, local only |
+Unit and job tests use made-up examples. Engine tests use fake workers; integration tests use PostgreSQL, Redis and
+Garage with a made-up project. Frontend component and browser tests use made-up data and a fake model. Golden
+comparison runs locally as a side tool, independently of the application's automated test suites.
 
-Decided (Andreas, 2026-11-25, T-16): the frontend gets tests of its own; there were none before (a gap, not a
-decision).
-
-- **Two tiers.** The *always* tier needs no drive and no model: backend unit and integration tests, vitest, and the
-  end-to-end flows on made-up pages. The *golden* tier runs locally only, when the dataset is reachable. Without it
-  the golden tests are skipped and the run ends with "NOT EVERYTHING WAS TESTED". Golden runs keep no screenshots,
-  videos or traces, since they would show real pages.
-- **Fake model provider** (`kind: fake`): answers without a network call from a coloured bar on the made-up pages
-  (red irrelevant, blue plan, none process), so every classification can be produced. Refused in prod.
-- **Recorded model answers** (Andreas, 2026-11-18, where possible and not too costly; extended 2026-11-25):
-  automated tests replay recorded model answers; live model calls only in eval cases, quality runs and recording.
-  - `model_recordings.mode`: `live`, `record` (calls only what is not recorded with the current logic) or `replay`
-    (never calls a model). Refused in prod (anything but `live`).
-  - **Per model:** every call is recorded under the model that was called, a fallback's call too, with its answer
-    or the fact that it was unavailable. A replay runs the same chain; when a fallback is needed again, its answer
-    is there. A rate limit is not recorded (no fallback case).
-  - A recording is found by the images of the call and holds a fingerprint of the prompt and the answer schema;
-    when they change, the recording is outdated and a replay fails, naming what to record, instead of guessing.
-  - The golden dataset is recorded once, on demand (it costs tokens), and again after changes to that logic.
-  - An embedding call counts the total the provider bills (its prompt count if it gives no total) (v44).
-  - A played-back answer counts no tokens, in `record` and `replay` alike: nothing was paid for it, so a run's
-    token usage shows only what that run paid (Andreas, 2026-11-26, v44). The recording keeps what the call once
-    cost.
-  - Where recording costs more than it saves (e.g. a flow still changing every day), that test calls the model live
-    and is kept out of the default test run.
-- **Exception to "tests use made-up data"** (Andreas, 2026-11-25): the golden tier uses the golden dataset, locally
-  only; its recordings stay with the dataset, never in Git.
+The fake model and model recordings are test infrastructure. `model_recordings.mode` selects `live`, `record`, or
+`replay`; production permits only `live`. A recording is kept by model, including fallbacks and unavailable answers,
+with a fingerprint of the prompt and answer schema. Replay never calls a model; obsolete or missing recordings fail
+rather than guessing. Recorded answers carry their original token usage, but playback consumes and counts no tokens.
+The recordings directory is independently configured and may point to the existing recordings on the shared drive.
 
 ## 12. Deployment and environments
 
