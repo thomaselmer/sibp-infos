@@ -6,6 +6,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## In progress
 - [ ] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — started 2026-12-07
   Spec: `docs/Tracker_Takeover.md` (grilled with Andreas 2026-12-07/08, decisions 1–11); waits for the offered install and the guard change in Andreas's own tooling before merge
+  Next: T-75 can start now (worktree `paragraph_82b-t67`, branch `andreas-t67`); T-74 after the tooling change is pushed
   Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
   Scope: claim/close/parent rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; migrate tickets T-52 to T-66 and their specs (no status header yet) and the lines over 300 characters
   Decision: "paragraph should take over everythin" (Andreas, 2026-12-07 13:49; scope: all tracker checks, status gate and guards; end: none stated)
