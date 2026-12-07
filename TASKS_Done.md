@@ -1,5 +1,7 @@
 # Completed tasks — paragraph82b
 
+- [x] T-60 Golden cleanup — done 2026-12-07 — converter and comparison side tools, local dump reader, independent recordings setting and source cleanup; reviewed and tested
+
 - [x] T-45 Golden comparison from dev dumps — done 2026-12-07 — replaced by the T-60 comparison side tool
 - [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
 

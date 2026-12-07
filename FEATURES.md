@@ -3,7 +3,7 @@
 - The processing page shows each page’s classification and reading state.
 - On the processing page, users can correct a read page’s classification and restore the app’s suggestion.
 - Page classification corrections can be applied together, updating affected embeddings; starting a run applies them too.
-- Convert the golden dataset to a reference and compare processing suggestions against local database dumps.
+- Convert the golden dataset to a reference and compare processing suggestions against a project export of the application; corrections from the export go into the reference.
 - The processing page groups read pages into documents within each upload batch and marks uncertain borders.
 - A user's corrections of page classifications are kept as data of their own and survive resets of reading.
 - Documents follow fixed borders (batch, PDF start and end, evaluated pages vs. plans and photos); irrelevant pages belong to no document; plans and photos are nested under the document before them.
