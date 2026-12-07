@@ -72,6 +72,7 @@ footer { font-size: 0.85rem; }
     <nav aria-label="Sections">
       <a href="#picture">Current picture</a>
       <a href="#open">Open decisions</a>
+      <a href="#v47">v47</a>
       <a href="#v45">v45</a>
       <a href="#v44">v44</a>
       <a href="#v43">v43</a>
@@ -279,8 +280,16 @@ footer { font-size: 0.85rem; }
     </table></div>
   </section>
 
+  <section id="v47">
+    <div class="head"><h2>v47</h2><span class="tag current">current</span><span class="muted">2026-12-07 · golden side tools</span></div>
+    <div class="tablebox"><table><tbody>
+      <tr><td><span class="kind chg">changed</span></td><td>Golden conversion and comparison are local side tools outside the application source. The application processes the project normally; a local dump supplies suggestions until the application export exists.</td><td>Andreas, 2026-12-07: keep checking and tuning separate from product code.</td></tr>
+      <tr><td><span class="kind chg">changed</span></td><td>Recordings have their own folder setting; the golden-only stack and tests leave the application. Every error still becomes a test before its fix.</td><td>Existing recordings remain usable.</td></tr>
+    </tbody></table></div>
+  </section>
+
   <section id="v45">
-    <div class="head"><h2>v45</h2><span class="tag current">current</span><span class="muted">2026-11-26 · model calls: own model layer, LangChain where it fits</span></div>
+    <div class="head"><h2>v45</h2><span class="tag">earlier</span><span class="muted">2026-11-26 · model calls: own model layer, LangChain where it fits</span></div>
     <div class="tablebox"><table>
       <thead><tr><th>Change</th><th>What</th><th>Why</th></tr></thead>
       <tbody>

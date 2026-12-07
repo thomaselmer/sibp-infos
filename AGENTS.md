@@ -42,8 +42,8 @@ This file states the rules for agents completely. Decisions with background are 
 6. **Confidential data.** All data of this project is confidential. Never write secrets (passwords, tokens, keys,
    connection strings), real personal, customer or financial data, or excerpts from real documents or databases
    into any file, commit or external service. Refer to them by name instead (e.g. "see variable `DB_URL`").
-   Examples and tests use made-up data; exception: tests on the golden dataset, which run locally only and keep
-   their recordings with the dataset, never in Git (`docs/Architecture.md`, section 11). When unsure, ask.
+   Examples and tests use made-up data; golden dataset comparisons run locally, and their data stays outside Git
+   (`docs/Architecture.md`, section 11). When unsure, ask.
 7. **Local development only.** Agents develop and test only locally; they do not change, deploy to or query shared
    or live environments.
 8. **Engineering quality.**
@@ -79,7 +79,7 @@ This file states the rules for agents completely. Decisions with background are 
 - Tenants: shared schema, the project is the unit of separation (Row Level Security on project access)
   (ADR-paragraph-82b-0008).
 - Testing: the golden dataset lives on a shared Alpsoft drive (path from an environment variable), never in Git;
-  every error found becomes a test first, then a fix (`docs/Architecture.md`, section 11).
+  side tools outside the source check it; every error found becomes a test first, then a fix (`docs/Architecture.md`, section 11).
 - Details: `docs/Architecture.md`.
 
 ## Decisions (ADRs)

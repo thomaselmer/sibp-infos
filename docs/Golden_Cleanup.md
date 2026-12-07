@@ -100,6 +100,7 @@ workflow and tests leave the source, and the documents describe the new way of w
 - **Compare:** a pure core that takes a reference dataset and the application's pages and returns the measures:
   classification right per class, grouping per golden document as exact, split or joined (as sets of pages; page
   order not judged), and the gaps that are counted but not measured; plus the change against an earlier comparison.
+  A document that is both split and joined counts in both measures (Andreas, 2026-11-26).
   It measures the suggestion; when the input carries a correction, the correction is ignored for the measure.
 - **Application pages until T-61:** a temporary reader restores a dev `pg_dump` into a throwaway local PostgreSQL
   container (as the T-45 command does) and returns pages with file hash, page index, classification and document.
