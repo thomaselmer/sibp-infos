@@ -108,7 +108,7 @@ def convert(root: Path, pages: list[Page]) -> Conversion:
     result.append(ReferencePage(page.file_hash, page.index, classification, document))
   placed = {(page.file_hash, page.index) for page in result}
   gaps['corrections_not_in_reference'].extend(
-    page.page_id or f'{page.file_hash}:{page.index}' for page in pages
+    page.page_id for page in pages
     if page.correction is not None and (page.file_hash, page.index) not in placed
   )
   return Conversion(result, {reason: list(dict.fromkeys(entries)) for reason, entries in gaps.items() if entries})
