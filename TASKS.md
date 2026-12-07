@@ -5,7 +5,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
 - [ ] T-54 "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`) — started 2026-12-07
-  Next: built and reviewed on source branch `andreas-t54` (`73d8620`, not merged); Andreas decides how borders at the old cut are treated after a move to a larger tier, then merge
+  Decided: "id take the last border which was fully decideable with all read pages," (Andreas, 2026-12-07 23:43 CET; the tier cut is the last border whose whole window is read; a border whose window reaches past the limit waits for a larger tier)
+  Next: built on source branch `andreas-t54` (`fd73bff`, not merged); Andreas confirms "über dem Tarif" as one flag without listing pages past the cut, then merge, FEATURES entry
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
   Next: T-53 pushed together with T-63 (source `fa7a518`, deploy to dev started 2026-12-07); Andreas tries the documents view on dev; T-54 and T-58 can start, T-55 waits for T-70; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod
