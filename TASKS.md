@@ -5,7 +5,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
-  Next: T-52 built on source branch `andreas-t52` (`8eac7f0`); T-53 adds fixed borders and attachments; Thomas confirms the PDF deviation (A03) and the correction workflow before prod
+  Next: T-52 merged and pushed (source `550b15d`); T-53 next (fixed borders and attachments); Thomas confirms the PDF deviation (A03) and the correction workflow before prod
 - [ ] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — started 2026-11-23
   Next: tried on dev, works (Andreas, 2026-12-07); made faster on his wish: "abgebrochen" at once when the page closes or a file fails, timeout 10 s / 30 s, sign of life also from transfer progress (submodule branch `andreas-upload-gone`, `c2f0ffb`, `c99b8cf`; reviewed, not merged); Andreas: merge, push, try on dev, then done
 - [ ] T-9 Container images and a distributed deployment: workers on a remote host via SSH tunnel (stopover), then hosts by role on the office network with automatic deploy from self-hosted runners (target) — started 2026-11-23
@@ -27,8 +27,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-54 [ready-for-agent] "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
 - [ ] T-55 [ready-for-agent] Split and join with "Vorschlag" (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53, T-50
 - [ ] T-56 [ready-for-agent] Classification changes move borders (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55
-- [ ] T-57 [ready-for-agent] Resets remove documents and corrections (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55, T-51
-- [ ] T-58 [ready-for-agent] Border measures in the golden comparison (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
+- [ ] T-57 [ready-for-agent] Resets remove documents, corrections stay (T-21, ticket in `docs/Grouping_and_Classification.md`; amended for ADR 0009) — Blocked by: T-55, T-62
+- [ ] T-58 [side-tool] [ready-for-agent] Border measures in the golden comparison, in `tools/golden` (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
 - [ ] T-61 [ready-for-agent] Corrections as data: one current row per corrected object and kind, kept through reruns and resets (reverses T-51; Thomas confirms against D02), tuning switches per environment and project, export as reference dataset — spec in `docs/Corrections_as_Data.md`, decisions in I-2, ADR-paragraph-82b-0009 (Proposed); tickets T-62 to T-66
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [ ] T-62 [ready-for-agent] Corrections survive a reset (tracer) (T-61, ticket in `docs/Corrections_as_Data.md`)

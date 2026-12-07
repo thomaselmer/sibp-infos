@@ -213,8 +213,8 @@ corrections (split, join) need documents (I-2: each step built completely, with 
   change between `process` and `keep` (there the user changes the page's classification).
 - Same model as T-46: saved at once and shown straight away, marked as waiting; the app's border stays beside it as
   "Vorschlag", choosing it removes the correction; "Änderungen anwenden" re-assembles the affected stretches; a
-  re-run of `decide_border` writes only the app's border; a reset of grouping or an earlier stage removes the
-  correction, and its confirmation says so (T-51).
+  re-run of `decide_border` writes only the app's border; a reset of grouping or an earlier stage keeps the
+  correction and its confirmation says so (ADR-paragraph-82b-0009, amended 2026-12-07; was: removed, as in T-51).
 - Applying a changed classification (T-50) also re-runs `decide_border` for every border whose window holds a
   changed page and re-assembles what changed; user borders stay; one whose page became `discard` lapses, with a
   notice.
@@ -299,8 +299,8 @@ affected documents. The quality of the borders is measured against the golden da
     documents follow my correction.
 31. As a user, I want a notice when one of my borders lapses because its page became irrelevant, so that nothing is
     dropped silently.
-32. As a user, I want the reset confirmation to name the stages and my corrections it removes, so that I decide
-    knowingly.
+32. As a user, I want the reset confirmation to name the stages it resets and to say that my corrections stay, so
+    that I decide knowingly (amended 2026-12-07).
 33. As a user, I want the "Dokumente" view to work on a phone, so that I can check on the go.
 34. As a user, I want hover and screen readers to give a border's state (app or mine, unsure), so that the view is
     accessible.
@@ -343,8 +343,9 @@ affected documents. The quality of the borders is measured against the golden da
   (user border if set, else the app's), and, for pages whose classification changed, re-queues `decide_border` for
   every border whose window holds them, then re-assembles. A user border on a page that became `discard` is removed
   and a notice names it.
-- **Resets:** resetting grouping or an earlier stage removes documents, app borders and user borders; the
-  confirmation names them (as in T-51).
+- **Resets:** resetting grouping or an earlier stage removes documents and app borders; user borders are
+  corrections and stay, and the documents are rebuilt with them on the next run; the confirmation names the stages
+  and says corrections stay (ADR-paragraph-82b-0009; amended 2026-12-07, was: user borders removed).
 - **API:** the tree call gets a "Dokumente" shape: batches, documents in Akt order (sequence of their first page)
   with page count, worst state, unsure mark and nested attachments, and per batch the pages without a document with
   their reason; a second call returns the pages of one document. Pages beyond the tier carry only "über dem Tarif".
@@ -361,7 +362,7 @@ affected documents. The quality of the borders is measured against the golden da
   classifications: documents built with fixed borders; a PDF split by the rules; `keep` attachments; "Ohne Dokument"
   with every reason; the tier cut; split, join, "Vorschlag"; refusals at fixed borders; apply re-assembles; user
   borders survive a re-run of `decide_border`; a classification change re-decides borders and a user border on a now
-  `discard` page lapses with a notice; a reset removes corrections; events recorded. Prior art: the integration tests
+  `discard` page lapses with a notice; a reset keeps corrections; events recorded. Prior art: the integration tests
   for embedding and the processing tree.
 - **Border decision on its own:** unit tests of the seam with made-up window features: each rule, the threshold,
   the score mapping from config; no database.
@@ -469,24 +470,29 @@ app's border stays as "Vorschlag"; "Änderungen anwenden" rebuilds the affected 
 - [ ] User borders stay; one whose page became `discard` lapses, and a notice names it.
 - [ ] Backend tests through the API; component test of the notice.
 
-### T-57: Resets remove documents and corrections
-**What to build:** resetting grouping or an earlier stage removes documents, app borders and user borders, and the
-user is told beforehand.
+### T-57: Resets remove documents, corrections stay
+**What to build:** resetting grouping or an earlier stage removes documents and app borders; the user's borders are
+corrections and stay (ADR-paragraph-82b-0009), and the next run rebuilds the documents with them; the user is told
+beforehand. (Amended 2026-12-07; was: user borders removed.)
 
-**Blocked by:** T-55, T-51.
+**Blocked by:** T-55, T-62.
 
-- [ ] A reset of grouping or an earlier stage removes documents, app borders, user borders and their waiting marks.
-- [ ] The confirmation names the stages and says their results and the user's corrections are removed.
+- [ ] A reset of grouping or an earlier stage removes documents and app borders; user borders and their waiting
+      marks stay, kept as corrections of kind border (the correction rows of T-62).
+- [ ] After the reset, a new run decides app borders again and assembles documents with the user's borders winning.
+- [ ] A user border is removed only with its page.
+- [ ] The confirmation names the stages and says the user's corrections stay.
 - [ ] Backend test through the API; component test of the confirmation.
 
-### T-58: Border measures in the golden comparison
-**What to build:** the golden comparison reports how well the app forms documents.
+### T-58 `[side-tool]`: Border measures in the golden comparison
+**What to build:** the golden comparison reports how well the app forms documents. It is a side tool: the work is
+in `tools/golden` in this repository, not in the source (T-60; amended 2026-12-07).
 
 **Blocked by:** T-53.
 
 - [ ] Each golden document (subfolder) is reported as right (same pages in one document), split, or joined (with
-      pages of another).
+      pages of another); T-60's compare already counts these per document and is extended, not duplicated.
 - [ ] Counted twice: with and without the folder-change input; Bescheide also on their own.
-- [ ] Extended where `golden_compare` lives now (submodule branch `andreas-modes-readme`); where golden tools live
-      stays open in I-2.
-- [ ] Unit tests on made-up folders and documents.
+- [ ] The application's documents come from the dump reader of `tools/golden` until the export of T-65 replaces it;
+      measured are the app's borders (the suggestion), never the user's.
+- [ ] Unit tests on made-up folders and documents in `tools/golden`; nothing in the source.
