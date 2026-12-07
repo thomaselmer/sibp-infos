@@ -1,5 +1,7 @@
 # Completed tasks — paragraph82b
 
+- [x] T-40 Golden run snapshots — done 2026-12-07 — built; on `origin/andreas` with T-34
+
 - [x] T-39 Page-order proposals and content checks — done 2026-12-07 — built (`32ea1e4`); similarity threshold set after the first golden comparison
 
 - [x] T-38 Golden label proposals and approval — done 2026-12-07 — built except attachment proposals (need T-22); on `origin/andreas` with T-34

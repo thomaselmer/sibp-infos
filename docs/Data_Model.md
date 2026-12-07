@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v48** · 2026-12-07
+Status: **draft** · current version **v49** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -92,7 +92,9 @@ Built in the document tracer (v47): DOCUMENT has its project and batch; its page
 
 Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification). It keeps the suggestion it replaced, the model that made it (empty until suggestions carry their model; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
 
-## Entity-relationship diagram (v48)
+A project agrees, or not, that its users' corrections may be used to tune the processing (`PROJECT.agrees_to_tuning`, off by default; v49). It counts only where the environment allows tuning with corrections (`tuning_with_corrections` in `config/<env>.yaml`, never in prod); set by hand with an admin command until a screen exists (ADR-paragraph-82b-0009).
+
+## Entity-relationship diagram (v49)
 
 ```mermaid
 erDiagram
@@ -177,6 +179,7 @@ uuid owner_user_id FK
 uuid tier_id FK
 string name
 string address
+bool agrees_to_tuning "corrections may be used for tuning; default false"
 datetime created_at
 datetime updated_at
 datetime deleted_at
