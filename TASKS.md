@@ -4,6 +4,9 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
+- [ ] T-53 [ready-for-agent] Fixed borders, weak inputs and attachments (T-21, ticket in `docs/Grouping_and_Classification.md`) — started 2026-12-07
+  Built on `andreas-t53` (source `2f2d4d9`, `andreas` merged in; data model v50); review findings fixed; weak-input weights 0 in config until set (question to Andreas)
+  Next: Andreas decides the weak-input weights, merges `andreas-t53` in both repositories and tries it on dev; Thomas confirms the PDF deviation
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Next: T-52 merged and pushed (source `550b15d`); T-53 next (fixed borders and attachments); Thomas confirms the PDF deviation (A03) and the correction workflow before prod
 - [ ] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — started 2026-11-23
@@ -26,7 +29,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-70 [ready-for-agent] Waiting changes findable: waiting mark on pages, waiting count on nodes, "N wartend · anzeigen" opens them, both views — spec in `docs/Waiting_Changes.md` — Blocked by: T-54
   Decided (Andreas, 2026-12-07): a page shows the user mark and, independently, a waiting mark (clock, tooltip "Wartet auf „Änderungen anwenden“"); nodes show the "geändert" count and, while above 0, a waiting count
   Decided: a link "N wartend · anzeigen" beside the apply button (the button keeps applying) opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
-- [ ] T-53 [ready-for-agent] Fixed borders, weak inputs and attachments (T-21, ticket in `docs/Grouping_and_Classification.md`)
 - [ ] T-54 [ready-for-agent] "Ohne Dokument" and the tier cut (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53
 - [ ] T-55 [ready-for-agent] Split and join with "Vorschlag", user borders as correction rows (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-53, T-70
 - [ ] T-56 [ready-for-agent] Classification changes move borders (T-21, ticket in `docs/Grouping_and_Classification.md`) — Blocked by: T-55
