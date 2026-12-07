@@ -70,8 +70,8 @@ This file states the rules for agents completely. Decisions with background are 
 - Modular monolith: one Python codebase, run as the processes `api`, `orchestrator` and `worker`; modules use
   each other only through their public interfaces (ADR-paragraph-82b-0004).
 - Event-driven job pool, not a pipeline; any stage can be reset by invalidating its jobs (ADR-paragraph-82b-0003).
-- Hosting: containers with Docker Compose on servers of a European provider; environments local, dev, prod
-  (ADR-paragraph-82b-0005).
+- Hosting: containers with Docker Compose on rented servers of a European provider or the company's own hardware;
+  environments local, dev, prod (ADR-paragraph-82b-0005).
 - AI: model configurable per job type (start: OpenAI API); flows with LangChain and LangGraph inside the worker
   (ADR-paragraph-82b-0006).
 - Runtime: orchestrator processes host one engine per project; Redis carries jobs and results; workers use object

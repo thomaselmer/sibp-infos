@@ -1,8 +1,8 @@
 # ADR-paragraph-82b-0004: Modular monolith with three processes
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-12-07)
 - **Date:** 2026-11-18
-- **Decided by:** —
+- **Decided by:** Andreas
 
 ## Context
 The processing engine needs one transaction for consuming an event and writing its effects (new jobs,
