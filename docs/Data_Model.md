@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v44** · 2026-11-26
+Status: **draft** · current version **v45** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -209,6 +209,8 @@ int position "place within its document; set by grouping, changed by moves"
 int sequence "place in the original Akt; set from the batch order, never changed by moves"
 string image_path "rendered or rotated version"
 string classification "process, keep, discard; set by ocr_page"
+string user_classification "nullable, user correction retained on re-reading"
+boolean classification_pending "a change awaits application"
 string border_before "open, new_document, continuation"
 float border_score "nullable, confidence 0 to 1 that border_before is right"
 jsonb border_rules "nullable, names and points of the rules that fired"

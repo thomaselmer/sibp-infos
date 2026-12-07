@@ -1,3 +1,4 @@
 # Features — paragraph82b
 
 - The processing page shows each page’s classification and reading state.
+- On the processing page, users can correct a read page’s classification and restore the app’s suggestion.
