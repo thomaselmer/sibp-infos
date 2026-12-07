@@ -128,8 +128,8 @@ the task entry.
   conflicts. Do not copy another session's edits or treat an uncommitted proposal as accepted.
 - Before specifying developer or evaluation work, identify its actor, destination, dependencies and whether ordinary
   product users need it. Settle the product-versus-side-tool boundary with the person before ticketing.
-- Before a deployment-triggering push, run the deployment workflow's existing checks locally in a clean environment
-  without the host's `.env`, using made-up placeholders when necessary.
+- Before a deployment-triggering push, run `scripts/checks.sh` in the source submodule: the deployment workflow's
+  checks, without the host's `.env`, on test services of their own.
 
 ### Issue tracker
 
