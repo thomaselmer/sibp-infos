@@ -2,7 +2,7 @@
 
 Status: ticketed — grilled (docs/Waiting_Changes.md, Andreas 2026-12-08)
 
-Spec for T-70 `[ready-for-agent]`. Decisions: grilling with Andreas on 2026-12-07 (entry T-70 in `TASKS.md`).
+Spec for T-70. Decisions: grilling with Andreas on 2026-12-07 (entry T-70 in `TASKS.md`).
 Terms: `GLOSSARY.md` (correction, waiting change, waiting mark, apply changes). Builds on T-46 to T-51 (tree, dots,
 corrections, apply) and T-54 ("Ohne Dokument").
 

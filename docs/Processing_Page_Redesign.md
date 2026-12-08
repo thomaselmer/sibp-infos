@@ -2,7 +2,7 @@
 
 Status: ticketed — grilled (docs/Processing_Page_Redesign.md, Andreas 2026-12-08)
 
-- **Status:** Promoted from I-3 on 2026-12-03
+- **Origin:** Promoted from I-3 on 2026-12-03
 - **Raised by:** Andreas, 2026-12-03
 - **Related:** I-2 (UI for user actions first, corrections as known values), T-26 (paged, collapsible groups),
   T-25 (duplicate checks), `docs/Data_Model.md` (user actions on the job pool)

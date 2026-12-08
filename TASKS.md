@@ -5,13 +5,14 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
 - [ ] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — started 2026-12-07
-  Spec: `docs/Tracker_Takeover.md` (grilled with Andreas 2026-12-07/08, decisions 1–11); waits for the offered install and the guard change in Andreas's own tooling before merge
-  Next: `/implement-spec docs/Tracker_Takeover.md` in a fresh session (Andreas 2026-12-08); T-83 and T-84 ready, the tooling change (ai-workspace W-70) is pushed; worktree `paragraph_82b-t67`
+  Spec: `docs/Tracker_Takeover.md` (grilled with Andreas 2026-12-07/08, decisions 1–11)
+  Next: T-83 and T-84 merged on `andreas-t67`; review fixes, then Andreas decides merge and push
   Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
   Scope: claim/close/parent rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; migrate tickets T-52 to T-66 and their specs (no status header yet) and the lines over 300 characters
   Decision: "paragraph should take over everythin" (Andreas, 2026-12-07 13:49; scope: all tracker checks, status gate and guards; end: none stated)
   Instruction: "ok" (Andreas, 2026-12-08; scope: T-83: T-78 to T-80 plain tasks, T-62 to T-64 spec status lines stay as history, T-83's extra migration choices accepted; end: T-67 done)
 - [ ] T-83 [status: ready] Tracker copy and task-list migration (T-67, spec `docs/Tracker_Takeover.md`; the offered install and guard change in Andreas's own tooling are pushed) — started 2026-12-08
+  Verified: offered install on a temporary clone with a worktree (files git-ignored, clone stays clean, Codex /hooks step printed); pre-commit in the worktree refused a stale `Blocked by`, passed a clean commit (2026-12-08)
 - [ ] T-84 [status: ready] Rules text and README entry (T-67, spec `docs/Tracker_Takeover.md`) — started 2026-12-08
 - [ ] T-21 Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)

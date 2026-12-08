@@ -83,7 +83,8 @@ in a clone that ran the install command (`README.md`). The checker can be run by
   out is refused; run the merge from the repository directory. There is no override; the way forward is the
   review. `git merge --abort`, `--help` and `git pull` are not guarded, and neither are merges a person runs in
   a terminal.
-- A broken guard denies and says so; do not work around it, report it to Andreas.
+- A broken guard denies and says so, except a shell command that is not a recognised merge: that passes with the
+  message "internal error, command passed". Do not work around it; report it to Andreas.
 
 ## When a skill says "publish to the issue tracker"
 

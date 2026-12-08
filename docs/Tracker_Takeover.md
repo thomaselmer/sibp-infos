@@ -139,11 +139,11 @@ are migrated: status markers per decision 9, `Status: ticketed` lines per decisi
 **Blocked by:** None in `TASKS.md`; waits for the offered install mode and the guard change in Andreas's own tooling to
 be merged and pushed there (decisions 6, 7), since the copy is taken at that commit.
 
-- [ ] The copy's test suite passes inside `tools/tracker/`; no file of the copy is edited here.
-- [ ] The copy's checker reports no error on this repository.
-- [ ] Every ticket of decision 9 carries its marker; trackers and plain tasks carry none; `[side-tool]` stays.
-- [ ] No `TASKS.md` line is over 300 characters; nothing of the moved text is lost.
-- [ ] Offered install tried on a temporary clone with a worktree: files git-ignored, worktree commit checked.
+- [x] The copy's test suite passes inside `tools/tracker/`; no file of the copy is edited here.
+- [x] The copy's checker reports no error on this repository.
+- [x] Every ticket of decision 9 carries its marker; trackers and plain tasks carry none; `[side-tool]` stays.
+- [x] No `TASKS.md` line is over 300 characters; nothing of the moved text is lost.
+- [x] Offered install tried on a temporary clone with a worktree: files git-ignored, worktree commit checked.
 
 ### T-84: Rules text and README entry
 
@@ -154,7 +154,7 @@ short section on the install command and the Codex `/hooks` step (decisions 2, 5
 
 **Blocked by:** None (can start immediately).
 
-- [ ] A reader learns from `docs/agents/issue-tracker.md` alone how to claim, close and mark tickets here.
-- [ ] `AGENTS.md` names the core rules and points there.
-- [ ] `README.md` tells a person how to switch the hooks on for their clone.
-- [ ] No text names anything outside this repository except "Andreas's own tooling".
+- [x] A reader learns from `docs/agents/issue-tracker.md` alone how to claim, close and mark tickets here.
+- [x] `AGENTS.md` names the core rules and points there.
+- [x] `README.md` tells a person how to switch the hooks on for their clone.
+- [x] No text names anything outside this repository except "Andreas's own tooling". (except tools/tracker/SOURCE.md, which records the origin by design, decision 20 in User Stories)
