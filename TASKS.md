@@ -52,6 +52,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-81 Test runner for worktrees — done 2026-12-08 — `scripts/test.sh <name> <redis-db>`: own database and Redis database (1 to 13), creates the database, only service settings from `.env` into the environment, refuses one another run uses; source `andreas-t81` `07fcd27`, reviewed, not merged; no feature (developer tool)
+  Instruction: "only make suggestion a" (Andreas, 2026-12-08; scope: T-71 retro: build 1A only, not 1B, 2, 3, 4; end: T-81 done)
 - [x] T-71 Retry failed jobs and choose what a run does — done 2026-12-08 — "Fehlgeschlagene erneut versuchen", run choice dialog, runs never apply changes (spec `docs/Retry_and_Run_Choice.md`, source `de4016f`, pushed); to-tickets left out ("/implement t71", Andreas); open: a failures-only run still plans grouping never tried in complete batches (rare)
   Instruction: "make glossary features and merge and push" (Andreas, 2026-12-08; scope: T-71 finish: glossary terms New work and Retry, FEATURES entry, merge `andreas-t71` into `andreas` in both repositories, push the source (deploys to dev); end: done)
 - [x] T-61 Corrections as data — done 2026-12-08 — tickets T-62 to T-66 built: corrections survive resets, suggestions carry their model, two tuning switches, project export, side tools read it; Thomas still confirms against D02 before prod (tracked in T-21)
@@ -79,4 +81,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-53 Fixed borders, weak inputs and attachments — done 2026-12-07 — PDF start/end and process/keep changes are fixed borders, discard pages skipped and in no document, weak inputs in config (weights 0 until Andreas sets them), keep documents nested under their process document; source `2f2d4d9`, data model v50
   Instruction: "yes merge them, yes for features, update the artifact as well" (Andreas, 2026-12-07 22:36 CET; scope: T-53 finish: merge `andreas-t53` into `andreas` in both repositories, add the FEATURES entry, republish the data model artifact; end: this session)
   Instruction: "leave out the retro and clean up" (Andreas, 2026-12-07 23:12 CET; scope: T-53 finish: no retro, remove its worktrees, branches and test database; end: this session)
-- [x] T-64 Switches for tuning with corrections — done 2026-12-07 — `tuning_with_corrections` setting (off, prod refuses), `project.agrees_to_tuning` and `app.tools.set_tuning`; source `4399efe`, merged after T-62 (migration follows T-62's), data model v49
