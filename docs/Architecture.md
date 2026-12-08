@@ -702,8 +702,8 @@ The golden dataset is a representative project on the shared Alpsoft drive, outs
 classification and document membership. `P82B_GOLDEN_DATASET_DIR` names the local mount for the side tools; the
 application processes the uploaded project through its normal path. Side tools in this repository, outside the
 source submodule, convert the dataset to a reference dataset and compare processing suggestions against it. They run
-locally, use a local database dump until the application export exists, and keep real data outside Git. The format
-is in `docs/Reference_Dataset.md` and the working loop is in `docs/Golden_Tests.md`.
+locally, read the application's pages from a project export (an admin command of the application), and keep real
+data outside Git. The format is in `docs/Reference_Dataset.md` and the working loop is in `docs/Golden_Tests.md`.
 
 Classification is measured per class and grouping per reference document where document results exist. Border,
 document type and key information measurements remain future work; each stage should also be assessed using the

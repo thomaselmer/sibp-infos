@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v49** · 2026-12-07
+Status: **draft** · current version **v51** · 2026-12-07
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -73,7 +73,7 @@ One job type per unit of work and object. Modelled up to key info extraction; th
 | ocr_page | Page | Page image | Text, PAGE_FEATURES, classification; turned image if needed (turn, save, read again inside the job) | Page exists | embed_page (if process); decide_border for each border whose window holds the page; check_page_duplicate |
 | embed_page | Page | Text | PAGE.embedding | ocr_page done | – |
 | check_page_duplicate | Page | Text and embedding of pages | Note if suspected | embed_page done | – |
-| decide_border | Pair of neighbouring pages within a batch | PAGE_FEATURES of the window (discard pages skipped), separator between, folder change | border_before, border_score, border_rules | ocr_page done for every page in the window | assemble_document once a stretch has decided borders at both ends |
+| decide_border | Pair of neighbouring pages within a batch | PAGE_FEATURES of the window (discard pages skipped), separator between, folder change, same PDF file | border_before, border_score, border_rules | ocr_page done for every page in the window | assemble_document once a stretch has decided borders at both ends |
 | assemble_document | Stretch of pages | Pages, borders | Document; document_id, position on its pages; attached_to_document_id for keep documents | Both borders decided (a batch's last page counts as a border once all its pages are read) | find_sections; check_document_duplicate |
 | check_document_duplicate | Document | Texts of documents | Note if suspected | assemble_document done | – |
 | find_sections | Document | Document text, title-page features | Sections; DOCUMENT_FEATURES (authority or not, which sections were found) | assemble_document done | classify_document |
@@ -88,13 +88,19 @@ Decided (Andreas, 2026-11-17): page turning stays inside ocr_page; duplicate che
 
 Decided (Andreas, 2026-11-25, v42), grouping: grouping runs per batch, the files of one press of "Verarbeitung starten"; within a batch the api orders the files by relative path. The batch's first page and every change between process and keep pages (discard pages skipped) and between photos and PDF pages (v32) are fixed borders. discard pages belong to no document; a skipped discard page ("separator between") and a change of folder are weak inputs only. keep pages form documents of their own; assemble_document attaches each to the process document right before it (DOCUMENT.attached_to_document_id); a later batch never joins an older document. The border decision and the type decision sit behind a seam each, so a trained model can replace the rules later. Plan and reasons: `Grouping_and_Classification.md`.
 
-Built in the document tracer (v47): DOCUMENT has its project and batch; its pages hold document_id and their position within it. A batch start is a fixed border; the prototype rules decide other borders from the read window and store the decision, confidence and fired rules. A confidence below the configured cutoff (0.7 initially) marks the adjacent documents as unsure. PDF borders, classification boundaries, attachments, the tier cut and corrections follow in later tickets.
+Built in the document tracer (v47): DOCUMENT has its project and batch; its pages hold document_id and their position within it. A batch start is a fixed border; the prototype rules decide other borders from the read window and store the decision, confidence and fired rules. A confidence below the configured cutoff (0.7 initially) marks the adjacent documents as unsure. Corrections of borders follow in later tickets.
 
-Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification). It keeps the suggestion it replaced, the model that made it (empty until suggestions carry their model; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
+Built with fixed borders and attachments (v50): a PDF's first page and the page after its last page are fixed borders, like the batch start and a change between process and keep pages (discard pages skipped); fixed borders are set before the rules and stored with their reason. Inside a PDF the rules decide, with "same PDF file" as a weak input beside "separator between" and "folder change"; the weak inputs have configured weights that together stay at or below the threshold, so they never make a border on their own. A discard page belongs to no document; its border_before is none. A border whose window still waits for an unread page is decided once that page is read. assemble_document leaves discard pages out and sets DOCUMENT.attached_to_document_id on each keep document to the nearest process document before it, whichever of the two is assembled first. **Deviation from the concept, to be confirmed by Thomas:** concept V04 and A03 keep a collected PDF as one document automatically ("Sammel-PDFs bleiben automatisch ein Dokument"); here a PDF may hold several documents (Andreas, 2026-12-07).
+
+The tier cut (T-54, no schema change): a border is decided only on a window of read pages; one whose window reaches a page never read because of the tier stays undecided, marked in border_rules as waiting for the tier, and is decided again at the next press (Andreas, 2026-12-07). The cut is the last border decided before the limit; documents are assembled only up to it, so a document crossing it is not built. Each batch's pages without a document carry a reason derived on reading (irrelevant, not read yet, failed, not grouped yet); pages past the cut are only flagged as over the tier, never listed or counted, so the margin stays silent.
+
+Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification). It keeps the suggestion it replaced, the model that made it (copied from PAGE.classification_model, v51; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
+
+Every suggestion of a page's classification carries the model that made it (`PAGE.classification_model`, v51), as the answer reports it (also a replayed or fake answer); a reset of reading clears it with the suggestion, and a correction copies it, so it shows which model the user disagreed with. Pages read before v51 have it empty (unknown).
 
 A project agrees, or not, that its users' corrections may be used to tune the processing (`PROJECT.agrees_to_tuning`, off by default; v49). It counts only where the environment allows tuning with corrections (`tuning_with_corrections` in `config/<env>.yaml`, never in prod); set by hand with an admin command until a screen exists (ADR-paragraph-82b-0009).
 
-## Entity-relationship diagram (v49)
+## Entity-relationship diagram (v51)
 
 ```mermaid
 erDiagram
@@ -219,9 +225,10 @@ int position "place within its document; set by grouping, changed by moves"
 int sequence "place in the original Akt; set from the batch order, never changed by moves"
 string image_path "rendered or rotated version"
 string classification "process, keep, discard; set by ocr_page"
+string classification_model "nullable, model that suggested the classification; set by ocr_page, cleared with it"
 string applied_classification "nullable, the user's choice last applied; kept by resets"
 boolean classification_pending "a change awaits application"
-string border_before "open, new_document, continuation"
+string border_before "open, new_document, continuation, none (discard page)"
 float border_score "nullable, confidence 0 to 1 that border_before is right"
 jsonb border_rules "nullable, fixed border or names of the rules that fired"
 string duplicate_state "nullable, original or duplicate"
