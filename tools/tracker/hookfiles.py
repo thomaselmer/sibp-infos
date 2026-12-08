@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Hook entries in Claude Code `settings.json`, Codex `config.toml` and a git pre-commit hook.
+
+One implementation for `install.py` (the repository's files) and for user-level installs that call it from outside.
+It also names what the repository install writes (TOP, the settings files, `install_marker`), and `guard_installed`
+tells `guard.py` whether a checkout has that install's guard entry (then the guard steps aside in a session started
+in that checkout).
+An entry is found by a regex <marker> on its command, so a differently quoted or moved command is updated, not
+duplicated; an existing entry gets the current matcher and command. A file is written only when something changed.
+
+Usage:
+    hookfiles.py upsert claude|codex <file> <event> <matcher> <marker regex> <command> <comment>
+    hookfiles.py pre-commit <hook file> <checker path from the top level> <mark line> <label>
+    hookfiles.py matcher guard|session claude|codex
+Prints the status: added, updated or same; `pre-commit` prints foreign for a hook without <mark line> and leaves it;
+`matcher` prints the hook matcher of the guard (PreToolUse) or the session-start check for the tool.
+Exit codes: 0 done; 1 a file cannot be read (nothing written); 2 wrong usage.
+"""
+import json
+import os
+import re
+import sys
+
+CLAUDE, CODEX = "claude", "codex"
+TIMEOUT = 10
+# Hook matchers per tool: the guard's PreToolUse tools (the guard itself decides per tool name) and the session start.
+MATCHERS = {"guard": {CLAUDE: "Agent|Workflow|Bash", CODEX: "spawn_agent|Agent|Bash"},
+            "session": {CLAUDE: "startup|resume", CODEX: "startup|resume"}}
+
+
+# What the repository install writes: hook commands start at the top level, and a guard entry is found by its marker
+# (it does not name the folder, so a moved folder still counts). The guard entry may sit in the shared or the personal
+# Claude Code settings file, or in the Codex config, of a checkout's top level.
+TOP = "$(git rev-parse --show-toplevel)"
+CLAUDE_SHARED_FILE, CLAUDE_PERSONAL_FILE = ".claude/settings.json", ".claude/settings.local.json"
+CLAUDE_SETTINGS_FILES = (CLAUDE_SHARED_FILE, CLAUDE_PERSONAL_FILE)
+CODEX_CONFIG_FILE = ".codex/config.toml"
+
+
+def install_marker(script):
+    """Regex for a hook command of the repository install that runs <script> in some folder below the top level."""
+    return re.escape(f"{TOP}/") + r"([^\s'\"]*/)?" + re.escape(script)
+
+
+GUARD_MARKER = install_marker("guard.py")  # also finds the command of an install before `--tool`
+
+
+def guard_command(folder, tool):
+    """The guard's hook command of the repository install in the settings file of `tool`: the tracker folder from the
+    top level, and `--tool <tool>`, so the guard knows the session's tool without inferring it."""
+    return f'python3 "{TOP}/{folder}/guard.py" --tool {tool}'
+
+
+class Failure(Exception):
+    pass
+
+
+def read(path, missing=""):
+    """The file's text; <missing> when it does not exist."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except FileNotFoundError:
+        return missing
+
+
+def write_atomic(path, text, executable=False):
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    if executable:
+        os.chmod(tmp, 0o755)
+    os.replace(tmp, path)
+
+
+def toml_string(s):
+    """A TOML string for `s`: a literal string when it can be one, otherwise a basic string."""
+    if "'" not in s and not any(c < " " for c in s):
+        return f"'{s}'"
+    return json.dumps(s)  # a JSON string with only ASCII escapes is a valid TOML basic string
+
+
+def claude_entries(groups, marker):
+    """(group, hook) of every hook in the `<event>` groups of a settings file whose command matches <marker>."""
+    return [(g, h) for g in groups for h in g.get("hooks", []) if re.search(marker, h.get("command", ""))]
+
+
+def upsert_claude(text, event, matcher, marker, command, name="settings.json"):
+    """Settings JSON with the hook entry added or updated; (new text, status)."""
+    try:
+        settings = json.loads(text) if text.strip() else {}
+        groups = settings.setdefault("hooks", {}).setdefault(event, [])
+        ours = claude_entries(groups, marker)
+    except (ValueError, AttributeError, TypeError) as e:
+        raise Failure(f"{name} cannot be read ({e}); fix it by hand and run again")
+    if ours:
+        group, hook = ours[0]
+        if (group.get("matcher"), hook.get("command")) == (matcher, command):
+            return text, "same"
+        group["matcher"], hook["command"] = matcher, command
+        status = "updated"
+    else:
+        groups.append({"matcher": matcher, "hooks": [{"type": "command", "command": command, "timeout": TIMEOUT}]})
+        status = "added"
+    return json.dumps(settings, indent=2) + "\n", status
+
+
+HEADER = re.compile(r"^\s*\[\[?\s*([^\[\]]+?)\s*\]\]?\s*(#.*)?$")
+KEY = r"^(\s*){}\s*="
+
+
+def parse_toml(text, name, problem="cannot be read"):
+    """Refuses text that is no valid TOML (checked when tomllib, Python 3.11+, is available)."""
+    try:
+        import tomllib
+    except ImportError:
+        return
+    try:
+        tomllib.loads(text)
+    except tomllib.TOMLDecodeError as e:
+        raise Failure(f"{name} {problem} ({e}); fix it by hand and run again")
+
+
+def find_codex_entry(lines, event, marker):
+    """(group header line, command line) of the first `<event>` hook whose command matches <marker>, or None."""
+    table, group = None, None
+    for i, line in enumerate(lines):
+        header = HEADER.match(line)
+        if header:
+            table = header.group(1)
+            if table == f"hooks.{event}":
+                group = i
+        elif table == f"hooks.{event}.hooks" and group is not None and re.match(KEY.format("command"), line) \
+                and re.search(marker, line):
+            return group, i
+    return None
+
+
+def upsert_codex(text, event, matcher, marker, command, comment, name="config.toml"):
+    """Codex config TOML with the hook entry added or updated; (new text, status)."""
+    parse_toml(text, name)
+    lines = text.splitlines()
+    found = find_codex_entry(lines, event, marker)
+    if found is None:
+        if text and not text.endswith("\n"):
+            text += "\n"
+        sep = "\n" if text and not text.endswith("\n\n") else ""
+        new_text = (text + sep + f"# {comment}\n[[hooks.{event}]]\nmatcher = {json.dumps(matcher)}\n"
+                    f"[[hooks.{event}.hooks]]\ntype = \"command\"\ncommand = {toml_string(command)}\n"
+                    f"timeout = {TIMEOUT}\n")
+        status = "added"
+    else:
+        group, at = found
+        new = lines[:]
+        new[at] = re.match(KEY.format("command"), lines[at]).group(1) + f"command = {toml_string(command)}"
+        end = next((i for i in range(group + 1, len(lines)) if HEADER.match(lines[i])), len(lines))
+        m = next((i for i in range(group + 1, end) if re.match(KEY.format("matcher"), lines[i])), None)
+        if m is None:
+            new.insert(group + 1, f"matcher = {json.dumps(matcher)}")
+        else:
+            new[m] = re.match(KEY.format("matcher"), lines[m]).group(1) + f"matcher = {json.dumps(matcher)}"
+        if new == lines:
+            return text, "same"
+        new_text, status = "\n".join(new) + "\n", "updated"
+    parse_toml(new_text, name, "would no longer be valid TOML after the update; nothing written")
+    return new_text, status
+
+
+def has_claude_entry(path, event, marker):
+    """True when the Claude Code settings file at `path` holds an `<event>` hook whose command matches <marker>. A
+    file that is missing or cannot be read holds none."""
+    try:
+        text = read(path)
+        groups = (json.loads(text) if text.strip() else {}).get("hooks", {}).get(event, [])
+        return bool(claude_entries(groups, marker))
+    except (ValueError, AttributeError, TypeError, OSError):
+        return False
+
+
+def guard_installed(top):
+    """True when the checkout at `top` has the install's guard entry in a Claude Code settings file (shared or
+    personal). Reads at most these files. Only Claude Code names the checkout a session started in, so only its
+    settings decide whether a repository's guard runs in a session."""
+    return any(has_claude_entry(os.path.join(top, name), "PreToolUse", GUARD_MARKER) for name in CLAUDE_SETTINGS_FILES)
+
+
+def updated_text(tool, path, entries):
+    """The settings file of `tool` at `path` with each (event, matcher, marker, command, comment) added or updated;
+    (new text, one status per entry). Writes nothing."""
+    text, statuses = read(path), []
+    for event, matcher, marker, command, comment in entries:
+        if tool == CLAUDE:
+            text, status = upsert_claude(text, event, matcher, marker, command, path)
+        else:
+            text, status = upsert_codex(text, event, matcher, marker, command, comment, path)
+        statuses.append(status)
+    return text, statuses
+
+
+def write_if_changed(path, text, statuses):
+    if any(s != "same" for s in statuses):
+        write_atomic(path, text)
+
+
+def upsert_file(tool, path, entries):
+    """`updated_text`, written when something changed; the statuses."""
+    text, statuses = updated_text(tool, path, entries)
+    write_if_changed(path, text, statuses)
+    return statuses
+
+
+def pre_commit_body(checker, mark, label):
+    """A pre-commit hook that runs `<top>/<checker> --pre-commit` and never blocks a commit when it cannot run."""
+    return f"""#!/bin/sh
+{mark}
+skip() {{ echo "{label}: $1; task lists not checked" >&2; exit 0; }}
+command -v python3 >/dev/null 2>&1 || skip "python3 not found"
+top="$(git rev-parse --show-toplevel)" || skip "no repository top level"
+[ -f "$top/{checker}" ] || skip "{checker} not found"
+exec python3 "$top/{checker}" --pre-commit --root "$top"
+"""
+
+
+def install_pre_commit(path, checker, mark, label):
+    """Writes the pre-commit hook at `path`; a hook without `mark` is left alone. Status: added, updated, same,
+    foreign."""
+    existing = read(path, missing=None)
+    body = pre_commit_body(checker, mark, label)
+    if existing is None:
+        status = "added"
+    elif mark not in existing:
+        return "foreign"
+    elif existing == body:
+        return "same"
+    else:
+        status = "updated"
+    write_atomic(path, body, executable=True)
+    return status
+
+
+def main(argv):
+    try:
+        if len(argv) == 9 and argv[1] == "upsert" and argv[2] in (CLAUDE, CODEX):
+            tool, path, event, matcher, marker, command, comment = argv[2:]
+            print(upsert_file(tool, path, [(event, matcher, marker, command, comment)])[0])
+        elif len(argv) == 6 and argv[1] == "pre-commit":
+            print(install_pre_commit(*argv[2:]))
+        elif len(argv) == 4 and argv[1] == "matcher" and argv[2] in MATCHERS and argv[3] in (CLAUDE, CODEX):
+            print(MATCHERS[argv[2]][argv[3]])
+        else:
+            print(__doc__.split("Usage:")[1].split("Prints")[0].rstrip(), file=sys.stderr)
+            return 2
+    except Failure as e:
+        print(f"hookfiles: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

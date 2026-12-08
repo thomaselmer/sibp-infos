@@ -1,0 +1,283 @@
+"""Tests for `check_tasks.py --pre-commit`: staged TASKS.md files against HEAD in a fixture git repository.
+
+Run from the tracker folder: python3 -m unittest discover -s tests
+"""
+import os
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from helpers import git, run_check, tasks, write_config, write_file  # noqa: E402
+
+GRILLED = "Status: grilled (reviewed, Andreas 2026-11-30)\n"
+DRAFT = "Status: draft\n"
+
+
+class Repo:
+    def __init__(self, root):
+        self.root = root
+        self.git("init", "-q")
+        self.git("config", "user.email", "t@example.invalid")
+        self.git("config", "user.name", "t")
+        write_config(root)
+
+    def git(self, *args):
+        return git(self.root, *args)
+
+    def write(self, rel, text):
+        write_file(self.root, rel, text)
+
+    def commit(self, message="c"):
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", message)
+
+    def stage(self):
+        self.git("add", "-A")
+
+    def pre_commit(self):
+        r = run_check(self.root, "--pre-commit")
+        return r.returncode, r.stdout + r.stderr
+
+
+class PreCommitTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.repo = Repo(self._tmp.name)
+        self.repo.write("docs/Spec.md", GRILLED)
+        self.repo.write("docs/Draft.md", DRAFT)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def commit_tasks(self, *lines, rel="TASKS.md"):
+        self.repo.write(rel, tasks(*lines))
+        self.repo.commit()
+
+    def stage_tasks(self, *lines, rel="TASKS.md"):
+        self.repo.write(rel, tasks(*lines))
+        self.repo.stage()
+
+    def test_nothing_staged_passes_silently(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_unrelated_staged_file_passes(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        self.repo.write("notes.md", "x\n")
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_closing_a_blocker_without_clearing_the_edge_is_refused(self):
+        self.commit_tasks("- [ ] T-1 First", "- [ ] T-2 Next \u2014 Blocked by: T-1")
+        self.repo.write("TASKS.md", "# Tasks\n\n## In progress\n\n## Blocked\n\n## Open\n"
+                        "- [ ] T-2 Next \u2014 Blocked by: T-1\n\n## Done\n"
+                        "- [x] T-1 First \u2014 done 2026-12-01 \u2014 ok\n")
+        self.repo.stage()
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1)
+        self.assertIn("T-1", out)
+        self.assertIn("Blocked by", out)
+
+    def test_closing_a_blocker_and_clearing_the_edge_passes(self):
+        self.commit_tasks("- [ ] T-1 First", "- [ ] T-2 Next \u2014 Blocked by: T-1")
+        self.repo.write("TASKS.md", "# Tasks\n\n## In progress\n\n## Blocked\n\n## Open\n"
+                        "- [ ] T-2 Next\n\n## Done\n- [x] T-1 First \u2014 done 2026-12-01 \u2014 ok\n")
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_forward_move_passes(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: new]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_backward_move_is_refused_with_reason(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: reviewed docs/R.md 2026-11-30]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        code, out = self.repo.pre_commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("TASKS.md:", out)
+        self.assertIn("W-1", out)
+        self.assertIn("reviewed", out)
+        self.assertIn("backward", out)
+
+    def test_backward_move_with_override_passes(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: merged abc1234 b 2026-11-30]")
+        self.stage_tasks('- [ ] W-1 Task spec `docs/Spec.md` [status: ready] [override: Andreas 2026-12-01 "redo it"]')
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_same_status_is_no_move(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready] edited")
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_move_to_ready_with_ungrilled_spec_is_refused(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: new]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: ready]")
+        code, out = self.repo.pre_commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("W-1", out)
+        self.assertIn("not grilled", out)
+
+    def test_move_to_ready_with_spec_staged_as_grilled_passes(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: new]")
+        self.repo.write("docs/Draft.md", GRILLED)
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: ready]")
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_move_to_ready_reads_staged_spec_not_working_tree(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: new]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: ready]")
+        self.repo.write("docs/Draft.md", GRILLED)  # not staged
+        self.assertNotEqual(self.repo.pre_commit()[0], 0)
+
+    def test_move_to_ready_without_spec_is_refused(self):
+        self.commit_tasks("- [ ] W-1 Task [status: new]")
+        self.stage_tasks("- [ ] W-1 Task [status: ready]")
+        self.assertNotEqual(self.repo.pre_commit()[0], 0)
+
+    def test_move_to_ready_with_override_passes(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: new]")
+        self.stage_tasks('- [ ] W-1 Task spec `docs/Draft.md` [status: ready] [override: Andreas 2026-12-01 "go"]')
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_switch_over_from_no_marker_is_no_move(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md`")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: ready]")
+        self.assertEqual(self.repo.pre_commit()[0], 0)
+
+    def test_switch_over_from_ready_for_agent_is_no_move(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md` [ready-for-agent]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: ready]")
+        self.assertEqual(self.repo.pre_commit()[0], 0)
+
+    def test_new_entry_straight_to_ready_with_ungrilled_spec_is_refused(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        self.stage_tasks("- [ ] W-1 Task", "- [ ] W-2 New spec `docs/Draft.md` [status: ready]")
+        code, out = self.repo.pre_commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("W-2", out)
+
+    def test_full_check_errors_in_staged_file_are_refused(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        self.stage_tasks("- [ ] W-1 Task", "- [ ] W-1 Again", "- [ ] W-3 Bad [status: sideways]")
+        code, out = self.repo.pre_commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("duplicate ID W-1", out)
+        self.assertIn("unknown status word", out)
+
+    def test_long_line_is_refused(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        self.stage_tasks("- [ ] W-1 Task " + "x" * 300)
+        self.assertNotEqual(self.repo.pre_commit()[0], 0)
+
+    def test_bad_override_is_refused(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        self.stage_tasks("- [ ] W-1 Task [override: Andreas]")
+        self.assertNotEqual(self.repo.pre_commit()[0], 0)
+
+    def test_moving_done_entries_to_tasks_done_passes(self):
+        self.repo.write("TASKS.md", tasks() + "- [x] W-1 Old — done 2026-11-01 — ok\n")
+        self.repo.commit()
+        self.repo.write("TASKS.md", tasks())
+        self.repo.write("TASKS_Done.md", "# Done history\n\n- [x] W-1 Old — done 2026-11-01 — ok\n")
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_entry_left_in_both_files_is_refused(self):
+        self.repo.write("TASKS.md", tasks() + "- [x] W-1 Old — done 2026-11-01 — ok\n")
+        self.repo.commit()
+        self.repo.write("TASKS_Done.md", "# Done history\n\n- [x] W-1 Old — done 2026-11-01 — ok\n")
+        self.repo.stage()
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1)
+        self.assertIn("duplicate ID W-1", out)
+
+    def test_error_in_unstaged_working_tree_is_ignored(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        self.repo.write("TASKS.md", tasks("- [ ] W-1 Task", "- [ ] W-1 Dup"))  # not staged
+        self.repo.write("notes.md", "x\n")
+        self.repo.git("add", "notes.md")
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_project_tasks_file_is_checked_and_compared(self):
+        rel = "projects/p/TASKS.md"
+        self.commit_tasks("- [ ] T-1 Task spec `../../docs/Spec.md` [status: merged abc1234 b 2026-11-30]", rel=rel)
+        self.stage_tasks("- [ ] T-1 Task spec `../../docs/Spec.md` [status: new]", rel=rel)
+        code, out = self.repo.pre_commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn(rel, out)
+
+    def test_first_commit_without_head_is_checked(self):
+        with tempfile.TemporaryDirectory() as d:
+            repo = Repo(d)
+            repo.write("TASKS.md", tasks("- [ ] W-1 A", "- [ ] W-1 B"))
+            repo.stage()
+            code, out = repo.pre_commit()
+            self.assertNotEqual(code, 0)
+            self.assertIn("duplicate ID", out)
+
+    def test_works_from_a_linked_worktree(self):
+        self.commit_tasks("- [ ] W-1 Task")
+        wt = os.path.join(self._tmp.name + "-wt")
+        self.repo.git("worktree", "add", "-q", "-b", "other", wt)
+        try:
+            wrepo = Repo.__new__(Repo)
+            wrepo.root = wt
+            wrepo.write("TASKS.md", tasks("- [ ] W-1 Task", "- [ ] W-1 Dup"))
+            wrepo.stage()
+            self.assertNotEqual(wrepo.pre_commit()[0], 0)
+        finally:
+            git(self._tmp.name, "worktree", "remove", "--force", wt, check=False)
+
+    # --- review fixes ---
+
+    def test_marker_removal_is_refused(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Spec.md`")
+        code, out = self.repo.pre_commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("W-1", out)
+        self.assertIn("removed", out)
+
+    def test_marker_removal_with_override_passes(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        self.stage_tasks('- [ ] W-1 Task spec `docs/Spec.md` [override: Andreas 2026-12-01 "reset"]')
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_deleting_a_whole_entry_is_allowed(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]", "- [ ] W-2 Other")
+        self.stage_tasks("- [ ] W-2 Other")
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_switch_over_straight_to_reviewed_is_gated(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md`")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: reviewed docs/R.md 2026-11-30]")
+        code, out = self.repo.pre_commit()
+        self.assertNotEqual(code, 0)
+        self.assertIn("not grilled", out)
+
+    def test_switch_over_to_merged_is_not_gated(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md` [merged]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: merged abc1234 b 2026-11-30]")
+        self.assertEqual(self.repo.pre_commit()[0], 0)
+
+    def test_malformed_marker_in_head_is_not_a_switch_over_to_accepted(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: sideways]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Draft.md` [status: accepted Andreas 2026-11-30]")
+        self.assertNotEqual(self.repo.pre_commit()[0], 0)
+
+    def test_root_below_the_git_toplevel_is_checked(self):
+        sub = os.path.join(self._tmp.name, "ws")
+        write_config(sub)
+        self.repo.write("ws/TASKS.md", tasks("- [ ] W-1 Task"))
+        self.repo.commit()
+        self.repo.write("ws/TASKS.md", tasks("- [ ] W-1 Task", "- [ ] W-1 Dup"))
+        self.repo.stage()
+        r = run_check(sub, "--pre-commit")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("duplicate ID W-1", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,862 @@
+"""Shared parser for task trackers (`TASKS.md`), their markers and spec headers.
+
+The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py` and `install.py` import
+it (Python 3.11+ standard library only).
+Everything specific to a repository comes from `tracker.toml` at its root (see "Config" below).
+
+Interface:
+    find_up(start, marker, test) -> folder|None  nearest folder upward where `test(folder/marker)` holds
+    find_root(start) -> root|None                nearest folder from `start` upward holding `tracker.toml`
+    load_config(root) -> Config                  reads `root/tracker.toml` (a Config passes through); ConfigError
+    find_config(root, start) -> Config           load_config(root), or with root None of find_root(start);
+        ConfigError also when there is none ("… pass --root")
+        Config(root, name, deciders (names), task_files (TaskFileRow(pattern, prefix), ...), local_paths|None,
+        install_mode)
+        Config.prefixes, Config.rows_for(ticket_id) -> [TaskFileRow]
+    rules(config) -> Rules                       ID pattern, status shapes and evidence validators, override and
+        grilled patterns and decider wording of a config (IDs carry its prefixes, markers name its deciders)
+    shown_path(path, root) -> str                path relative to root when inside it, else absolute (messages)
+    git(directory, *args, text=False) -> CompletedProcess   the one git runner (`git -C directory <args>`)
+    git_folders(top) -> (git folder, common git folder)|None   read from `top/.git` without running git; the two
+        differ in a linked worktree
+    COMMIT_RE                                    a commit hash (7 to 40 hex digits)
+    Every function below that takes `root` accepts a repository root (its `tracker.toml` is read) or a Config.
+    tasks_files(root) -> [path]                  the config's task files that exist, in config order
+    parse_tasks(path, text=None, *, config) -> TasksFile   parse a file, or given text (e.g. a staged version)
+        TasksFile(path, entries: [Entry], config)
+        Entry(id "<prefix><n>" or "", done bool, title str, section str, line int,
+              lines [(line no, text)], status Status|None, override Override|None, issues [(line no, message)],
+              legacy str|None)   legacy: first old-style marker, "ready-for-agent" or a bare status word ("merged")
+        Status(word in STATUS_ORDER, evidence [tokens, backticks stripped], line)
+        Override(date "YYYY-MM-DD", words str, line)
+    find_entry(root, ticket_id, project=None, parsed=None) -> (TasksFile, Entry) | None   raises AmbiguousEntry
+        `parsed`: dict path -> TasksFile that keeps each file parsed once across lookups.
+        Searched: the task files whose prefix the ID carries; of a `*` row (one file per project folder) only
+        `<project>`'s file when a project is given, else every one of them.
+    read_file(path) -> text|None                 default reader (working tree)
+    git_reader(root, ref=None) -> reader         reads the index (ref None) or commit `ref` of a git repository
+    spec_for(tasks_file, entry, read=read_file) -> Spec | None
+    spec_gate(tasks_file, entry, read=read_file) -> SpecGate | None   why the entry's spec does not allow `ready`
+        or later; None when grilled. Used by every gate.
+        SpecGate(kind SPEC_MISSING|SPEC_NOT_FOUND|SPEC_NOT_GRILLED, reason str)
+    status_rank(word) -> int, NO_RANK            position in STATUS_ORDER; rank of "no status yet" (-1)
+    merged_map(root) -> {branch: [(path, entry)]}   entries `merged` on each branch, from one parse of every task file
+    staged_tasks_files(root) -> [rel path]       staged task files; check_staged(root) -> [Problem]
+        the pre-commit check (errors of the staged files plus the rules that need `HEAD`)
+    spec_status(path, read=read_file, *, config) -> Spec
+        Spec(path, found bool, word str|None, evidence str|None, grilled bool)
+    check_file(tasks_file, read=read_file) -> [Problem]   rules of one file in line order (no comparison with HEAD)
+    check_workspace(root) -> [Problem]           check_file over tasks_files(root)
+    done_history_path(tasks_path), history_ids(tasks_path, read, *, config) -> {id: line}   the `TASKS_Done.md` beside
+        a task file; check_file reports IDs found in both and more than MAX_DONE Done entries
+        Problem(path, line, severity "error"|"warning", message, group str|None)
+            group: the shared reason of spec-gate warnings (same spec, same reason), for grouped reports
+    blocked_by_items(entry) -> [(line no, item)]   the items of the entry's `Blocked by:` lists
+    blocking_edge_problems(tasks_file, history, first) -> [Problem]   the blocking-edge errors of check_file: an item
+        that is no ID of the file (typo, other prefix, backticks, ";"), a task blocked by itself, a blocker that is
+        done (in the file or in the Done history) or missing, an entry under In progress whose blocker is open
+
+Config (`tracker.toml` at the repository root, outside this folder):
+    name = "<repository name in messages>"
+    deciders = ["<name>", ...]          names allowed in `accepted` and `override` markers and grilled evidence
+    local_paths = "<file>"              optional: a markdown table `| <project> | `<path>` |` that maps folders
+                                        outside the repository to a project (the guard's project of a directory)
+    install_mode = "committed"          optional: "committed" (default) or "offered"; what install.py writes
+                                        (personal or git-ignored files only, in the offered mode)
+    [[tasks]]                           one row per task file, in order
+    path = "TASKS.md"                   relative to the root; one `*` may stand for a whole folder name
+    prefix = "T-"                       the ID prefix of its entries ("projects/*/TASKS.md": one file per project)
+
+Only valid markers become `status` / `override`; malformed ones land in `issues` (legacy markers also set
+`legacy`). Markers inside backtick spans and markdown link text (`[text](url)`) are ignored.
+
+Spec resolution (spec_for): a backticked path after the word "spec" in the entry wins; otherwise the backticked
+`.md` docs of the entry are tried in order (title line first, then indented lines), and the first one whose
+`Spec:` line, or failing that `Parent:` line, names a backticked path gives the spec. Paths are relative to the
+task file's folder, falling back to the ticket doc's folder. A reader passed as `read` is used for every doc, so a
+staged or committed task file is judged against the same version of its docs.
+"""
+import datetime
+import functools
+import os
+import re
+import subprocess
+from dataclasses import dataclass, field
+from typing import Optional
+
+STATUS_ORDER = ("new", "ready", "merged", "reviewed", "accepted")
+NO_RANK = -1  # rank of "no status yet": below every word of STATUS_ORDER
+BRACKET_RE = re.compile(r"\[([^\[\]]*)\]")
+COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
+
+ENTRY_RE = re.compile(r"^- \[(?P<box>[ xX])\] (?P<rest>.*)$")
+MAX_LINE = 300
+MAX_DONE = 10          # Done entries kept in a TASKS.md; older ones move to TASKS_Done.md beside it
+DONE_HISTORY = "TASKS_Done.md"
+DONE_SECTION = "Done"      # the section of finished entries
+SECTION_RE = re.compile(r"^## +(?P<name>.+?)\s*$")
+
+
+def status_rank(word):
+    """Position of a status word in STATUS_ORDER."""
+    return STATUS_ORDER.index(word)
+
+
+CONFIG_FILE = "tracker.toml"
+PREFIX_RE = re.compile(r"^[A-Za-z]+-$")
+NAME_RE = re.compile(r"^[^\s\[\]<>()\"|]+$")
+COMMITTED, OFFERED = "committed", "offered"   # the values of `install_mode`
+INSTALL_MODES = (COMMITTED, OFFERED)
+
+
+class ConfigError(Exception):
+    """The repository's `tracker.toml` is missing or invalid."""
+
+
+@dataclass(frozen=True)
+class TaskFileRow:
+    """One row of `[[tasks]]`: a path relative to the repository root, with at most one `*` as a whole folder name
+    (one task file per folder, e.g. per project), and the ID prefix of its entries."""
+    pattern: str
+    prefix: str
+
+    @property
+    def around_star(self):
+        """(before, after) around the `*` folder (`projects/`, `/TASKS.md`), or None for a single file."""
+        if "*" not in self.pattern:
+            return None
+        before, after = self.pattern.split("*", 1)
+        return before, after
+
+    def path_of(self, root, folder):
+        """The task file of `folder` (the `*` part)."""
+        before, after = self.around_star
+        return os.path.join(root, before + folder + after)
+
+    def paths(self, root):
+        """The paths it names: the single file, or one per folder in the `*` place, sorted (existing or not)."""
+        if self.around_star is None:
+            return [os.path.join(root, self.pattern)]
+        base = os.path.join(root, self.around_star[0])
+        return [self.path_of(root, d) for d in sorted(os.listdir(base))] if os.path.isdir(base) else []
+
+    def matches(self, rel):
+        """Whether a path relative to the root (with `/`) is one this row names."""
+        if self.around_star is None:
+            return rel == self.pattern
+        before, after = self.around_star
+        return re.fullmatch(re.escape(before) + r"[^/]+" + re.escape(after), rel) is not None
+
+
+@dataclass(frozen=True)
+class Config:
+    """A repository's `tracker.toml`: where its task files are, their ID prefixes, who decides, its name."""
+    root: str                       # absolute path of the folder that holds `tracker.toml`
+    name: str                       # the repository's name in messages
+    deciders: tuple                 # names allowed in `accepted` and `override` markers
+    task_files: tuple               # (TaskFileRow, ...) in config order
+    local_paths: Optional[str] = None  # optional table `| item | `path` |` mapping folders outside to a project
+    install_mode: str = COMMITTED     # how install.py writes the hooks: "committed" (default) or "offered"
+
+    @property
+    def prefixes(self):
+        return tuple(dict.fromkeys(t.prefix for t in self.task_files))
+
+    def rows_for(self, ticket_id):
+        """The `[[tasks]]` rows whose prefix the ID carries."""
+        return [t for t in self.task_files if ticket_id.startswith(t.prefix)]
+
+
+def shown_path(path, root):
+    """`path` relative to `root` when it lies inside it, else absolute (for messages)."""
+    path, root = os.path.abspath(path), os.path.abspath(root)
+    return os.path.relpath(path, root) if path.startswith(root + os.sep) else path
+
+
+def find_up(start, marker, test=os.path.isfile):
+    """The nearest folder from `start` upward (the path as given, made absolute) where `test(<folder>/marker)` holds,
+    or None."""
+    here = os.path.abspath(start)
+    while True:
+        if test(os.path.join(here, marker)):
+            return here
+        up = os.path.dirname(here)
+        if up == here:
+            return None
+        here = up
+
+
+def git_folders(top):
+    """(git folder, common git folder) of the repository whose top level is `top`, read from `top/.git` without
+    running git: a `.git` folder is both; a `.git` file (linked worktree, submodule) names the git folder on its
+    `gitdir:` line, and that folder's `commondir` file names the common one (none: the git folder itself). Real
+    paths; None when `top/.git` is neither a folder nor a file with a readable `gitdir:` line."""
+    dot = os.path.join(top, ".git")
+    if os.path.isdir(dot):
+        real = os.path.realpath(dot)
+        return real, real
+    try:
+        with open(dot, encoding="utf-8") as f:
+            line = f.readline().strip()
+    except (OSError, UnicodeDecodeError):
+        return None
+    if not line.startswith("gitdir:"):
+        return None
+    gitdir = os.path.realpath(os.path.join(top, line[len("gitdir:"):].strip()))
+    try:
+        with open(os.path.join(gitdir, "commondir"), encoding="utf-8") as f:
+            return gitdir, os.path.realpath(os.path.join(gitdir, f.read().strip()))
+    except (OSError, UnicodeDecodeError):
+        return gitdir, gitdir
+
+
+def find_root(start):
+    """The nearest folder from `start` upward that holds a `tracker.toml`, or None."""
+    return find_up(start, CONFIG_FILE)
+
+
+def load_config(root):
+    """The Config of `root/tracker.toml` (a Config passes through). Raises ConfigError."""
+    if isinstance(root, Config):
+        return root
+    import tomllib
+    root = os.path.abspath(root)
+    path = os.path.join(root, CONFIG_FILE)
+    try:
+        with open(path, "rb") as f:
+            data = tomllib.load(f)
+    except OSError as e:
+        raise ConfigError(f"{path}: cannot read ({e.strerror or e})") from None
+    except tomllib.TOMLDecodeError as e:
+        raise ConfigError(f"{path}: {e}") from None
+
+    def bad(message):
+        return ConfigError(f"{path}: {message}")
+
+    name, deciders, rows = data.get("name"), data.get("deciders"), data.get("tasks")
+    if not isinstance(name, str) or not name.strip():
+        raise bad("`name` must be a non-empty string")
+    if (not isinstance(deciders, list) or not deciders
+            or not all(isinstance(d, str) and NAME_RE.match(d) for d in deciders)):
+        raise bad("`deciders` must be a non-empty list of names without spaces")
+    if not isinstance(rows, list) or not rows:
+        raise bad("`[[tasks]]` must list at least one task file")
+    task_files = []
+    for row in rows:
+        pattern, prefix = (row.get("path"), row.get("prefix")) if isinstance(row, dict) else (None, None)
+        if not isinstance(pattern, str) or not pattern or os.path.isabs(pattern) or ".." in pattern.split("/"):
+            raise bad(f"`[[tasks]]` path {pattern!r} must be a path relative to the repository root")
+        if pattern.count("*") > 1 or ("*" in pattern and "*" not in pattern.split("/")):
+            raise bad(f"`[[tasks]]` path {pattern!r}: at most one `*`, standing for a whole folder name")
+        if not isinstance(prefix, str) or not PREFIX_RE.match(prefix):
+            raise bad(f"`[[tasks]]` prefix {prefix!r} must be letters and a dash, e.g. \"T-\"")
+        task_files.append(TaskFileRow(pattern, prefix))
+    local_paths = data.get("local_paths")
+    if local_paths is not None and not isinstance(local_paths, str):
+        raise bad("`local_paths` must be a path relative to the repository root")
+    install_mode = data.get("install_mode", COMMITTED)
+    if install_mode not in INSTALL_MODES:
+        raise bad(f"`install_mode` must be one of {', '.join(repr(m) for m in INSTALL_MODES)}")
+    return Config(root, name.strip(), tuple(deciders), tuple(task_files), local_paths, install_mode)
+
+
+def find_config(root, start):
+    """The Config of `root`, or with root None of the nearest folder from `start` upward holding a `tracker.toml`.
+    Raises ConfigError, also when no such folder exists."""
+    where = root or find_root(start)
+    if where is None:
+        raise ConfigError(f"no {CONFIG_FILE} in a folder above {start}; pass --root")
+    return load_config(where)
+
+
+@dataclass(frozen=True)
+class Rules:
+    """The marker rules for a config's ID prefixes and deciders, and the wording that names the deciders."""
+    id_re: re.Pattern
+    override_re: re.Pattern
+    grilled_re: re.Pattern
+    shapes: dict                    # status word -> marker shape, for every word of STATUS_ORDER
+    validators: dict                # status word -> (evidence -> bool), for every word of STATUS_ORDER
+    marker_name: str                # "Andreas", "<Andreas|Thomas>", "<decider>"
+    who: str                        # "Andreas", "Andreas or Thomas", "a decider"
+    words: str                      # "Andreas's words", "the words of Andreas or Thomas", "a decider's words"
+
+
+@functools.lru_cache(maxsize=None)
+def _rules_for(prefixes, deciders):
+    ids = "|".join(re.escape(p) for p in prefixes)
+    names = "|".join(re.escape(d) for d in deciders)
+    if len(deciders) == 1:
+        marker_name, who = deciders[0], deciders[0]
+        words = f"{who}'s words"
+    else:
+        marker_name, who = "<" + "|".join(deciders) + ">", " or ".join(deciders)
+        words = f"the words of {who}"
+    shapes = {word: shape for word, (shape, _) in STATUS_RULES.items()}
+    validators = {word: valid for word, (_, valid) in STATUS_RULES.items()}
+    shapes["accepted"] = f"[status: accepted {marker_name} <date>]"
+    validators["accepted"] = lambda ev: len(ev) == 2 and ev[0] in deciders and _is_date(ev[1])
+    return Rules(
+        id_re=re.compile(rf"^(?P<id>(?:{ids})\d+)\b"),
+        override_re=re.compile(rf'^override:\s*(?:{names})\s+(\S+)\s+"([^"]*\S[^"]*)"\s*$'),
+        grilled_re=re.compile(rf"grilled \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)"),
+        shapes=shapes, validators=validators, marker_name=marker_name, who=who, words=words)
+
+
+def rules(config):
+    """The Rules of a Config: IDs carry its prefixes, markers name its deciders."""
+    return _rules_for(config.prefixes, config.deciders)
+
+
+@dataclass
+class Entry:
+    id: str
+    done: bool
+    title: str
+    section: str
+    line: int
+    lines: list = field(default_factory=list)  # [(line number, text)], title line first
+    status: Optional["Status"] = None
+    override: Optional["Override"] = None
+    issues: list = field(default_factory=list)  # [(line number, message)] found while parsing markers
+    legacy: Optional[str] = None  # old-style marker: "ready-for-agent", "merged", … (first one); None
+
+
+@dataclass
+class Status:
+    word: str
+    evidence: list  # tokens after the word, backticks stripped
+    line: int
+
+    @property
+    def branch(self):
+        """The branch of a `merged <commit> <branch> <date>` status, else None."""
+        return self.evidence[1] if self.word == "merged" and len(self.evidence) >= 2 else None
+
+
+@dataclass
+class Override:
+    date: str
+    words: str
+    line: int
+
+
+@dataclass
+class TasksFile:
+    path: str
+    entries: list
+    config: Config                  # the config it was parsed with (prefixes, deciders)
+
+
+def parse_tasks(path, text=None, *, config):
+    """Parse a task file (or the given text). IDs carry the config's prefixes and markers name its deciders."""
+    marker_rules = rules(config)
+    if text is None:
+        with open(path, encoding="utf-8") as f:
+            text = f.read()
+    entries, section, current = [], "", None
+    for no, raw in enumerate(text.splitlines(), 1):
+        m = SECTION_RE.match(raw)
+        if m:
+            section, current = m.group("name"), None
+            continue
+        m = ENTRY_RE.match(raw)
+        if m:
+            idm = marker_rules.id_re.match(m.group("rest"))
+            rest = m.group("rest")
+            current = Entry(id=idm.group("id") if idm else "", done=m.group("box") != " ",
+                            title=rest[idm.end():].strip() if idm else rest, section=section, line=no,
+                            lines=[(no, raw)])
+            entries.append(current)
+        elif current is not None and raw[:1] in (" ", "\t") and raw.strip():
+            current.lines.append((no, raw))
+        else:
+            current = None
+    for e in entries:
+        _parse_markers(e, marker_rules, config.name)
+    return TasksFile(path=path, entries=entries, config=config)
+
+
+def _is_date(token):
+    try:
+        datetime.date.fromisoformat(token)
+        return re.fullmatch(r"\d{4}-\d{2}-\d{2}", token) is not None
+    except ValueError:
+        return False
+
+
+def _brackets(text):
+    """Bracketed spans of a line that do not start inside a backtick span and are not markdown link text;
+    skips the entry checkbox."""
+    ticks = [m.span() for m in re.finditer(r"`[^`]*`", text)]
+    start = len("- [ ]") if ENTRY_RE.match(text) else 0
+    for m in BRACKET_RE.finditer(text, start):
+        if text.startswith("(", m.end()):
+            continue
+        if not any(a <= m.start() < b for a, b in ticks):
+            yield m.group(1).strip()
+
+
+# The status words that name no decider, in STATUS_ORDER: (marker shape, evidence validator). `accepted` names a
+# decider of the config, so its shape and validator are made with the Rules (see _rules_for).
+STATUS_RULES = {
+    "new": ("[status: new]", lambda ev: not ev),
+    "ready": ("[status: ready]", lambda ev: not ev),
+    "merged": ("[status: merged <commit> <branch> <date>]",
+               lambda ev: len(ev) == 3 and bool(COMMIT_RE.match(ev[0])) and _is_date(ev[2])),
+    "reviewed": ("[status: reviewed <review doc> <date>]",
+                 lambda ev: len(ev) == 2 and ev[0].endswith(".md") and _is_date(ev[1])),
+}
+LEGACY_READY = "ready-for-agent"
+
+
+def _parse_markers(e, marker_rules, repo):
+    statuses = []
+    for no, text in e.lines:
+        for inner in _brackets(text):
+            head = inner.split(":", 1)[0].strip().lower()
+            if head == "status":
+                tokens = [t.strip("`") for t in inner.split(":", 1)[1].split()]
+                word, ev = (tokens[0].lower(), tokens[1:]) if tokens else ("", [])
+                if word not in marker_rules.validators:
+                    e.issues.append((no, f"unknown status word '{word}' (allowed: {', '.join(STATUS_ORDER)})"))
+                elif not marker_rules.validators[word](ev):
+                    where = f" ({repo} deciders)" if word == "accepted" else ""
+                    e.issues.append((no, f"wrong evidence for '{word}': write {marker_rules.shapes[word]}{where}"))
+                else:
+                    statuses.append(Status(word, ev, no))
+            elif head == "override":
+                m = marker_rules.override_re.match(inner)
+                if m and _is_date(m.group(1)):
+                    e.override = Override(m.group(1), m.group(2), no)
+                else:
+                    e.issues.append(
+                        (no, f'override must read [override: {marker_rules.marker_name} <date> "<their words>"]'
+                             f" ({repo} deciders)"))
+            else:
+                first = re.split(r"[\s\-:,;]", inner, 1)[0].lower()
+                if first in marker_rules.shapes:
+                    e.issues.append((no, f"status written without 'status:': write {marker_rules.shapes[first]}"))
+                    if e.legacy is None:
+                        whole = re.split(r"[\s:,;]", inner, 1)[0].lower()
+                        e.legacy = LEGACY_READY if whole == LEGACY_READY else first
+    if len(statuses) > 1:
+        e.issues.append((statuses[1].line, "an entry carries at most one status marker"))
+    e.status = statuses[0] if statuses else None
+
+
+GRILLED_WORDS = ("grilled", "specced", "ticketed")
+
+
+@dataclass
+class Spec:
+    path: str                       # absolute path of the spec document
+    found: bool                     # the document exists (in the version the reader reads)
+    word: Optional[str] = None      # first word of its first `Status:` line, lowercased; None if there is none
+    evidence: Optional[str] = None  # the grilled evidence `grilled (…, <decider> <date>)` on that line, if any
+    grilled: bool = False           # word is grilled, specced or ticketed and the evidence is present
+
+
+SPEC_IN_ENTRY_RE = re.compile(r"\bspec\b:?\s*`([^`]+)`", re.IGNORECASE)
+TICK_RE = re.compile(r"`([^`]+)`")
+HEADER_LINES = 15
+
+
+def read_file(path):
+    """The default reader: a file's text in the working tree, or None if it cannot be read."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def git(directory, *args, text=False):
+    """Run `git -C directory <args>`; the completed process (bytes output, or str with `text`). Never raises on a
+    non-zero exit; raises OSError when git cannot be started. The one git runner of this folder."""
+    return subprocess.run(["git", "-C", directory, *args], capture_output=True, text=text)
+
+
+def git_reader(root, ref=None):
+    """A reader for the version of files in a git repository: the index (staged) when ref is None, else the commit
+    `ref` (e.g. "HEAD"). Returns path -> text, or None when the file is not in that version."""
+    def read(path):
+        rel = os.path.relpath(os.path.abspath(path), root).replace(os.sep, "/")
+        r = git(root, "show", f"{ref or ''}:./{rel}")  # "./": relative to root, also when root is below the toplevel
+        return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
+    return read
+
+
+def _read_head(path, read, n=HEADER_LINES):
+    text = read(path)
+    return None if text is None else text.splitlines(keepends=True)[:n]
+
+
+def spec_status(path, read=read_file, *, config):
+    """The Spec of a document from its first `Status:` line (within the first lines); the grilled evidence names
+    one of the config's deciders."""
+    head = _read_head(path, read)
+    for line in head or []:
+        if line.startswith("Status:"):
+            text = line[len("Status:"):].strip()
+            word = re.split(r"[\s(—.,;]", text, 1)[0].lower() or None
+            m = rules(config).grilled_re.search(text)
+            evidence = m.group(0) if m else None
+            return Spec(path, True, word, evidence, word in GRILLED_WORDS and evidence is not None)
+    return Spec(path, head is not None)
+
+
+def spec_for(tf, entry, read=read_file):
+    """The spec an entry names: a path after the word "spec" in the entry, else the path on the `Spec:` line
+    (or failing that the `Parent:` line) of a linked ticket doc. Paths are relative to the TASKS.md folder
+    (fallback: the ticket doc's folder). Returns a Spec, or None when no spec is named.
+    `read` (path -> text or None) reads ticket docs and specs; pass `git_reader(...)` to judge a staged or
+    committed `TASKS.md` against the same version of its docs."""
+    base = os.path.dirname(tf.path)
+    text = "\n".join(t for _, t in entry.lines)
+    m = SPEC_IN_ENTRY_RE.search(text)
+    path = os.path.normpath(os.path.join(base, m.group(1))) if m else None
+    if path is None:
+        for rel in TICK_RE.findall(text):
+            if not rel.endswith(".md"):
+                continue
+            doc = os.path.join(base, rel)
+            head = _read_head(doc, read)
+            if head is None:
+                continue
+            for key in ("Spec:", "Parent:"):
+                named = next((m for l in head if l.startswith(key) for m in [TICK_RE.search(l)] if m), None)
+                if named:
+                    cand = os.path.join(base, named.group(1))
+                    if read(cand) is None:
+                        cand = os.path.join(os.path.dirname(doc), named.group(1))
+                    path = os.path.normpath(cand)
+                    break
+            if path:
+                break
+    if path is None:
+        return None
+    return spec_status(path, read, config=tf.config)
+
+
+class AmbiguousEntry(Exception):
+    """More than one entry carries the ticket ID in the searched scope."""
+
+
+def find_entry(root, ticket_id, project=None, parsed=None):
+    """(TasksFile, Entry) of the entry with this ID, or None. `root` is a repository root or its Config. The ID is
+    looked up in the task files whose prefix it carries: a single file always; a `*` row (one file per project
+    folder) only in `<project>`'s file when a project is given, else in every one of them.
+    Raises AmbiguousEntry when the ID occurs more than once in that scope (IDs of a `*` row are per project).
+    `parsed` is an optional dict (path -> TasksFile) that keeps each file parsed once across several lookups."""
+    config = load_config(root)
+    parsed = {} if parsed is None else parsed
+    paths = []
+    for row in config.rows_for(ticket_id):
+        if row.around_star is not None and project is not None:
+            paths.append(row.path_of(config.root, project))
+        else:
+            paths += row.paths(config.root)
+    found = []
+    for path in dict.fromkeys(paths):
+        if os.path.isfile(path):
+            if path not in parsed:
+                parsed[path] = parse_tasks(path, config=config)
+            tf = parsed[path]
+            found += [(tf, e) for e in tf.entries if e.id == ticket_id]
+    if len(found) > 1:
+        where = ", ".join(f"{os.path.relpath(tf.path, config.root)}:{e.line}" for tf, e in found)
+        raise AmbiguousEntry(f"{ticket_id} is ambiguous: {where}")
+    return found[0] if found else None
+
+
+def tasks_files(root):
+    """The task files of a repository (root or Config) that exist, in config order."""
+    config = load_config(root)
+    found = [p for row in config.task_files for p in row.paths(config.root)]
+    return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
+
+
+def merged_map(root):
+    """{branch: [(tasks file, entry)]} for every ticket whose status is `merged` (not yet reviewed), from one
+    parse of every task file. `root` is a repository root or its Config."""
+    config = load_config(root)
+    found = {}
+    for path in tasks_files(config):
+        for entry in parse_tasks(path, config=config).entries:
+            if entry.status and entry.status.branch:
+                found.setdefault(entry.status.branch, []).append((path, entry))
+    return found
+
+
+@dataclass
+class Problem:
+    path: str
+    line: int
+    severity: str  # "error" or "warning"
+    message: str
+    group: Optional[str] = None  # shared reason of spec-gate warnings, so a report can group them per spec
+
+
+SPEC_MISSING, SPEC_NOT_FOUND, SPEC_NOT_GRILLED = "no spec", "not found", "not grilled"
+
+
+@dataclass(frozen=True)
+class SpecGate:
+    """Why a spec does not allow `ready` or later: its kind and the reason as callers show it."""
+    kind: str                       # SPEC_MISSING, SPEC_NOT_FOUND or SPEC_NOT_GRILLED
+    reason: str
+
+
+def spec_gate(tf, entry, read=read_file):
+    """The one spec gate: a SpecGate when the spec of `entry` does not allow `ready` or later (it names no spec, the
+    file is not found, or it is not grilled), or None when it is grilled or later. Paths are relative to the
+    `TASKS.md` folder. Callers add their own wording and severity."""
+    spec = spec_for(tf, entry, read)
+    base = os.path.dirname(tf.path)
+    if spec is None:
+        return SpecGate(SPEC_MISSING, "names no spec (entry or ticket doc)")
+    if not spec.found:
+        return SpecGate(SPEC_NOT_FOUND, f"spec file {os.path.relpath(spec.path, base)} not found")
+    if not spec.grilled:
+        return SpecGate(SPEC_NOT_GRILLED, f"spec {os.path.relpath(spec.path, base)} is not grilled "
+                                          f"(Status: {spec.word or 'missing'})")
+    return None
+
+
+BLOCKED_BY = "Blocked by"
+BLOCKED_BY_RE = re.compile(rf"\b{BLOCKED_BY}:", re.IGNORECASE)
+BLOCKED_BY_SEP_RE = re.compile(r"\s*(?:,\s*and\b|,|&|\band\b)\s*")    # "a, b & c", "a, b, and c"
+IN_PROGRESS = "In progress"
+
+
+def blocked_by_items(entry):
+    """(line number, item) of every item of a `Blocked by:` list of the entry: the rest of the line, split at commas,
+    "&" and "and" ("a, b, and c" too); empty items are dropped."""
+    found = []
+    for no, text in entry.lines:
+        m = BLOCKED_BY_RE.search(text)
+        if m:
+            found += [(no, i.strip()) for i in BLOCKED_BY_SEP_RE.split(text[m.end():]) if i.strip()]
+    return found
+
+
+def _is_done(entry):
+    return entry.done or entry.section == DONE_SECTION
+
+
+def _not_an_id_problem(e, item):
+    return (f"{e.id}: {BLOCKED_BY} item '{item}' is not an ID of this task file; list only IDs of this file, "
+            f"separated by commas, or move the note out of {BLOCKED_BY}")
+
+
+def _self_problem(e, bid):
+    return f"{e.id} is {BLOCKED_BY} itself; remove {bid} from {BLOCKED_BY}" if bid == e.id else None
+
+
+def _gone_problem(e, bid, blocker, history):
+    """The blocker is missing or done (`blocker`: its entry in the file, None when only in the history)."""
+    if blocker is None and bid not in history:
+        state = "does not exist"
+    elif blocker is None or _is_done(blocker):
+        state = "is done" + (f" (in {DONE_HISTORY})" if blocker is None else "")
+    else:
+        return None
+    return f"{e.id}: {BLOCKED_BY} {bid}, which {state}; remove {bid} from {BLOCKED_BY}"
+
+
+def _claimed_problem(e, bid, blocker):
+    """An entry under In progress whose blocker is still open."""
+    if e.section != IN_PROGRESS or blocker is None or _is_done(blocker):
+        return None
+    return (f"{e.id} is under {IN_PROGRESS} but {BLOCKED_BY} {bid}, which is still open (line {blocker.line}); "
+            f"finish {bid} first or move {e.id} back to Open")
+
+
+def blocking_edge_problems(tf, history, first):
+    """Errors for the `Blocked by` edges of the open entries of a task file (`history`: IDs of its Done history,
+    `first`: ID -> first entry of the file): an item that is no ID of the file, a task blocked by itself, a blocker
+    that is done or does not exist, and an entry under In progress whose blocker is open."""
+    id_re = rules(tf.config).id_re
+    problems = []
+    for e in tf.entries:
+        if not e.id or _is_done(e):
+            continue
+        for no, item in blocked_by_items(e):
+            m = id_re.match(item)
+            if not m or m.end() != len(item):
+                message = _not_an_id_problem(e, item)
+            else:
+                bid = m.group("id")
+                blocker = first.get(bid)
+                message = (_self_problem(e, bid) or _gone_problem(e, bid, blocker, history)
+                           or _claimed_problem(e, bid, blocker))
+            if message:
+                problems.append(Problem(tf.path, no, "error", message))
+    return problems
+
+
+def check_file(tf, read=read_file):
+    problems = []
+
+    def add(line, message, severity="error", group=None):
+        problems.append(Problem(tf.path, line, severity, message, group))
+
+    first_seen = {}         # ID -> line of its first entry
+    first = {}              # ID -> its first entry
+    history = history_ids(tf.path, read, config=tf.config)
+    done_seen = 0
+    for e in tf.entries:
+        if e.id in first_seen:
+            add(e.line, f"duplicate ID {e.id} (first at line {first_seen[e.id]})")
+        elif e.id in history:
+            add(e.line, f"duplicate ID {e.id} (also in {DONE_HISTORY} line {history[e.id]})")
+        elif e.id:
+            first_seen[e.id] = e.line
+        if e.id:
+            first.setdefault(e.id, e)
+        if e.section == DONE_SECTION:
+            done_seen += 1
+            if done_seen == MAX_DONE + 1:
+                total = sum(1 for x in tf.entries if x.section == DONE_SECTION)
+                add(e.line, f"{total} Done entries (keep {MAX_DONE}); move the oldest to {DONE_HISTORY}")
+        for no, text in e.lines:
+            if len(text) > MAX_LINE:
+                add(no, f"line has {len(text)} characters (limit {MAX_LINE}); move long material into a linked doc")
+        for no, message in e.issues:
+            add(no, f"{e.id}: {message}")
+        if e.status and status_rank(e.status.word) >= status_rank("ready"):
+            gate = spec_gate(tf, e, read)
+            if gate:
+                not_grilled = gate.kind == SPEC_NOT_GRILLED
+                add(e.line, f"{e.id}: status '{e.status.word}' but {gate.reason}"
+                            f"{'; awaiting review' if not_grilled else ''}", "warning",
+                    group=gate.reason if not_grilled else None)
+        if e.done and e.section != DONE_SECTION:
+            add(e.line, f"{e.id or 'entry'} is [x] outside Done (section {e.section or 'none'})")
+    problems += blocking_edge_problems(tf, history, first)
+    return sorted(problems, key=lambda p: p.line)
+
+
+def done_history_path(tasks_path):
+    """The Done history beside a `TASKS.md`: older Done entries, newest first; read only when needed."""
+    return os.path.join(os.path.dirname(tasks_path), DONE_HISTORY)
+
+
+def history_ids(tasks_path, read=read_file, *, config):
+    """IDs in the Done history beside a `TASKS.md` -> first line; {} if there is none. Its content is not checked."""
+    text = read(done_history_path(tasks_path))
+    ids = {}
+    if text:
+        for e in parse_tasks(done_history_path(tasks_path), text, config=config).entries:
+            if e.id:
+                ids.setdefault(e.id, e.line)
+    return ids
+
+
+def check_workspace(root):
+    """check_file over every task file of a repository (root or Config)."""
+    config = load_config(root)
+    problems = []
+    for path in tasks_files(config):
+        problems += check_file(parse_tasks(path, config=config))
+    return problems
+
+
+def _git_lines(root, *args):
+    r = git(root, *args)
+    return [p for p in r.stdout.decode("utf-8", "replace").split("\0") if p] if r.returncode == 0 else []
+
+
+def staged_tasks_files(root):
+    """Paths relative to the root of the added, copied, modified or renamed task files in the index (those the
+    config names; a staged Done history counts for the task file beside it). `root` (a repository root or its
+    Config) may be below the git toplevel; only files below it are listed."""
+    config = load_config(root)
+    names = _git_lines(config.root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMR", "-z")
+    rows = config.task_files
+    found = {}
+    for name in names:
+        if name.rsplit("/", 1)[-1] == DONE_HISTORY:   # a staged Done history: the task file beside it is checked too
+            folder = name[: -len(DONE_HISTORY)]
+            candidates = (folder + os.path.basename(row.pattern) for row in rows)
+        else:
+            candidates = (name,)
+        rel = next((c for c in candidates if any(row.matches(c) for row in rows)), None)
+        if rel:
+            found[rel] = None
+    return list(found)
+
+
+# Words an existing entry may switch over to from no valid marker (legacy marker, none, malformed): the markers
+# of the old style mean "ready" and "merged"; any other word is a real move from nothing.
+SWITCH_OVER_WORDS = ("ready", "merged")
+
+
+def _first_entries(path, text, config):
+    """id -> first entry of a TASKS.md text (None text: nothing)."""
+    found = {}
+    if text is not None:
+        for e in parse_tasks(path, text, config=config).entries:
+            if e.id and e.id not in found:
+                found[e.id] = e
+    return found
+
+
+def _move_problems(path, tf, old, staged):
+    """The rules that need `HEAD` for one staged file: `old` is id -> entry of HEAD. No status moves backward,
+    a status marker is never removed, and a move to `ready` or later needs a spec grilled or later first."""
+    problems = []
+    words = rules(tf.config).words
+
+    def err(line, message):
+        problems.append(Problem(path, line, "error", message))
+
+    ready = status_rank("ready")
+    for e in tf.entries:
+        if not e.id or e.override is not None:
+            continue
+        prev = old.get(e.id)
+        had = prev is not None and prev.status is not None
+        if e.status is None:
+            if had:
+                err(e.line,
+                    f"{e.id}: status marker '{prev.status.word}' removed; a status is never reset or skipped "
+                    f"(override needs {words})")
+            continue
+        new_i = status_rank(e.status.word)
+        if had:
+            old_i = status_rank(prev.status.word)
+        elif prev is not None and e.status.word in SWITCH_OVER_WORDS:
+            continue  # switch-over: no valid marker becomes `ready` or `merged`
+        else:
+            old_i = NO_RANK
+        if new_i < old_i:
+            err(e.status.line, f"{e.id}: status moves backward from '{prev.status.word}' to '{e.status.word}'; "
+                               f"statuses only move forward (override needs {words})")
+        if new_i >= ready > old_i:
+            gate = spec_gate(tf, e, staged)
+            if gate:
+                err(e.status.line, f"{e.id}: cannot move to '{e.status.word}': {gate.reason}; a spec must be grilled "
+                                   f"or later first (override needs {words})")
+    return problems
+
+
+def check_staged(root):
+    """Pre-commit check (`root`: a repository root or its Config): the problems that refuse a commit. For every
+    staged task file all full-check errors (judged against the staged version of its spec and ticket docs), plus
+    the rules that need `HEAD` (see `_move_problems`). A valid override in the entry lifts the move rules. An
+    existing entry without a valid marker in `HEAD` switches over to `ready` or `merged` without a check; any other
+    word is gated as a move from nothing. Deleting a whole entry is allowed."""
+    config = load_config(root)
+    problems = []
+    staged, head = git_reader(config.root), git_reader(config.root, "HEAD")
+    for rel in staged_tasks_files(config):
+        path = os.path.join(config.root, rel)
+        text = staged(path)
+        if text is None:
+            continue
+        tf = parse_tasks(path, text, config=config)
+        problems += [p for p in check_file(tf, staged) if p.severity == "error"]
+        problems += _move_problems(path, tf, _first_entries(path, head(path), config), staged)
+    return problems
