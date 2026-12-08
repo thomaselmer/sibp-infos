@@ -8,6 +8,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-07): a page shows the user mark and, independently, a waiting mark (clock, tooltip "Wartet auf „Änderungen anwenden“"); nodes show the "geändert" count and, while above 0, a waiting count
   Decided: a link "N wartend · anzeigen" beside the apply button (the button keeps applying) opens every node with waiting changes; the same mark and count serve borders (T-55); glossary "Waiting change"
   Decided: "1 yes 2 keep" (Andreas, 2026-12-08; a main document's "geändert" and waiting counts include its attachments; the link keeps scrolling the "Seiten" card into view)
+  Instruction: "merge push and cleanup" (Andreas, 2026-12-08; scope: T-70 finish: merge `andreas-t70` into `andreas` in both repositories, push, remove the T-70 worktrees, branches and test database; end: this session)
   Next: attachments counted into the main document (submodule `andreas-t70`, `a3f3959`; all tests green), not merged; Andreas: merge and push
 - [ ] T-21 [ready-for-agent] Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
