@@ -4,9 +4,9 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-55 [status: ready] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
+- [ ] T-55 [status: merged 757e287 andreas-t55-58 2026-12-08] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
-- [ ] T-58 [side-tool] [status: ready] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
+- [ ] T-58 [side-tool] [status: merged c55c840 andreas-t55-58 2026-12-08] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
 - [ ] T-21 Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
   Next: T-53 and T-54 pushed (source `fa7a518`, `4b5a137`); Andreas tries the documents view on dev; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod; full note in `docs/TASKS_Details.md`
