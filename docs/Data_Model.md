@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v51** · 2026-12-07
+Status: **draft** · current version **v52** · 2026-12-08
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -34,8 +34,8 @@ An orchestrator reacts to events (job finished, user action), checks each job ty
 | Replace a page with a better photo | Via the duplicate flow: new page uploaded, old page marked duplicate; key infos on the old page are handled like a key info across a moved page (note, then rebuild) | Same (Andreas, 2026-11-17) |
 | Change page classification | The page’s embedding; later, its document. Kept as a CORRECTION row (v48) | Same |
 | Mark page duplicate / original | Its document | Same |
-| Split document | Becomes two documents, each from the type down | Same for both |
-| Join documents | Become one, from the type down | Same |
+| Split document ("Hier trennen" on a page) | Sets the user's border before the page, kept as a CORRECTION of kind border and waiting for "Apply changes"; then the document becomes two, each from the type down (v52) | On "Apply changes": assemble_document for both, then the steps after it |
+| Join documents ("Mit vorigem zusammenführen" on a document) | Sets the user's border before its first page, as for "split"; refused at a batch start and at a change between process and keep pages, allowed across a PDF's start or end and a folder change; then they become one, from the type down (v52). Choosing "Vorschlag" deletes the correction | On "Apply changes": assemble_document for the joined stretch, then the steps after it |
 | Create document from free pages | – | Type, sections … |
 | Remove document | Its pages are removed from further processing too (Andreas) | – |
 | Change document type | Sections down | Sections … |
@@ -94,13 +94,15 @@ Built with fixed borders and attachments (v50): a PDF's first page and the page 
 
 The tier cut (T-54, no schema change): a border is decided only on a window of read pages; one whose window reaches a page never read because of the tier stays undecided, marked in border_rules as waiting for the tier, and is decided again at the next press (Andreas, 2026-12-07). The cut is the last border decided before the limit; documents are assembled only up to it, so a document crossing it is not built. Each batch's pages without a document carry a reason derived on reading (irrelevant, not read yet, failed, not grouped yet); pages past the cut are only flagged as over the tier, never listed or counted, so the margin stays silent.
 
-Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification). It keeps the suggestion it replaced, the model that made it (copied from PAGE.classification_model, v51; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
+Built in the corrections tracer (v48, ADR-paragraph-82b-0009): a user's correction is a row of its own, CORRECTION, one per project, kind and object (now: a page's classification and, since v52, the border before a page). It keeps the suggestion it replaced, the model that made it (copied from PAGE.classification_model, v51; unknown for corrections carried over from PAGE.user_classification), the user's choice, who and when. A later correction of the same object replaces the row; undoing it deletes the row. Resets and reruns keep it; processing writes its new suggestion beside it on the object. It goes only with its object (database cascade from PAGE; later kinds get a column of their own for their object). PAGE keeps the applied classification and the waiting mark.
+
+Built with split and join (v52, ADR-paragraph-82b-0009): the user's border before a page is a CORRECTION of kind border on that page, with the app's border it replaced as the suggestion (no model: the border rules carry none), the user's choice (new_document or continuation), who and when; choosing "Vorschlag" deletes it. PAGE keeps the user's border last applied (applied_border) and its waiting mark (border_pending) beside those of the classification; the waiting count of "Apply changes" counts each page with either mark once. Grouping follows the effective border: the applied user border, else the app's border_before; an undecided border and a discard page stay as they are. "Apply changes" takes apart only the documents on both sides of a changed effective border and queues assemble_document for the stretches around it. decide_border writes only border_before, border_score and border_rules, so deciding a border again keeps the user's; a user border counts as sure (no unsure mark). Each change records document_split or documents_joined (page, user). A reset keeps the correction, applied_border and border_pending (completed in T-57).
 
 Every suggestion of a page's classification carries the model that made it (`PAGE.classification_model`, v51), as the answer reports it (also a replayed or fake answer); a reset of reading clears it with the suggestion, and a correction copies it, so it shows which model the user disagreed with. Pages read before v51 have it empty (unknown).
 
 A project agrees, or not, that its users' corrections may be used to tune the processing (`PROJECT.agrees_to_tuning`, off by default; v49). It counts only where the environment allows tuning with corrections (`tuning_with_corrections` in `config/<env>.yaml`, never in prod); set by hand with an admin command until a screen exists (ADR-paragraph-82b-0009).
 
-## Entity-relationship diagram (v51)
+## Entity-relationship diagram (v52)
 
 ```mermaid
 erDiagram
@@ -231,6 +233,8 @@ boolean classification_pending "a change awaits application"
 string border_before "open, new_document, continuation, none (discard page)"
 float border_score "nullable, confidence 0 to 1 that border_before is right"
 jsonb border_rules "nullable, fixed border or names of the rules that fired"
+string applied_border "nullable, the user's border last applied: new_document or continuation; kept by resets"
+boolean border_pending "a change of the user's border awaits application"
 string duplicate_state "nullable, original or duplicate"
 text text "OCR text of this page; confidential"
 vector embedding "nullable, from text"
@@ -239,7 +243,7 @@ string embedding_model "nullable, model of the vector"
 CORRECTION {
 uuid id PK
 uuid project_id FK "every content row carries its project"
-string kind "page_classification; borders and order follow"
+string kind "page_classification or border; page order follows"
 uuid page_id FK "nullable, the corrected page; one column per kind of object"
 string suggestion "nullable, the suggestion the correction replaced"
 string suggestion_model "nullable, model of that suggestion; empty: unknown"
