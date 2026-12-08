@@ -86,7 +86,18 @@ _Avoid_: warning, alert
 ## Processing
 
 **Run** (Verarbeitung):
-The processing of a project's files, started by the user with "Start run".
+The processing of a project's files, started by the user with "Start run"; it does the **new work**, the
+**retry**, or both, as the user chooses, never the **waiting changes**.
+
+**New work** (neue Arbeit):
+Files and pages never tried, including pages that come within the page limit later (e.g. after a move to a larger
+tier) and pages read before a later step existed; additional data, not failures.
+_Avoid_: pending work, backlog
+
+**Retry** (erneuter Versuch):
+The user action that queues a new job for each job whose latest attempt failed ("Fehlgeschlagene erneut
+versuchen"); unlike an **attempt**, which the engine makes by itself.
+_Avoid_: rerun, restart
 
 **Event** (Ereignis):
 Something that happened in a project: a user action, or a result that means something to the user.
