@@ -1,5 +1,23 @@
 # Completed tasks — paragraph82b
 
+- [x] T-53 Fixed borders, weak inputs and attachments — done 2026-12-07 — PDF start/end and process/keep changes are fixed borders, discard pages skipped and in no document, weak inputs in config (weights 0 until Andreas sets them), keep documents nested under their process document; source `2f2d4d9`, data model v50
+  Instruction: "yes merge them, yes for features, update the artifact as well" (Andreas, 2026-12-07 22:36 CET; scope: T-53 finish: merge `andreas-t53` into `andreas` in both repositories, add the FEATURES entry, republish the data model artifact; end: this session)
+  Instruction: "leave out the retro and clean up" (Andreas, 2026-12-07 23:12 CET; scope: T-53 finish: no retro, remove its worktrees, branches and test database; end: this session)
+- [x] T-64 Switches for tuning with corrections — done 2026-12-07 — `tuning_with_corrections` setting (off, prod refuses), `project.agrees_to_tuning` and `app.tools.set_tuning`; source `4399efe`, merged after T-62 (migration follows T-62's), data model v49
+- [x] T-62 Corrections survive a reset (tracer) — done 2026-12-07 — CORRECTION table replaces the page's user classification; resets keep corrections, applied state and waiting marks; source `7d620af`, data model v48
+  Instruction: "1 2 and 3" (Andreas, 2026-12-07 15:46 CET; scope: T-62 finish: add the FEATURES entry, merge `andreas-t62` into `andreas`, leave out the retro; end: this session)
+- [x] T-52 Documents in the "Dokumente" view (tracer) — done 2026-12-07 — borders, document assembly and view; source `8eac7f0`, data model v47
+
+- [x] T-68 Apply golden cleanup retrospective — done 2026-12-07 — agreed workflow guidance added; mixed grouping fixed on `andreas-t60`
+  Instruction: "1 yes, 2 yes, 3 i dont think thats necessary, 4 yes, 5 yes" (Andreas, 2026-12-07 14:34 CET; scope: retrospective improvements; end: this session).
+
+- [x] T-60 Golden cleanup — done 2026-12-07 — converter and comparison side tools, local dump reader, independent recordings setting and source cleanup; reviewed and tested
+
+- [x] T-45 Golden comparison from dev dumps — done 2026-12-07 — replaced by the T-60 comparison side tool
+- [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
+
+- [x] T-59 Golden cleanup: product features vs side tools — done 2026-12-07 — grilled in three rounds: decisions in I-2, glossary (suggestion, correction, reference dataset, side tool), ADR-paragraph-82b-0009 Proposed; work in T-60 and T-61
+
 - [x] T-42 Manual golden replay workflow — done 2026-12-07 — dropped: replaced by T-45, no own stack (Andreas); its code is removed under T-34
 
 - [x] T-41 Findings table and anonymous error catalogue — done 2026-12-07 — built, `docs/Error_Catalogue.md` (empty); on `origin/andreas` with T-34

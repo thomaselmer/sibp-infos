@@ -62,6 +62,10 @@ anzeigen" opens every node that holds waiting changes, so the marked pages are i
   the Dokumente tree carries a waiting count beside the existing count of changed pages; it counts the pages below
   whose waiting mark is set. "Ohne Dokument" (T-54) carries its count like a document. The page items keep their
   waiting mark as today. The tree's revision string already includes the waiting mark, so changes reach the browser.
+- **Attachments (amended 2026-12-08, Andreas):** a main document's count of changed pages and its waiting count
+  include its attachments, so every node above a waiting page counts it in the Dokumente view too; the batch adds up
+  only its top-level documents and "Ohne Dokument".
+- **Scrolling (added 2026-12-08, Andreas):** "N wartend · anzeigen" also scrolls the "Seiten" card into view.
 - **Page dot:** shows the waiting mark (clock) whenever the page's waiting mark is set, independent of the user mark;
   tooltip and accessible label "Wartet auf „Änderungen anwenden“", combined with the existing label.
 - **Node counts:** the existing count of changed pages stays; a waiting count with the clock and the label

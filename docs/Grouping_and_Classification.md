@@ -495,6 +495,6 @@ in `tools/golden` in this repository, not in the source (T-60; amended 2026-12-0
 - [ ] Each golden document (subfolder) is reported as right (same pages in one document), split, or joined (with
       pages of another); T-60's compare already counts these per document and is extended, not duplicated.
 - [ ] Counted twice: with and without the folder-change input; Bescheide also on their own.
-- [ ] The application's documents come from the dump reader of `tools/golden` until the export of T-65 replaces it;
+- [ ] The application's documents come from the project export (T-65, read by `tools/golden` since T-66);
       measured are the app's borders (the suggestion), never the user's.
 - [ ] Unit tests on made-up folders and documents in `tools/golden`; nothing in the source.
