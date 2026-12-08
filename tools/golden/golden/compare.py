@@ -37,15 +37,21 @@ class Comparison:
   documents: dict[str, str]
   gaps: dict[str, int]
 
-  @property
-  def document_counts(self) -> dict[str, int]:
-    statuses = self.documents.values()
+  def counts_for(self, folder: str | None = None) -> dict[str, int]:
+    """Count documents per grouping status; with a folder, only documents whose key starts with `folder/`."""
+    statuses = [
+      status for name, status in self.documents.items() if folder is None or name.startswith(f'{folder}/')
+    ]
     return {
       'exact': sum(status == 'exact' for status in statuses),
       'split': sum('split' in status for status in statuses),
       'joined': sum('joined' in status for status in statuses),
       'unmeasured': sum(status == 'unmeasured' for status in statuses),
     }
+
+  @property
+  def document_counts(self) -> dict[str, int]:
+    return self.counts_for()
 
 
 @dataclass(frozen=True)

@@ -82,3 +82,22 @@ def test_difference_reports_document_and_gap_changes():
   result = difference(before, after)
   assert result.documents == {'doc': ('unmeasured', 'exact')}
   assert result.gaps['missing_pages'] == -1
+
+
+def test_counts_for_a_document_group_by_key_prefix():
+  reference = [
+    ReferencePage('a', 0, 'process', 'bescheide/one'),
+    ReferencePage('b', 0, 'process', 'bescheide/two'),
+    ReferencePage('c', 0, 'process', 'bescheide/two'),
+    ReferencePage('d', 0, 'process', 'plans/set'),
+    ReferencePage('e', 0, 'process', 'bescheide/lost'),
+  ]
+  pages = [
+    Page('a', 0, 'process', 'x'), Page('b', 0, 'process', 'y'), Page('c', 0, 'process', 'z'),
+    Page('d', 0, 'process', 'w'),
+  ]
+  result = compare(reference, pages)
+  assert result.counts_for('bescheide') == {'exact': 1, 'split': 1, 'joined': 0, 'unmeasured': 1}
+  assert result.counts_for('plans') == {'exact': 1, 'split': 0, 'joined': 0, 'unmeasured': 0}
+  assert result.counts_for(None) == result.document_counts
+  assert result.counts_for('bes') == {'exact': 0, 'split': 0, 'joined': 0, 'unmeasured': 0}

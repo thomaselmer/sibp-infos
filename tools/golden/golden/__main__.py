@@ -26,6 +26,11 @@ def main() -> None:
   comparison.add_argument('reference', type=Path)
   comparison.add_argument('export', type=Path)
   comparison.add_argument('--against', type=Path, help='an earlier export to show the change from')
+  comparison.add_argument(
+    '--without-folder-input', type=Path,
+    help='an export of a run without the folder-change input, to count the borders a second time',
+  )
+  comparison.add_argument('--bescheid-folder', help='the type folder of the Bescheide, to count them on their own')
   args = parser.parse_args()
   if args.command == 'convert':
     location = os.environ.get('P82B_GOLDEN_DATASET_DIR')
@@ -59,6 +64,16 @@ def main() -> None:
     for name, count in result.document_counts.items():
       change = count - previous_counts[name] if before else 0
       print(f'documents {name}: {count}' + (f' (change: {change:+})' if before else ''))
+    folder_runs = [('with folder input', result)]
+    if args.without_folder_input:
+      without = compare(reference, read_export(args.without_folder_input))
+      folder_runs.append(('without folder input', without))
+      for name, count in without.document_counts.items():
+        print(f'documents without folder input {name}: {count}')
+    if args.bescheid_folder:
+      for label, run in folder_runs:
+        for name, count in run.counts_for(args.bescheid_folder).items():
+          print(f'{args.bescheid_folder} {label} {name}: {count}')
     for name, count in result.gaps.items():
       delta = other_changes.gaps.get(name, 0) if other_changes else 0
       print(f'{name}: {count}' + (f' (change: {delta:+})' if other_changes else ''))
