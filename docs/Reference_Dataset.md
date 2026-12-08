@@ -32,16 +32,17 @@ application knows (spec: `docs/Reference_Export.md`). Columns, in this order:
 |---|---|
 | `file_hash`, `page_index` | As above |
 | `classification` | The user's correction where there is one, otherwise the suggestion; empty for a page not read yet |
-| `document_key` | Empty until border corrections exist (T-55); then the key of the known document |
+| `document_key` | The application's id of the document the page is in, as the effective borders form it (the user's applied border where there is one, else the app's, T-55); empty for a page in no document |
 | `page_id` | The application's id of the page |
 | `suggestion`, `suggestion_model` | The page's current suggestion and the model that made it; empty if not read |
 | `correction` | The user's choice; empty if none |
-| `suggested_document` | The application's id of the document the page is in; empty for a page in no document |
+| `suggested_document` | The document as the app's borders alone form it, whatever the user changed: the id of its first page; empty for a page in no document |
 | `file_id`, `file_page_count` | The application's id of the file and its page count |
 
 **Limit of `classification`:** for an uncorrected page it is the unchecked suggestion, not a known value. The export
 alone is therefore a reference only for a project whose pages were all reviewed. For the golden project the reference
-stays the converter's output with the corrections on top. A per-page "reviewed" mark is T-73.
+stays the converter's output with the corrections on top. A per-page "reviewed" mark is T-73. The same holds for
+`document_key`: where the user changed no border, it is the app's unchecked document.
 
 The export runs only where `tuning_with_corrections` is on and the project agrees; it never overwrites a file. It
 writes no user names, file names, paths or texts. Pages of files without a content hash are left out, and the

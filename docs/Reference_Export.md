@@ -79,9 +79,12 @@ dump.
   - `file_hash`: the file's SHA-256 content hash; `page_index`: the page's zero-based index in its file.
   - `classification`: the correction where there is one, otherwise the suggestion; empty when neither exists (a page
     not read yet).
-  - `document_key`: empty until border corrections exist (T-55); then the key of the known document.
+  - `document_key`: empty until border corrections exist (T-55); then the key of the known document. As built with
+    T-55 (amended 2026-12-08): the id of the document the page is in, as the effective borders form it (the user's
+    applied border where there is one, else the app's); empty for a page in no document.
   - `page_id`, `file_id`, `suggested_document`: the application's ids; `suggested_document` empty for a page in no
-    document (e.g. a discard page).
+    document (e.g. a discard page). Since T-55 (amended 2026-12-08), `suggested_document` is the document as the
+    app's borders alone form it, whatever the user changed: the id of its first page.
   - `suggestion`, `suggestion_model`: the page's current suggestion and the model that made it; empty if not read.
   - `correction`: the user's choice, empty if none.
   - `file_page_count`: the page count of the file.
