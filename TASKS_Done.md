@@ -1,5 +1,13 @@
 # Completed tasks — paragraph82b
 
+- [x] T-65 [status: ready] Export a project as a reference dataset — done 2026-12-07 — `app.tools.export_reference` writes one CSV row per page (correction else suggestion, model, suggested document, ids), only where tuning is allowed and the project agrees; source `0a67c32`, pushed (deploy to dev)
+  Spec: `docs/Corrections_as_Data.md`
+  Instruction: "merge and push" (Andreas, 2026-12-07; scope: T-65 finish: merge `andreas-t65` into `andreas` in both repositories and push; end: done)
+  Instruction: "yes to both" (Andreas, 2026-12-08; scope: T-65 finish: add the FEATURES entry, remove its worktrees, branches and test databases; end: done)
+- [x] T-69 CI runs the integration tests and frontend checks before deploying — done 2026-12-07 — a `checks` job on any dev host gates every deploy: lint, unit, integration tests on their own PostgreSQL/Redis/Garage (`p82b-ci`), `tsc`, `vitest`; tests need no model key; source `384da5f`, pushed
+  Instruction: "do 1A, 2 and 3" (Andreas, 2026-12-07; scope: T-69 open points: checks job, clear runner variables, one test database fixture; end: done)
+  Instruction: "yes register it, merge and push", "also cleanup" (Andreas, 2026-12-07 23:45 CET; scope: T-69 finish; the flaky test was already T-72, so nothing new registered; end: done)
+- [x] T-63 Suggestions carry their model — done 2026-12-07 — `PAGE.classification_model` written by `ocr_page`, cleared by a reset, copied into new corrections; source `fa7a518`, merged into `andreas`, data model v51
 - [x] T-53 Fixed borders, weak inputs and attachments — done 2026-12-07 — PDF start/end and process/keep changes are fixed borders, discard pages skipped and in no document, weak inputs in config (weights 0 until Andreas sets them), keep documents nested under their process document; source `2f2d4d9`, data model v50
   Instruction: "yes merge them, yes for features, update the artifact as well" (Andreas, 2026-12-07 22:36 CET; scope: T-53 finish: merge `andreas-t53` into `andreas` in both repositories, add the FEATURES entry, republish the data model artifact; end: this session)
   Instruction: "leave out the retro and clean up" (Andreas, 2026-12-07 23:12 CET; scope: T-53 finish: no retro, remove its worktrees, branches and test database; end: this session)

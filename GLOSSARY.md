@@ -112,7 +112,7 @@ _Avoid_: prediction, app result
 A user's choice that replaces the **suggestion** for one object, e.g. a page's classification, a border, a page
 order, a **document**, a link between documents, a **key info** or a **requirement**; it stays when the object is
 processed again.
-_Avoid_: label, override
+_Avoid_: label, override (the tracker term [**Override**](#tracker) is something else)
 
 **Waiting change** (wartende Änderung):
 A **correction**, or its undoing, that has not yet been handed to processing with **Apply changes**. Its sign on a
@@ -178,3 +178,29 @@ _Avoid_: labels, ground truth, snapshot
 A tool that only serves checking or tuning the processing, e.g. comparing a run against a **reference dataset**; no
 user of the application needs it, and it is not part of the application.
 _Avoid_: golden machinery, test harness
+
+## Tracker
+
+**Status marker**:
+The one marker after a ticket's title that shows its stage: `[status: new]`, `ready`, `merged`, `reviewed` or
+`accepted`; it only moves forward, is never removed, and an entry carries at most one.
+
+**Gate**:
+The rule that a ticket may be `ready` or later only when its spec is grilled; the pre-commit check and the spawn
+guard enforce it, and only an **Override** lifts it.
+
+**Decider**:
+A person who may accept a ticket or write an **Override**: Andreas or Thomas (`tracker.toml`); any other name in
+those markers is refused.
+
+**Override** (tracker term, not a **correction**):
+The marker `[override: <decider> <date> "<their words>"]` with which a **decider** lifts the **gate** for one
+ticket; it exists only in the decider's own words, and agents never write one.
+
+**Plain task**:
+A task entry that was not cut from a spec; it carries no **status marker**, and the spawn guard refuses it as the
+target of a `Ticket:` line.
+
+**Spec tracker**:
+A parent entry that tracks the tickets cut from one spec; it carries no **status marker** and does not repeat the
+state of its children.
