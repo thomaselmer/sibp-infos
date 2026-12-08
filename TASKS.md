@@ -24,6 +24,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
+- [ ] T-82 `scripts/checks.sh` runs side by side: each run gets a compose project and ports of its own instead of the fixed `p82b-ci` on 15432, 16379, 13900, which a second run tears down at its start (T-71 retro follow-up, 2026-12-08); keep the deploy workflow and `readme.md` in step
+  Instruction: "yes register it as a task" (Andreas, 2026-12-08; scope: register T-82 only, not build it; end: registered)
 - [ ] T-72 [ready-for-agent] Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md`
 - [ ] T-78 [ready-for-agent] Bug: the `api` fixture of the integration tests (`test_uploads.py`, one test in `test_embed.py`) runs the app startup, which connects to the database `DATABASE_NAME` instead of the test database `<DATABASE_NAME>_test`: a normal run writes into the local `app` database, and with a database name of its own (parallel sessions) 14 tests error with "user_account does not exist" (T-54 retro, 2026-12-08)
 - [ ] T-79 [ready-for-agent] Integration tests take a PostgreSQL advisory lock on their test database at session start and stop at once with "test database in use by another run", so two runs on one database never break each other (T-54 retro, 2026-12-08)
