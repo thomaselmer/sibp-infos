@@ -1,5 +1,7 @@
 # T-46: Processing page redesign: pages grouped as uploaded, duplicates, classification dot
 
+Status: ticketed — grilled (docs/Processing_Page_Redesign.md, Andreas 2026-12-08)
+
 - **Status:** Promoted from I-3 on 2026-12-03
 - **Raised by:** Andreas, 2026-12-03
 - **Related:** I-2 (UI for user actions first, corrections as known values), T-26 (paged, collapsible groups),

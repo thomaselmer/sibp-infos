@@ -1,5 +1,7 @@
 # From read pages to classified documents (T-18)
 
+Status: ticketed — grilled (docs/Grouping_and_Classification.md, Andreas 2026-12-08)
+
 Draft, 2026-11-25. Plan for the job types after `ocr_page` up to `classify_document`. Decisions are taken one at a
 time with Andreas; proposals not yet decided are marked **Suggestion**.
 

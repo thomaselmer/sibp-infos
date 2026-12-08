@@ -1,5 +1,7 @@
 # Corrections as data (T-61)
 
+Status: ticketed — grilled (docs/Corrections_as_Data.md, Andreas 2026-12-08)
+
 Spec for T-61 `[ready-for-agent]`. Decisions: I-2 (rounds 1 to 3 of 2026-12-07), ADR-paragraph-82b-0009 (Accepted).
 Terms: `GLOSSARY.md` (suggestion, correction, reference dataset, side tool). Builds on T-60 (`docs/Golden_Cleanup.md`):
 the reference dataset format and compare exist there.
@@ -212,7 +214,7 @@ below with `document_key` empty until T-55 and a `suggested_document` column.
 
 **Blocked by:** T-63, T-64, T-60
 
-**Status:** ready-for-agent
+**Status:** ready
 
 - [ ] Writes the reference dataset format of T-60: per page the application's page identity, the file's content
   hash, the page index, the suggestion with its model, the correction (choice) if any; document key empty until
@@ -229,7 +231,7 @@ Docker or knowledge of the database tables.
 
 **Blocked by:** T-65
 
-**Status:** ready-for-agent
+**Status:** ready
 
 - [ ] Compare reads export files; the temporary dump reader of T-60 is removed
 - [ ] A correction in the export never changes the measure; the suggestion is measured
