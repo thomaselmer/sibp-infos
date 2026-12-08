@@ -1,6 +1,6 @@
 # Tracker takeover — spec (T-67)
 
-Status: ticketed — grilled (docs/Tracker_Takeover.md#decisions, Andreas 2026-12-08). Tickets T-74, T-75 below.
+Status: ticketed — grilled (docs/Tracker_Takeover.md#decisions, Andreas 2026-12-08). Tickets T-83, T-84 below.
 Tracked as T-67 in `TASKS.md`; decided in
 ADR-paragraph-82b-0010.
 
@@ -130,7 +130,7 @@ are written down, and `README.md` tells people how to switch the hooks on for th
 
 ## Tickets
 
-### T-74: Tracker copy and task-list migration
+### T-83: Tracker copy and task-list migration
 
 **What to build:** `tools/tracker/` is a copy of Andreas's tracker folder at a pushed commit, with `SOURCE.md`, and
 `tracker.toml` sits at the top level (decisions 1, 8–10, Implementation Decisions). The task list and the four specs
@@ -145,7 +145,7 @@ be merged and pushed there (decisions 6, 7), since the copy is taken at that com
 - [ ] No `TASKS.md` line is over 300 characters; nothing of the moved text is lost.
 - [ ] Offered install tried on a temporary clone with a worktree: files git-ignored, worktree commit checked.
 
-### T-75: Rules text and README entry
+### T-84: Rules text and README entry
 
 **What to build:** the claim, close and parent rules, the status markers and gate, overrides by deciders, and what the
 checker and guards refuse are written in `docs/agents/issue-tracker.md`; `AGENTS.md` "Tasks" carries the core rules and
