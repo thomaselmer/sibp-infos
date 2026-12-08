@@ -38,12 +38,16 @@ Compare measures the suggestion of each page and its suggested document, never t
 it measured, per-class accuracy, grouping per reference document (exact, split, joined, unmeasured) and the change
 since the earlier export. It counts a document that is both split and joined in both grouping measures.
 
-Border quality is counted twice (T-58). Export the project once with the folder-change input on (the default) and
-once with it off in the application's configuration, because the golden subfolder is the document label and the
-input hides the real grouping quality. `--without-folder-input <export>` adds the second run's counts as
-`documents without folder input <status>`. `--bescheid-folder <type folder>` also counts the documents whose key starts
-with that folder, the Bescheide, on their own, in each run (`<folder> with folder input <status>`). Only the
-application's suggested borders are measured, never the user's.
+Border quality is counted twice (T-58), with and without the folder-change input, because the golden subfolder is the
+document label and the input hides the real grouping quality. The input's weight (`folder_change_weight` under
+`border.weights` in the application's `config/<environment>.yaml`) is 0 in every configuration and in the code, so the
+input is off as configured: for the run with it, set a weight above 0, reset grouping in the application, let it run
+and export; for the run without it, set the weight back to 0, reset grouping again and export into a second file.
+`--without-folder-input <export>` adds the second run's counts as `documents without folder input <status>`.
+`--bescheid-folder <type folder>` also counts the documents whose key starts with that folder, the Bescheide, on their
+own, in each run (`<folder> with folder input <status>`). Only the application's own borders are measured, never the
+user's: `suggested_document` in the export forms the documents from the app's borders alone, while `document_key`
+holds the documents with the user's borders and is not read.
 
 Model recording and replay remain separate application test infrastructure. Set `P82B_RECORDINGS_DIR` to the existing
 recordings folder when using them; existing recordings remain usable. Upload the golden project manually through the

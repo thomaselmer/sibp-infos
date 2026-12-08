@@ -38,6 +38,16 @@ def test_compare_measures_grouping_from_the_suggested_documents(tmp_path):
   assert compare(reference, read_export(export)).documents == {'one': 'exact', 'two': 'exact'}
 
 
+def test_compare_measures_the_apps_documents_not_the_users_document_key(tmp_path):
+  export = write_export(
+    tmp_path / 'export.csv',
+    'a,0,process,u1,p1,process,model-a,,p1,f1,2',
+    'a,1,process,u2,p2,process,model-a,,p1,f1,2',
+  )
+  reference = [ReferencePage('a', 0, 'process', 'one'), ReferencePage('a', 1, 'process', 'two')]
+  assert compare(reference, read_export(export)).documents == {'one': 'joined', 'two': 'joined'}
+
+
 def test_a_page_not_read_yet_has_no_suggestion_and_no_document(tmp_path):
   export = write_export(tmp_path / 'export.csv', 'a,0,,,p1,,,,,f1,1')
   [page] = read_export(export)
