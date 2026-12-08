@@ -10,6 +10,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
   Scope: claim/close/parent rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; migrate tickets T-52 to T-66 and their specs (no status header yet) and the lines over 300 characters
   Decision: "paragraph should take over everythin" (Andreas, 2026-12-07 13:49; scope: all tracker checks, status gate and guards; end: none stated)
+  Instruction: "ok" (Andreas, 2026-12-08; scope: T-83: T-78 to T-80 plain tasks, T-62 to T-64 spec status lines stay as history, T-83's extra migration choices accepted; end: T-67 done)
 - [ ] T-83 [status: ready] Tracker copy and task-list migration (T-67, spec `docs/Tracker_Takeover.md`; the offered install and guard change in Andreas's own tooling are pushed) — started 2026-12-08
 - [ ] T-84 [status: ready] Rules text and README entry (T-67, spec `docs/Tracker_Takeover.md`) — started 2026-12-08
 - [ ] T-21 Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
@@ -35,10 +36,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-82 `scripts/checks.sh` runs side by side: each run gets a compose project and ports of its own instead of the fixed `p82b-ci` on 15432, 16379, 13900, which a second run tears down at its start (T-71 retro follow-up, 2026-12-08); keep the deploy workflow and `readme.md` in step
   Instruction: "yes register it as a task" (Andreas, 2026-12-08; scope: register T-82 only, not build it; end: registered)
 - [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md`
-- [ ] T-78 [ready-for-agent] Bug: the `api` fixture of the integration tests runs the app startup on the database `DATABASE_NAME` instead of the test database (T-54 retro, 2026-12-08); full text in `docs/TASKS_Details.md`
-- [ ] T-79 [ready-for-agent] Integration tests lock their test database (PostgreSQL advisory lock) and their Redis database (`SET NX` key, renewed) at session start and stop at once when another run holds it (T-54 and T-70 retros, 2026-12-08); full text in `docs/TASKS_Details.md`
+- [ ] T-78 Bug: the `api` fixture of the integration tests runs the app startup on the database `DATABASE_NAME` instead of the test database (T-54 retro, 2026-12-08); full text in `docs/TASKS_Details.md`
+- [ ] T-79 Integration tests lock their test database (PostgreSQL advisory lock) and their Redis database (`SET NX` key, renewed) at session start and stop at once when another run holds it (T-54 and T-70 retros, 2026-12-08); full text in `docs/TASKS_Details.md`
   Instruction: "yes 1 and 2" (Andreas, 2026-12-08; scope: T-70 retro: register the Redis lock (2) as part of T-79; (1) is covered by T-82; end: registered)
-- [ ] T-80 [ready-for-agent] One named function for "a page without an `ocr_page` job lies beyond the tier limit", used by `decide_border` and both planners in `pipeline/grouping.py` instead of three inferences (T-54 retro, 2026-12-08)
+- [ ] T-80 One named function for "a page without an `ocr_page` job lies beyond the tier limit", used by `decide_border` and both planners in `pipeline/grouping.py` instead of three inferences (T-54 retro, 2026-12-08)
 - [ ] T-55 [status: ready] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`)
 - [ ] T-56 [status: ready] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — Blocked by: T-55
 - [ ] T-57 [status: ready] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — Blocked by: T-55
