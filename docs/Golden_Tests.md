@@ -38,6 +38,13 @@ Compare measures the suggestion of each page and its suggested document, never t
 it measured, per-class accuracy, grouping per reference document (exact, split, joined, unmeasured) and the change
 since the earlier export. It counts a document that is both split and joined in both grouping measures.
 
+Border quality is counted twice (T-58). Export the project once with the folder-change input on (the default) and
+once with it off in the application's configuration, because the golden subfolder is the document label and the
+input hides the real grouping quality. `--without-folder-input <export>` adds the second run's counts as
+`documents without folder input <status>`. `--bescheid-folder <type folder>` also counts the documents whose key starts
+with that folder, the Bescheide, on their own, in each run (`<folder> with folder input <status>`). Only the
+application's suggested borders are measured, never the user's.
+
 Model recording and replay remain separate application test infrastructure. Set `P82B_RECORDINGS_DIR` to the existing
 recordings folder when using them; existing recordings remain usable. Upload the golden project manually through the
 application; there is no separate golden test stack or browser automation.
