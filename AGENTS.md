@@ -106,6 +106,17 @@ Tasks are tracked in `TASKS.md` (sections In progress, Blocked, Open, Done). Ope
 4. **Finish.** See below, then the Done line `- [x] T-<n> <title> — done <YYYY-MM-DD> — <one-line outcome>`.
    Keep the last 10 Done entries.
 
+Core rules of the tracker (full text, status markers and what the checker and guards refuse:
+`docs/agents/issue-tracker.md`):
+- **Claim:** move the entry to **In progress**, drop its done blockers from `Blocked by`; no open blocker.
+- **Close:** clear the ID from every `Blocked by` in the same commit as the Done line.
+- **Parent:** a parent entry does not repeat the state of its children.
+- **Edges** only as `Blocked by: T-<n>`; no `TASKS.md` line over 300 characters.
+- **Status:** a ticket cut from a spec carries one marker `[status: new|ready|merged|reviewed|accepted ...]`,
+  forward only; `ready` or later needs a grilled spec. Only Andreas or Thomas accept a ticket or write an
+  override, in their own words. A ticket is started only when it is `ready` or later; otherwise report to them.
+- **Merge:** no `git merge` while a merged ticket on the branch is not `reviewed`.
+
 ## Finishing a task
 - Verify the result against the goal; report what was checked and which parts are coupled.
 - Run `git status` in this repository and in the submodule; report any AI material in the submodule.

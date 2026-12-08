@@ -9,8 +9,81 @@ reported in the chat.
 - A ticket is one entry `T-<n>` in `TASKS.md`; IDs are sequential and never reused.
 - A body longer than a line goes into a document in `docs/`, linked from the entry.
 - Triage state is a marker in the entry, e.g. `[needs-info]` (see `triage-labels.md`).
-- Blocking: `Blocked by: T-<n>` in the entry.
+- Stage of a ticket cut from a spec: one status marker (see "Status markers and gate" below).
+- Blocking: `Blocked by: T-<n>` in the entry. This is the only form of an edge; "waits for ..." in prose is none.
 - Closing: the Done line from "Finishing a task" in `AGENTS.md`. Dropping a task is Andreas's decision.
+- No line of `TASKS.md` is longer than 300 characters; longer material goes into a linked document
+  (`docs/TASKS_Details.md`, one section per task, or the spec where the details already live).
+
+## Claim, close and parent rules
+
+- **Claim.** Claiming a task moves its entry to **In progress** and drops its done blockers from `Blocked by`; it
+  needs no open blocker.
+- **Close.** Closing a task writes the Done line and clears its ID from every `Blocked by`, in the same commit.
+  Done entries are the last 10; older ones move to `TASKS_Done.md` beside `TASKS.md`.
+- **Parent.** A parent entry (a tracker of several tickets) does not repeat the state of its children (which are
+  done, open or blocked); the children's own entries carry it. This is a written rule; the checker does not test it.
+
+## Status markers and gate
+
+A ticket cut from a spec carries one marker after its title, in this order (forward only):
+
+| Marker | Meaning |
+| --- | --- |
+| `[status: new]` | cut from a spec that is not grilled yet |
+| `[status: ready]` | may be started; its spec is grilled |
+| `[status: merged <commit> <branch> <date>]` | merged into `<branch>` at `<commit>` |
+| `[status: reviewed <review doc> <date>]` | the merge was reviewed; `<review doc>` is a `.md` file |
+| `[status: accepted <decider> <date>]` | accepted by a decider |
+
+- Deciders are Andreas and Thomas (`tracker.toml`). `<decider>` is one of them; any other name is refused.
+- `ready` or later needs a spec whose first-lines status is `grilled` or later, e.g.
+  `Status: grilled (<link>, Andreas 2026-12-08)`; `ticketed` follows once the tickets are cut. The spec is the
+  one named after the word "spec" in the entry, else the first linked `.md` document with a `Spec:` or `Parent:`
+  line.
+- Spec trackers and plain tasks carry no marker. `[needs-triage]`, `[needs-info]`, `[side-tool]` and the like are
+  other markers and stay as they are.
+- A status never moves backward, is never removed and never skips the gate. An entry carries at most one status
+  marker. `ready-for-agent` is replaced by `[status: ready]` (see `triage-labels.md`).
+- **Override.** A decider may lift the gate for one ticket with `[override: <decider> <date> "<their words>"]`
+  in the entry. It exists only in the decider's own words; agents never write one.
+- **Implementer prompts.** A prompt that starts an agent for a ticket carries a line `Ticket: T-<n>`.
+- **Review per merge.** After every merge into an integration branch the merged tickets are reviewed
+  (`code-review`); once each finding is fixed or listed in the review document as open for a decider, the ticket
+  becomes `reviewed`. Only then is the next merge allowed.
+
+## What the checker and guards refuse
+
+All of this is in `tools/tracker/`, configured by `tracker.toml`. The hooks are offered: they are in effect only
+in a clone that ran the install command (`README.md`). The checker can be run by hand at any time:
+`python3 tools/tracker/check_tasks.py` prints one line per problem and is silent when all is well.
+
+- **Checker, errors** (entries under Done are not checked for edges):
+  - a `Blocked by:` item that is no ID of `TASKS.md` (typo such as `T84`, backticks, `;` as separator, extra
+    words); the list is the rest of its line, split at commas, "&" and "and";
+  - a task blocked by itself; a blocker that is done (also only in `TASKS_Done.md`) or does not exist;
+  - an entry under **In progress** whose blocker is still open;
+  - a duplicate ID, also against `TASKS_Done.md`; more than 10 Done entries; a line over 300 characters; an
+    `[x]` entry outside Done;
+  - a malformed marker: unknown status word, wrong evidence, status written without `status:`, a second status
+    marker, a name outside the deciders in `accepted` or `override`.
+- **Checker, warning:** a ticket marked `ready` or later whose spec is missing, not found or not grilled.
+- **Pre-commit check** (the install writes it into the clone's shared hooks folder, so every worktree has it):
+  a commit with any checker error is refused. It also refuses a status that moves backward, a status marker
+  that is removed, and a move to `ready` or later whose spec is not grilled, unless the entry carries a valid
+  override. Deleting a whole entry is allowed.
+- **Session-start check:** reports every checker problem as a warning, one line per not-grilled spec; refuses
+  nothing.
+- **Spawn guard** (before an agent starts): refused when the prompt's `Ticket: T-<n>` names a ticket that is not
+  `ready` or later, whose spec is not grilled, that is a plain task, or that is not found in exactly one
+  `TASKS.md`; an override lifts it. Prompts without a `Ticket:` line pass. The refusal says to report to Andreas
+  or Thomas.
+- **Merge guard** (on shell commands running `git merge`): refused while a ticket is `merged` on the branch
+  merged into, or on the branch merged in, and not yet `reviewed`. A directory or branch the guard cannot work
+  out is refused; run the merge from the repository directory. There is no override; the way forward is the
+  review. `git merge --abort`, `--help` and `git pull` are not guarded, and neither are merges a person runs in
+  a terminal.
+- A broken guard denies and says so; do not work around it, report it to Andreas.
 
 ## When a skill says "publish to the issue tracker"
 
