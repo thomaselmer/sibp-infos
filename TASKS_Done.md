@@ -1,5 +1,14 @@
 # Completed tasks — paragraph82b
 
+- [x] T-62 Corrections survive a reset (tracer) — done 2026-12-07 — CORRECTION table replaces the page's user classification; resets keep corrections, applied state and waiting marks; source `7d620af`, data model v48
+  Instruction: "1 2 and 3" (Andreas, 2026-12-07 15:46 CET; scope: T-62 finish: add the FEATURES entry, merge `andreas-t62` into `andreas`, leave out the retro; end: this session)
+- [x] T-52 Documents in the "Dokumente" view (tracer) — done 2026-12-07 — borders, document assembly and view; source `8eac7f0`, data model v47
+
+- [x] T-68 Apply golden cleanup retrospective — done 2026-12-07 — agreed workflow guidance added; mixed grouping fixed on `andreas-t60`
+  Instruction: "1 yes, 2 yes, 3 i dont think thats necessary, 4 yes, 5 yes" (Andreas, 2026-12-07 14:34 CET; scope: retrospective improvements; end: this session).
+
+- [x] T-60 Golden cleanup — done 2026-12-07 — converter and comparison side tools, local dump reader, independent recordings setting and source cleanup; reviewed and tested
+
 - [x] T-45 Golden comparison from dev dumps — done 2026-12-07 — replaced by the T-60 comparison side tool
 - [x] T-34 Golden tests with labels and approved results — done 2026-12-07 — golden-only source tooling removed and replaced by T-60 side tools
 

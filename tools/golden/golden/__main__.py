@@ -1,33 +1,37 @@
-"""Convert a dataset or compare a reference dataset with a local database dump."""
+"""Convert a dataset or compare a reference dataset with a project export of the application."""
 
 import argparse
 import os
+from collections import Counter
 from pathlib import Path
 
-from golden.compare import compare, difference, shift
+from golden.compare import Page, compare, difference, shift
 from golden.converter import convert
-from golden.dump import read_pages
+from golden.export import read_export
 from golden.reference import read_reference, write_reference
+
+
+def models(pages: list[Page]) -> str:
+  counts = Counter(page.model or 'unknown' for page in pages if page.classification is not None)
+  return ', '.join(f'{name} {count}' for name, count in sorted(counts.items())) or 'none'
 
 
 def main() -> None:
   parser = argparse.ArgumentParser(description=__doc__)
   commands = parser.add_subparsers(dest='command', required=True)
-  converter = commands.add_parser('convert', help='make a reference CSV from the dataset and uploaded pages')
-  converter.add_argument('dump', type=Path)
+  converter = commands.add_parser('convert', help='make a reference CSV from the dataset and a project export')
+  converter.add_argument('export', type=Path)
   converter.add_argument('--output', type=Path, required=True)
-  converter.add_argument('--project')
-  comparison = commands.add_parser('compare', help='compare a reference CSV with a dump')
+  comparison = commands.add_parser('compare', help='compare a reference CSV with a project export')
   comparison.add_argument('reference', type=Path)
-  comparison.add_argument('dump', type=Path)
-  comparison.add_argument('--against', type=Path)
-  comparison.add_argument('--project')
+  comparison.add_argument('export', type=Path)
+  comparison.add_argument('--against', type=Path, help='an earlier export to show the change from')
   args = parser.parse_args()
   if args.command == 'convert':
     location = os.environ.get('P82B_GOLDEN_DATASET_DIR')
     if not location or not Path(location).is_dir():
       parser.error('P82B_GOLDEN_DATASET_DIR must name the mounted dataset')
-    result = convert(Path(location), read_pages(args.dump, args.project))
+    result = convert(Path(location), read_export(args.export))
     write_reference(args.output, result.pages)
     print(f'{len(result.pages)} reference pages written to {args.output}')
     for reason, entries in result.gaps.items():
@@ -36,8 +40,11 @@ def main() -> None:
         print(f'  {entry}')
   else:
     reference = read_reference(args.reference)
-    result = compare(reference, read_pages(args.dump, args.project))
-    before = compare(reference, read_pages(args.against, args.project)) if args.against else None
+    pages = read_export(args.export)
+    earlier = read_export(args.against) if args.against else None
+    result = compare(reference, pages)
+    before = compare(reference, earlier) if earlier is not None else None
+    print(f'models in the export: {models(pages)}' + (f' (before: {models(earlier)})' if earlier is not None else ''))
     changes = shift(before, result) if before else {}
     other_changes = difference(before, result) if before else None
     class_names = result.classes.keys() | (before.classes.keys() if before else set())
@@ -61,4 +68,7 @@ def main() -> None:
 
 
 if __name__ == '__main__':
-  main()
+  try:
+    main()
+  except ValueError as error:
+    raise SystemExit(f'error: {error}') from None

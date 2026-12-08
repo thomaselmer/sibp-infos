@@ -1,4 +1,4 @@
-"""Convert classified folder contents to a reference for uploaded pages."""
+"""Convert classified folder contents to a reference for uploaded pages; corrections win over folders."""
 
 import csv
 import hashlib
@@ -104,5 +104,11 @@ def convert(root: Path, pages: list[Page]) -> Conversion:
     document = document_key(path)
     if document in incomplete:
       document = None
-    result.append(ReferencePage(page.file_hash, page.index, label['classification'], document))
+    classification = page.correction or label['classification']
+    result.append(ReferencePage(page.file_hash, page.index, classification, document))
+  placed = {(page.file_hash, page.index) for page in result}
+  gaps['corrections_not_in_reference'].extend(
+    page.page_id for page in pages
+    if page.correction is not None and (page.file_hash, page.index) not in placed
+  )
   return Conversion(result, {reason: list(dict.fromkeys(entries)) for reason, entries in gaps.items() if entries})

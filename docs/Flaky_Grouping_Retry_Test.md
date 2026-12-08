@@ -1,4 +1,4 @@
-# Flaky grouping retry test (T-72)
+# Flaky tests: grouping retry and pool semaphore (T-72)
 
 Bug diagnosis ticket, 2026-12-07. Written for a fresh session; use the `diagnosing-bugs` skill.
 
@@ -37,8 +37,13 @@ done
 
 If it does not fail on the current state, check out `550b15d`, where it failed 2 of 3 runs.
 
+## Also flaky: pool semaphore heartbeat (added 2026-12-08, T-54 retro)
+`backend/tests/integration/test_pool.py::test_semaphore_heartbeat_keeps_the_slot` failed once in a full-suite run on
+source `4b5a137` and passed 3 of 3 runs alone (own database and Redis database). Nothing else is known; diagnose it
+the same way.
+
 ## Done when
-- The cause is found and written down in this file (evidence, not a guess).
+- For each test, the cause is found and written down in this file (evidence, not a guess).
 - If the test is at fault: it waits on what the product guarantees, and passes 20 of 20 runs alone and in the full
   suite. If the product is at fault: a failing test shows it first, then the fix.
 - No longer time limits as the fix, unless the diagnosis shows the work really needs more time.
