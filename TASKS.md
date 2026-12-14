@@ -24,7 +24,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   T-90 acceptance finding (Andreas 2026-12-14: a long status pill runs past the card): fix `b810e3e`, pushed ("yes push the badge fix", Andreas, 2026-12-14; checks red only on the known flaky grouping test, T-72).
   T-93 round 2 (Andreas 2026-12-14: chip and join both go after a click; "Rückgängig" for a misclick): merged with T-56/T-57, reviewed; source `andreas` at `06c803d`, `scripts/checks.sh` green, pushed with T-56/T-57 ("push", Andreas, 2026-12-14).
   Accepted (Andreas, 2026-12-14): "t89 ok, t90 ok, t91 ok"; T-92: "otherwise t92 ok".
-  T-93 acceptance round 3 (Andreas 2026-12-14): strip rows shifted by one gap width; fixed, source `andreas` at `4f946bc` (local), checks green.
+  T-93 acceptance round 3 (Andreas 2026-12-14): strip rows shifted by one gap width; fixed, source `andreas` at `4f946bc`, checks green, pushed ("yes", Andreas, 2026-12-14).
   Unsure border plaque with "Passt": fix now under T-93 (T-106 taken back, ADR-global-0032); grilled 2026-12-14, `docs/Unsure_Border_Plaque.md`.
   Next (T-93 to T-95): Andreas views them on dev and accepts.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
