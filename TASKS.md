@@ -4,16 +4,6 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-101 Logo as in the "paragraph82b" mockup artifact: navy "§" box with gold check badge, "82b" in gold (T-86) — started 2026-12-14
-  Decided (Andreas, 2026-12-14): "b" (switch to the artifact's logo instead of keeping the built one); for Thomas: branding change before prod.
-  Source branch `andreas-t101` at `c9af9a9`; review (standards, spec): no findings beyond judgement calls (19 px word size kept as in the mockup).
-  Merged into source `andreas` (fast-forward) and pushed to dev ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
-  Next: Andreas views it on dev and accepts.
-- [ ] T-88 [status: reviewed docs/Review_T88.md 21dbc57 2026-12-14] [route: /implement] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
-  Decided (Andreas, 2026-12-14, on the open points 1–7): "1 ok, 2 ok, 3 ok, 4 navy in darkmode, the other is white with maybe navy accents, 5 explain, 6 ok, 7 shared hook" (7: one hook for loading with retry).
-  Decided (Andreas, 2026-12-14): "5 yes, 4 dark mode yes, light mode how did the mockup handle it?" (5: keep the class checks; 4: brand navy sidebar in dark mode).
-  Light-mode sidebar stays navy ("then leave light mode as is", Andreas, 2026-12-14). Merged into source `andreas` at `21dbc57` (fast-forward, "yes", Andreas, 2026-12-14); pushed for dev ("push it that i can view it on dev", Andreas, 2026-12-14), `scripts/checks.sh` green.
-  Next: Andreas views it on dev and accepts; T-89, T-91, T-92 unblocked once T-88 is closed.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
@@ -38,13 +28,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## Open
 - [ ] T-89 [status: ready] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`)
-  Blocked by: T-88
 - [ ] T-90 [status: ready] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`)
-  Blocked by: T-88, T-89
+  Blocked by: T-89
 - [ ] T-91 [status: ready] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`)
-  Blocked by: T-88
 - [ ] T-92 [status: ready] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`)
-  Blocked by: T-88
 - [ ] T-93 [status: ready] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-92
 - [ ] T-94 [status: ready] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`)
@@ -83,6 +70,14 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-88 [status: accepted Andreas 2026-12-14] [route: /implement] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — on dev, accepted ("i accept them")
+  Decided (Andreas, 2026-12-14, on the open points 1–7): "1 ok, 2 ok, 3 ok, 4 navy in darkmode, the other is white with maybe navy accents, 5 explain, 6 ok, 7 shared hook" (7: one hook for loading with retry).
+  Decided (Andreas, 2026-12-14): "5 yes, 4 dark mode yes, light mode how did the mockup handle it?" (5: keep the class checks; 4: brand navy sidebar in dark mode).
+  Light-mode sidebar stays navy ("then leave light mode as is", Andreas, 2026-12-14). Merged into source `andreas` at `21dbc57` (fast-forward, "yes", Andreas, 2026-12-14); pushed for dev ("push it that i can view it on dev", Andreas, 2026-12-14), `scripts/checks.sh` green.
+- [x] T-101 Logo as in the "paragraph82b" mockup artifact: navy "§" box with gold check badge, "82b" in gold (T-86) — done 2026-12-14 — mockup logo on dev, accepted ("i accept them")
+  Decided (Andreas, 2026-12-14): "b" (switch to the artifact's logo instead of keeping the built one); for Thomas: branding change before prod.
+  Source branch `andreas-t101` at `c9af9a9`; review (standards, spec): no findings beyond judgement calls (19 px word size kept as in the mockup).
+  Merged into source `andreas` (fast-forward) and pushed to dev ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
 - [x] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — done 2026-12-14 — spec and tickets cut: docs/T-86_Redesign_Spec.md (grilled, ticketed), T-88 to T-100
   Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
   Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
@@ -113,7 +108,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided: "1 yes 2 keep" (Andreas, 2026-12-08; a main document's "geändert" and waiting counts include its attachments; the link keeps scrolling the "Seiten" card into view)
   Instruction: "merge push and cleanup" (Andreas, 2026-12-08; scope: T-70 finish: merge `andreas-t70` into `andreas` in both repositories, push, remove the T-70 worktrees, branches and test database; end: this session)
   Instruction: "yes to both" (Andreas, 2026-12-08; scope: T-70 finish: add the FEATURES entry, run the retro; end: this session)
-- [x] T-81 Test runner for worktrees — done 2026-12-08 — `scripts/test.sh <name> <redis-db>`: own database and Redis database (1 to 13), refuses one another run uses; source `andreas-t81` `07fcd27`, reviewed, not merged; no feature (developer tool); full text in `docs/TASKS_Details.md`
-  Instruction: "only make suggestion a" (Andreas, 2026-12-08; scope: T-71 retro: build 1A only, not 1B, 2, 3, 4; end: T-81 done)
-- [x] T-71 Retry failed jobs and choose what a run does — done 2026-12-08 — "Fehlgeschlagene erneut versuchen", run choice dialog, runs never apply changes (spec `docs/Retry_and_Run_Choice.md`, source `de4016f`, pushed); full text in `docs/TASKS_Details.md`
-  Instruction: "make glossary features and merge and push" (Andreas, 2026-12-08; scope: T-71 finish: glossary terms New work and Retry, FEATURES entry, merge `andreas-t71` into `andreas` in both repositories, push the source (deploys to dev); end: done)
