@@ -20,8 +20,9 @@ is imported.
 Checks run per tool name (CHECKS); each takes the Event and returns a deny reason or None:
     spawn check   Agent / Workflow / spawn_agent: every `Ticket: [<project>] <letters>-<n>` line found in any
                   string of tool_input (any prefix; an ID the repository does not use has no entry) must name an entry
-                  that is `ready` or later with a grilled-or-later spec and whose `Blocked by` tickets are finished
-                  (done, `reviewed` or `accepted`: tasklib.blocker_finished), or that carries a decider's override.
+                  that is `ready` or later with a grilled-or-later spec (or a confirmed diagnosis, W-104) and whose
+                  `Blocked by` tickets are finished (done, `reviewed` or `accepted`: tasklib.blocker_finished), or
+                  that carries a decider's override.
     merge check   Bash (Claude Code and Codex, `tool_input.command`): a command running `git merge` (also behind
                   env/time/command/xargs, in groups, `bash -c`, by full path) is refused while any ticket in any
                   TASKS.md is `merged` on the branch it merges into or on a branch it merges in, and not yet
@@ -976,8 +977,8 @@ WRITE_HINT_RE = re.compile(r">|\btee\b|\s-\w*i|--in-place|\b(?:cp|mv|rm|install|
                            r"write_text\(|writeFileSync\(")
 HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
 IN_PLACE_FLAG_RE = re.compile(r"^(?:-\w*i|--in-place)")
-INTERPRETER_RE = re.compile(r"(?:^|[\s;|&(])(?:python3?|node|ruby|perl)\b")
-SCRIPT_WRITE_RE = re.compile(r"""open\([^)]*,\s*['"](?:[wax]|r\+)|\.write_text\(|writeFileSync\(""")
+# `open(<path>, "w")`, the path may hold one level of calls (`os.path.join(a, b)`)
+SCRIPT_WRITE_RE = re.compile(r"""open\((?:[^()]|\([^()]*\))*?,\s*['"](?:[wax]|r\+)|\.write_text\(|writeFileSync\(""")
 REPLACES_OR_REMOVES = {"cp", "mv", "truncate", "install", "rm"}
 DISCARDING_GIT = {"checkout", "restore", "stash"}  # git subcommands that reset a named file's uncommitted lines
 TASK_FILE_WAY_FORWARD = ("Rule: change a task file with small exact edits of the file-edit tool, re-read just before; "
@@ -1002,41 +1003,111 @@ def task_file_patterns(names):
 
 
 def split_heredocs(command):
-    """(the command with heredoc bodies taken out, the bodies joined): a body is data, not shell."""
+    """(the command with heredoc bodies taken out, [each body's text] in order): a body is data, not shell."""
     shell, bodies, lines = [], [], iter(command.split("\n"))
     for line in lines:
         shell.append(line)
         for _, tag in HEREDOC_RE.findall(line):
-            for body in lines:
-                if body.strip() == tag:
+            body = []
+            for text in lines:
+                if text.strip() == tag:
                     break
-                bodies.append(body)
-    return "\n".join(shell), "\n".join(bodies)
+                body.append(text)
+            bodies.append("\n".join(body))
+    return "\n".join(shell), bodies
 
 
-def writes_task_file(command, names):
+INTERPRETERS_RE = re.compile(r"^(?:python3?(?:\.\d+)?|node|ruby|perl)$")
+STRING_LITERAL_RE = re.compile(r"""(['"])((?:(?!\1)[^\\\n]|\\.)*)\1""")
+
+
+SUBSHELL_RE = re.compile(r"(?<![$<>\w])\(")   # a `( … )` group: a `cd` in it does not move the commands after it
+QUOTED_RE = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
+
+
+def in_tracker_repository(path):
+    """False only when `path` is known and no folder above it holds a `tracker.toml` (a fixture in /tmp or a
+    scratchpad is no task file of any repository; W-98)."""
+    return path is None or _tasklib().find_up(os.path.dirname(path), "tracker.toml") is not None
+
+
+def is_task_file_write(cwd, word):
+    """True when a shell word written to (a redirect target, a `cp` target, …) may be a task file of a repository:
+    its folder, taken from `cwd`, is unknown or below a `tracker.toml`."""
+    return in_tracker_repository(resolve_dir(cwd, word))
+
+
+def literal_outside(word):
+    """True when a script's string literal is an absolute path whose first folder exists and that lies below no
+    `tracker.toml`. Any other literal (relative, a fragment such as `/projects/p/TASKS.md` joined to a base, a
+    template with `{…}`) may name a task file wherever the script joins it (review P7, P8, S3)."""
+    if "{" in word or not os.path.isabs(word):
+        return False
+    first = word.strip("/").split("/", 1)[0]
+    return os.path.isdir("/" + first) and not in_tracker_repository(os.path.normpath(word))
+
+
+def script_names_task_file(script, args, cwd, target_re):
+    """The task file name an interpreter script writes, or None: the script opens a file for writing and names a task
+    file as a path of its own, an argument of the interpreter (taken from `cwd`) or a string literal whose whole text
+    is a path ending in the name (`literal_outside` decides). A mention inside longer text is data (W-98)."""
+    if not SCRIPT_WRITE_RE.search(script):
+        return None
+    for word in args:
+        if target_re.search(word) and is_task_file_write(cwd, word):
+            return os.path.basename(word)
+    for m in STRING_LITERAL_RE.finditer(script):
+        if target_re.search(m.group(2)) and not literal_outside(m.group(2)):
+            return os.path.basename(m.group(2))
+    return None
+
+
+def cd_target(cwd, args, in_group):
+    """The folder after `cd <args>`: options skipped (review S2); None (unknown) for a `cd` in a command with a `( … )`
+    group, whose `cd` may move only the group (review S1), or one `resolve_dir` cannot know."""
+    if in_group:
+        return None
+    rest = [a for a in args if not a.startswith("-") or a == "-"]
+    return resolve_dir(cwd, rest[0] if rest else "~")
+
+
+def writes_task_file(command, names, cwd=None):
     """The task file name a shell command writes, or None: a redirect or `tee` onto it, an in-place `sed`/`perl`/
     `ruby`, `cp`/`install`/`dd` onto it, `mv` of it, `truncate`/`rm`, `git checkout`/`restore`/`stash` of it (its
     uncommitted lines; `git restore --staged` only unstages and passes), or an interpreter's inline script (`-c`,
-    heredoc) naming it and opening a file for writing. A heredoc fed to another program is data. Known gaps: commands
-    inside `bash -c`/`eval` (only their redirects are seen), a `$(…)` inside double quotes, a script file run with the
-    task file as argument."""
+    heredoc) that names it as a path (`script_names_task_file`) and opens a file for writing. A heredoc fed to another
+    program is data. Paths are taken from `cwd` as moved by `cd`; a task file below no folder with a `tracker.toml`
+    passes, one whose folder cannot be known (no `cwd`, `cd "$X"`, `cd -`) is a write. Known gaps: commands inside
+    `bash -c`/`eval` (only their redirects are seen), a `$(…)` inside double quotes, a script file run with the task
+    file as argument, a name built from parts in a script (`"TASKS" + ".md"`)."""
     named_re, target_re = task_file_patterns(names)
-    named = named_re.search(command)
-    if named is None:
+    if named_re.search(command) is None:
         return None
     shell, bodies = split_heredocs(command)
-    if INTERPRETER_RE.search(shell) and SCRIPT_WRITE_RE.search(command):
-        return named.group(0)
+    in_group = SUBSHELL_RE.search(QUOTED_RE.sub("", shell)) is not None
+    bodies = iter(bodies)
     for words, redirects in shell_segments(shell, keep_redirects=True):
+        # each `<<` takes the next heredoc body, so a body belongs to its own command (review P9)
+        own_bodies = [next(bodies, "") for op, _ in redirects if op.startswith("<<")]
         for op, target in redirects:
-            if ">" in op and target_re.search(target):
+            if ">" in op and target_re.search(target) and is_task_file_write(cwd, target):
                 return os.path.basename(target)
         words = strip_wrappers(words)
         if not words:
             continue
         program, args = os.path.basename(words[0]), words[1:]
-        hits = [w for w in args if target_re.search(w)]
+        if program == "cd":
+            cwd = cd_target(cwd, args, in_group)
+            continue
+        # the interpreter, also behind a launcher (`uv run python3 …`); perl/ruby -i are in-place edits (below)
+        at = next((i for i, w in enumerate(words) if INTERPRETERS_RE.match(os.path.basename(w))), None)
+        in_place = os.path.basename(words[at]) in ("perl", "ruby") if at is not None else False
+        if at is not None and not (in_place and any(IN_PLACE_FLAG_RE.match(w) for w in words[at + 1:])):
+            script_args = words[at + 1:]
+            name = script_names_task_file("\n".join(script_args + own_bodies), script_args, cwd, target_re)
+            if name:
+                return name
+        hits = [w for w in args if target_re.search(w) and is_task_file_write(cwd, w.split("=")[-1])]
         if not hits:
             continue
         name = os.path.basename(hits[-1].split("=")[-1])
@@ -1061,7 +1132,7 @@ def check_task_file_write(event):
     command = event.tool_input.get("command") if isinstance(event.tool_input, dict) else None
     if not isinstance(command, str) or not TASK_FILE_HINT_RE.search(command) or not WRITE_HINT_RE.search(command):
         return []
-    name = writes_task_file(command, task_file_names(event.root))
+    name = writes_task_file(command, task_file_names(event.root), event.cwd)
     if name is None:
         return []
     way = TASK_FILE_WAY_FORWARD.format(task=_tasklib().shown_path(TASK_SCRIPT, config_of(event.root).root))

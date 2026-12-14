@@ -208,6 +208,29 @@ class CheckTasksTest(unittest.TestCase):
         for line in range(8, 13):
             self.assertProblem(out, f"projects/p/TASKS.md:{line}", "error", "override")
 
+    def test_ticket_whose_spec_is_a_confirmed_diagnosis_passes_silently(self):
+        # W-104: a /diagnosing-bugs fix names its diagnosis doc; Andreas's confirmation passes it like a grilling.
+        self.ws.write("projects/p/docs/T-1_Diagnosis.md",
+                      "# T-1 Diagnosis\n\nStatus: diagnosed (TASKS.md T-1, Andreas 2026-12-14)\n")
+        self.ws.tasks("projects/p/TASKS.md", open_=[
+            "- [ ] T-1 Fix [status: accepted Andreas 91101c3 2026-12-14] (spec `docs/T-1_Diagnosis.md`)"])
+        self.assertEqual(self.ws.check(), (0, "", ""))
+
+    def test_diagnosis_without_decider_and_date_is_not_grilled_and_names_both_ways(self):
+        self.ws.write("projects/p/docs/T-1_Diagnosis.md", "# T-1 Diagnosis\n\nStatus: diagnosed\n")
+        self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 Fix [status: ready] (spec `docs/T-1_Diagnosis.md`)"])
+        out = self.ws.check()[1]
+        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "not grilled", "evidence missing",
+                           "`Status: grilled (<where>, Andreas <YYYY-MM-DD>)`",
+                           "`Status: diagnosed (<where>, Andreas <YYYY-MM-DD>)`")
+
+    def test_override_drops_the_spec_warning(self):
+        # W-104 R1.7: Andreas chose to pass the gate; the checker no longer repeats it.
+        self.ws.tasks("projects/p/TASKS.md", done=[
+            '- [x] T-1 Fix [status: accepted Andreas 91101c3 2026-12-14] [override: Andreas 2026-12-14 "bug fix"]'
+            " — done 2026-12-14 — ok"])
+        self.assertEqual(self.ws.check(), (0, "", ""))
+
     def test_ready_or_later_ticket_with_spec_awaiting_review_is_a_warning(self):
         lines = [self.ticket(1, "[status: ready]"), self.ticket(2, "[status: merged 91101c3 f/a 2026-11-30]"),
                  self.ticket(3, "[status: new]")]
@@ -401,7 +424,7 @@ class ParserInterfaceTest(unittest.TestCase):
             self.assertEqual(len(entry.lines), 2)
             spec = tasklib.spec_for(tf, entry)
             self.assertEqual(spec.path, os.path.join(root, "docs", "S.md"))
-            self.assertTrue(spec.grilled)
+            self.assertTrue(spec.passes_gate)
             self.assertIsNone(tasklib.find_entry(root, "W-99"))
 
 
@@ -415,7 +438,7 @@ class ParserInterfaceTest(unittest.TestCase):
                                      text="## Open\n- [ ] W-5 T [status: ready] (`docs/t/W-5.md`)\n",
                                      config=tasklib.load_config(root))
             spec = tasklib.spec_for(tf, tf.entries[0], read=staged.get)
-            self.assertEqual((spec.path, spec.grilled), (os.path.join(root, "docs", "S.md"), True))
+            self.assertEqual((spec.path, spec.passes_gate), (os.path.join(root, "docs", "S.md"), True))
             self.assertEqual(tasklib.check_file(tf, read=staged.get), [])
             self.assertIsNone(tasklib.spec_for(tf, tf.entries[0]))   # the doc exists only in the reader
 
@@ -440,10 +463,10 @@ class ParserInterfaceTest(unittest.TestCase):
                 "b.md": "Status: ticketed — grilled (docs/D.md, Andreas 2026-11-30). Tickets W-48–W-53 in `x`\n",
                 "c.md": "# C\n"}
         a, b, c, d = (tasklib.spec_status(n, read=docs.get, config=CONFIG) for n in ("a.md", "b.md", "c.md", "d.md"))
-        self.assertEqual((a.word, a.evidence, a.grilled, a.found), ("ready-for-agent", None, False, True))
-        self.assertEqual((b.word, b.evidence, b.grilled), ("ticketed", "grilled (docs/D.md, Andreas 2026-11-30)", True))
-        self.assertEqual((c.word, c.grilled, c.found), (None, False, True))
-        self.assertEqual((d.word, d.grilled, d.found), (None, False, False))
+        self.assertEqual((a.word, a.evidence, a.passes_gate, a.found), ("ready-for-agent", None, False, True))
+        self.assertEqual((b.word, b.evidence, b.passes_gate), ("ticketed", "grilled (docs/D.md, Andreas 2026-11-30)", True))
+        self.assertEqual((c.word, c.passes_gate, c.found), (None, False, True))
+        self.assertEqual((d.word, d.passes_gate, d.found), (None, False, False))
 
     def test_missing_spec_file_is_reported_as_not_found(self):
         with tempfile.TemporaryDirectory() as root:

@@ -1,5 +1,6 @@
 """Helpers shared by the tracker test modules (test_check_tasks.py, test_compare.py, test_guard.py, test_install.py,
-test_install_offered.py, test_installed_guard.py, test_pre_commit.py, test_single_file_layout.py, test_task.py)."""
+test_install_offered.py, test_installed_guard.py, test_grilling.py, test_pre_commit.py, test_single_file_layout.py,
+test_task.py)."""
 import json
 import os
 import shutil
@@ -75,6 +76,20 @@ def run_guard(root, event, start=None, args=()):
 def run_check(root, *args):
     """Run check_tasks.py on `root` with extra arguments; the completed process (text output)."""
     return subprocess.run([sys.executable, CHECK, "--root", root, *args], capture_output=True, text=True)
+
+
+def grilled_spec(status, owner, record):
+    """The smallest spec the commit gate passes (W-95): `Grilling sources:` naming `record`, the `status` line and
+    Andreas's scenarios owned by `owner`. The format itself is tested in test_grilling.py."""
+    return (f"Grilling sources: `{record}`\n\n{status}\n\n## Andreas's scenarios\n\nOwned by: {owner}\n\n"
+            "- A case.\n")
+
+
+def grilling_record(ticket):
+    """A grilling record with one point, traced to `ticket` (pairs with grilled_spec)."""
+    return ("# Grilling\n\n- **R1.1** (scope) One point.\n\n## Answer trace\n\n"
+            "| Point | Andreas's words | Landed in | Spec sentence |\n| --- | --- | --- | --- |\n"
+            f"| R1.1 | One point. | ticket {ticket} | |\n")
 
 
 def tasks(*open_lines):

@@ -87,6 +87,12 @@ class GuardTest(GuardCase):
         self.project("p", "- [ ] T-1 Plain fix")
         self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)), "T-1", "no status")
 
+    def test_ready_ticket_with_confirmed_diagnosis_passes(self):
+        # W-104: a /diagnosing-bugs fix whose diagnosis Andreas confirmed needs no grilled spec.
+        self.project("p", self.ticket("T-1", "[status: ready]"),
+                     spec_status="Status: diagnosed (TASKS.md T-1, Andreas 2026-12-14)\n")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)))
+
     def test_ready_ticket_with_ungrilled_spec_is_refused(self):
         self.project("p", self.ticket("T-1", "[status: ready]"), spec_status="Status: draft\n")
         self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)), "T-1", "not grilled",
@@ -1086,6 +1092,78 @@ class TaskFileWriteGuardTest(GuardCase):
     def test_script_writing_a_task_file_is_refused(self):
         self.assertWriteRefused('python3 - <<\'EOF\'\nP = "projects/p/TASKS.md"\nopen(P, "w").write(text)\nEOF')
         self.assertWriteRefused("python3 -c 'import pathlib; pathlib.Path(\"TASKS.md\").write_text(\"\")'")
+
+    # W-98: the measured refusals of docs/W-101_Cost_Benefit.md §3. A script is refused only when it names the task
+    # file as a path of its own (a string literal that is a path ending in the name, or an interpreter argument) and
+    # opens a file for writing; a mention inside longer text is data.
+    def test_script_that_only_mentions_a_task_file_in_its_text_passes(self):
+        for command in (
+                "python3 - <<'EOF'\np = 'docs/reviews/W-95_Review.md'\ns = open(p).read()\n"
+                "s = s.replace('Sorting: open', 'Sorted; see TASKS.md W-95')\nopen(p, 'w').write(s)\nEOF",
+                "cd /x && python3 - <<'EOF'\n"
+                "edits = [(\"docs/W-95_Grilling.md\", \"old\", \"names TASKS.md entries\")]\n"
+                "for p, a, b in edits:\n    s = open(p).read().replace(a, b)\n    open(p, 'w').write(s)\nEOF",
+                "python3 -c 'open(p, \"w\")'; grep -v TASKS.md f",
+                "git diff TASKS.md > /tmp/x/full.patch && python3 - <<'EOF'\np = '/tmp/x/full.patch'\n"
+                "t = open(p).read()\nopen(p, 'w').write(t.replace('T-85', 'T-85'))\nEOF",
+                "python3 - <<'EOF'\np = 'tests/test_task.py'\ns = open(p).read()\n"
+                "s = s.replace('HEAD', 'Done entries move to TASKS_Done.md, newest first')\nopen(p, 'w').write(s)\nEOF",
+                "python3 - <<'EOF'\np = 'docs/T-86_Spec.md'\ns = open(p).read()\n"
+                "s += '\\n## Tickets\\nCut into TASKS.md 2026-12-14.\\n'\nopen(p, 'w').write(s)\nEOF"):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.root)))
+
+    def test_script_naming_a_task_file_as_a_path_and_writing_is_refused(self):
+        for command in (
+                "python3 - <<'EOF'\np='TASKS.md'\ns=open(p).read()\nopen(p,'w').write(s)\nEOF",
+                "cd projects/p && python3 - <<'EOF'\np = 'TASKS.md'\nopen(p, 'w').write('')\nEOF",
+                "python3 - <<'EOF'\np='projects/p/TASKS.md'\ns=open(p).read()\nopen(p,'w').write(s)\nEOF",
+                "python3 - TASKS.md <<'EOF'\nimport sys\np = sys.argv[1]\nopen(p, 'w').write('')\nEOF",
+                "python3 - <<'EOF'\nroot = '.'\nopen(f\"{root}/TASKS_Done.md\", 'w').write('')\nEOF",
+                "python3 - <<'EOF'\nbase = 'projects/p'\nopen(base + '/TASKS.md', 'a').write('x')\nEOF",
+                "uv run python3 -c \"open('TASKS.md', 'w').write('')\""):
+            with self.subTest(command=command):
+                self.assertWriteRefused(command)
+
+    def test_a_task_file_outside_every_tracker_repository_passes(self):
+        # W-98 R1.3: test fixtures in /tmp or a scratchpad are no task files of any repository.
+        outside = os.path.join(self.elsewhere, "fixture")
+        for command in (f"mkdir -p {outside} && cd {outside} && cat > TASKS.md <<'EOF'\n# Tasks\nEOF",
+                        f"echo x >> {outside}/TASKS.md",
+                        f"python3 - <<'EOF'\nopen('{outside}/TASKS.md', 'w').write('')\nEOF"):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.root)))
+        self.assertAllowed(self.guard(bash_event("cat > TASKS.md <<'EOF'\n# Tasks\nEOF", self.elsewhere)))
+
+    def test_a_script_path_whose_target_the_guard_cannot_know_is_refused(self):
+        # review P7, P8, S3: a relative literal or a fragment may be joined to any base, so only an absolute literal
+        # below no tracker.toml is exempt.
+        for command, cwd in (
+                (f"cd {self.elsewhere} && python3 - <<'EOF'\np = 'TASKS.md'\nopen(p, 'w').write('')\nEOF", self.root),
+                (f"python3 -c \"import os; open(os.path.join('{self.root}', 'TASKS.md'), 'w')\"", self.elsewhere),
+                ("python3 - <<'EOF'\nimport os\nws = '/ws'\n"
+                 "open(os.path.join(ws, 'projects/p/TASKS.md'), 'w')\nEOF", self.elsewhere),
+                ("python3 - <<'EOF'\nroot = '.'\nopen(root + '/projects/p/TASKS.md', 'w')\nEOF", self.root)):
+            with self.subTest(command=command):
+                self.assertDenied(self.guard(bash_event(command, cwd)), "edit tool")
+
+    def test_a_heredoc_body_belongs_to_its_own_command(self):
+        # review P9: the text of a file written by `cat` is no part of the script that runs after it.
+        command = "cat > /tmp/x.py <<'A'\np = 'TASKS.md'\nA\npython3 - <<'EOF'\nopen('/tmp/y', 'w').write('')\nEOF"
+        self.assertAllowed(self.guard(bash_event(command, self.root)))
+
+    def test_python_i_is_no_in_place_flag(self):
+        # review S4
+        self.assertWriteRefused("python3 -i -c \"open('TASKS.md', 'w')\"")
+
+    def test_a_write_in_a_directory_the_guard_cannot_work_out_is_refused(self):
+        # review S1, S2: a `cd` inside a subshell does not move the rest; `cd` options are no folder.
+        for command in ('cd "$DIR" && echo x > TASKS.md', "cd - && sed -i 's/a/b/' TASKS.md",
+                        "(cd /tmp) && echo x > TASKS.md", "(cd /tmp/x && make) && echo x >> TASKS.md"):
+            with self.subTest(command=command):
+                self.assertWriteRefused(command)
+        self.assertDenied(self.guard(bash_event(f"cd -P {self.root} && echo x > TASKS.md", self.elsewhere)),
+                          "edit tool")
 
     def test_shell_writes_to_a_task_file_or_its_done_history_are_refused(self):
         for command in ("sed -i 's/a/b/' TASKS.md", "perl -pi -e 's/a/b/' projects/p/TASKS.md",

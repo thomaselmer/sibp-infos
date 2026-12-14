@@ -33,8 +33,8 @@ A ticket cut from a spec carries one marker after its title, in this order (forw
 | `[status: new]` | cut from a spec that is not grilled yet |
 | `[status: ready]` | may be started; its spec is grilled |
 | `[status: merged <commit> <branch> <date>]` | merged into `<branch>` at `<commit>` |
-| `[status: reviewed <review doc> <date>]` | the merge was reviewed; `<review doc>` is a `.md` file |
-| `[status: accepted <decider> <date>]` | accepted by a decider |
+| `[status: reviewed <review doc> <commit> <date>]` | the merge was reviewed; `<review doc>` is a `.md` file, `<commit>` the commit the review covered |
+| `[status: accepted <decider> <commit> <date>]` | accepted by a decider; `<commit>` repeats the reviewed commit |
 
 - Deciders are Andreas and Thomas (`tracker.toml`). `<decider>` is one of them; any other name is refused.
 - `ready` or later needs a spec whose first-lines status is `grilled` or later, e.g.
@@ -45,6 +45,23 @@ A ticket cut from a spec carries one marker after its title, in this order (forw
   other markers and stay as they are.
 - A status never moves backward, is never removed and never skips the gate. An entry carries at most one status
   marker. `ready-for-agent` is replaced by `[status: ready]` (see `triage-labels.md`).
+- **No skipped step.** A status moves one step at a time. The one exception is `ready` → `reviewed` for a ticket
+  without an integration branch: it never gets `merged`; its `reviewed` names the ticket branch's tip after the
+  review fixes, and it is merged after `accepted`. An entry without an earlier marker starts at `new`, `ready` or
+  `merged`. The check cannot see the branch, so it allows `ready` → `reviewed` for every ticket; a ticket with an
+  integration branch still goes through `merged`.
+- **Diagnosis tickets.** A `/diagnosing-bugs` fix that restores intended behaviour needs no grilled spec: its
+  diagnosis doc (`docs/T-<n>_Diagnosis.md`) is the spec the entry names. The doc has a "Fix" section that says
+  either "restores intended behaviour" or "needs grilling: <question>"; the second goes the normal grilling and
+  spec way. Only after a decider confirms the diagnosis does an agent write the doc's first status line
+  `Status: diagnosed (<where>, <decider> <YYYY-MM-DD>)` (`<where>`: the confirmation, e.g. `TASKS.md T-<n>`; the
+  decider's words go into the task entry). Gate, guard and checker accept it like `grilled`.
+- **Grilling records.** A spec whose first status line is `grilled`, `specced` or `ticketed` names its grilling
+  records on a line `Grilling sources:` (backticked paths relative to the spec). Each record has numbered points
+  `R<round>.<question><letter>` and ends with `## Answer trace`: one row per point with its text, where it landed
+  (`spec: <heading>`, `ticket T-<n>`, `deferred to T-<n>`, `dropped: "<their words>"`) and, for a spec row, the
+  spec sentence it became, word for word. The spec has `## Andreas's scenarios` with at least one case and one line
+  `Owned by: T-<n>`.
 - **Override.** A decider may lift the gate for one ticket with `[override: <decider> <date> "<their words>"]`
   in the entry. It exists only in the decider's own words; agents never write one.
 - **Implementer prompts.** A prompt that starts an agent for a ticket carries a line `Ticket: T-<n>`.
@@ -67,13 +84,19 @@ in a clone that ran the install command (`README.md`). The checker can be run by
     `[x]` entry outside Done;
   - a malformed marker: unknown status word, wrong evidence, status written without `status:`, a second status
     marker, a name outside the deciders in `accepted` or `override`.
-- **Checker, warning:** a ticket marked `ready` or later whose spec is missing, not found or not grilled.
+- **Checker, warning:** a ticket marked `ready` or later whose spec is missing, not found or not grilled (or
+  diagnosed); an entry with an override gets none.
 - **Pre-commit check** (the install writes it into the clone's shared hooks folder, so every worktree has it):
-  a commit with any checker error is refused. It also refuses a status that moves backward, a status marker
-  that is removed, and a move to `ready` or later whose spec is not grilled, unless the entry carries a valid
-  override. Deleting a whole entry is allowed.
+  a commit with any checker error is refused. It also refuses a status that moves backward or skips a step, a
+  status marker that is removed, and a move to `ready` or later whose spec is not grilled, unless the entry carries
+  a valid override. Deleting a whole entry is allowed. A commit that adds or changes a spec (first status line
+  `grilled`, `specced` or `ticketed`) is refused when its grilling records do not hold up (`tools/tracker/grilling.py`):
+  no `Grilling sources:` line, a record missing or without points or trace, a point with no or several trace rows, a
+  row whose point, words, target or spec sentence do not match, a drop without a quote, or the scenarios section, a
+  case or its owner missing.
 - **Session-start check:** reports every checker problem as a warning, one line per not-grilled spec; refuses
-  nothing.
+  nothing. Grilling records are warned about only for specs that already have a `Grilling sources:` line; the
+  others are checked at their next change.
 - **Spawn guard** (before an agent starts): refused when the prompt's `Ticket: T-<n>` names a ticket that is not
   `ready` or later, whose spec is not grilled, that is a plain task, or that is not found in exactly one
   `TASKS.md`; an override lifts it. Prompts without a `Ticket:` line pass. The refusal says to report to Andreas

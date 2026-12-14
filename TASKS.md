@@ -70,6 +70,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-102 Tracker copy in `tools/tracker` from ai-workspace 9f7accf (no skipped status step, diagnosis passes the gate, grilling records check) — done 2026-12-14 — copy at ai-workspace 9f7accf, 410 tests pass, checker clean; rules in docs/agents/issue-tracker.md
+  Andreas, 2026-12-14: "install it now".
 - [x] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — done 2026-12-14 — tested on dev by Andreas, works: interrupted uploads shown at once (source c2f0ffb, c99b8cf on andreas)
   Made faster on Andreas's wish, reviewed, merged into `andreas` and pushed 2026-12-07 (`dd2f5bc`; a restore in `6ae6b1d` had put back "not merged"); tested on dev ("yes", Andreas, 2026-12-14).
 - [x] T-88 [status: accepted Andreas 2026-12-14] [route: /implement] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — on dev, accepted ("i accept them")
@@ -103,5 +105,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "ok" (Andreas, 2026-12-08; scope: T-83: T-78 to T-80 plain tasks, T-62 to T-64 spec status lines stay as history, T-83's extra migration choices accepted; end: T-67 done)
   Instruction: "1 2 however i like override as the tickets state, 3 ok" (Andreas, 2026-12-08; scope: merge andreas-t67 into andreas and push; tracker terms into GLOSSARY.md, "override" kept; Andreas runs the install himself; end: T-67 done)
 - [x] T-84 [status: ready] Rules text and README entry (T-67, spec `docs/Tracker_Takeover.md`) — done 2026-12-08 — tracker rules in `AGENTS.md` and `docs/agents/issue-tracker.md`, install command in the README
-- [x] T-83 [status: ready] Tracker copy and task-list migration (T-67, spec `docs/Tracker_Takeover.md`) — done 2026-12-08 — tracker copied into `tools/tracker/`, tasks migrated, offered install checked on a temporary clone
-  Verified: offered install on a temporary clone with a worktree (files git-ignored, clone stays clean, Codex /hooks step printed); pre-commit in the worktree refused a stale `Blocked by`, passed a clean commit (2026-12-08)
