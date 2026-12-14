@@ -351,7 +351,9 @@ affected documents. The quality of the borders is measured against the golden da
   lapses the same way, and its notice offers the resolving action of a refused join ("n X zu Y ändern und
   zusammenführen"). A user join whose spot became a batch start lapses the same way, without an action. The notice
   names the kind ("Ihre Trennung", "Ihre Zusammenführung") and the reason (irrelevant page, fixed border), and is
-  computed when the request arrives.
+  computed when the request arrives. A border result computed on classifications that changed after its job was
+  queued is not saved but decided again, and an assembly whose stretch the current borders no longer make is
+  skipped, so a quick second apply cannot leave pages without a document (2026-12-14, T-56 acceptance).
 - **Resets:** resetting grouping or an earlier stage removes documents and app borders; user borders are
   corrections and stay, and the documents are rebuilt with them on the next run; the confirmation names the stages
   and says corrections stay (ADR-paragraph-82b-0009; amended 2026-12-07, was: user borders removed).

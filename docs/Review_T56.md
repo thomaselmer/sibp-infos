@@ -73,3 +73,17 @@ Full backend suite at `4ab82fb`: 505 passed, 1 skipped. Frontend at `1bc08c8`: `
 `npm run typecheck` clean (`4ab82fb` touches the backend only). Earlier runs saw the known flaky
 `test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]` (T-72) and once
 `test_pool.py::test_delayed_job_waits_and_keeps_priority`, each passing on rerun.
+
+## Acceptance fix (2026-12-14)
+
+Andreas on dev: "i set a border before removed it and put it back and it was in the without doc folder, but the
+sequence should still hold"; after a reload the page (a photo) stayed in "Ohne Dokument" ("Noch keinem Dokument
+zugeordnet"). Cause: border jobs load their inputs when queued and an assembly's stretch is fixed when queued, so
+jobs of an earlier apply still waiting in the pool ran on old classifications; an old border result set the discard
+border on a page back in use, and an old assembly built a stretch the borders no longer make, leaving later pages
+unassembled. Fix on source `andreas-t56-accept`: `a94162c` (a stale border result is decided again; a stale stretch
+is not assembled), review fixes `0ebd858` (the check also covers tier results), `c0de2bc` (one stretch rule through
+`_stretches_around`; window size from `FOLLOWING_PAGES`). Review (both axes, one pass): one bug (tier results skipped
+the check, fixed), duplicated stretch rule and hard-coded window size (fixed), `resolve_window` kept (building on
+`window_bounds` would add a pass per window). States already stuck on dev need a reset of "Dokumente bilden" or a
+new apply around the page.
