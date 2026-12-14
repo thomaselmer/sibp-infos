@@ -135,7 +135,7 @@ def owner_of(config, path, texts, spec_path, tickets):
                      for rel in tasklib.TICK_RE.findall(text)}
             if e.status is None and spec_path in shown:
                 candidates.append((where, e))
-    if len(candidates) > 1:                 # a parent the tickets name by ID wins over its slices (W-116; paragraph_82b T-21)
+    if len(candidates) > 1:                 # the parent its tickets name by ID wins (W-116; paragraph_82b T-21)
         named = [(w, e) for w, e in candidates if all(names_id(t, e.id) for t in tickets)]
         candidates = named if len(named) == 1 else candidates
     rel = os.path.relpath(spec_path, config.root)

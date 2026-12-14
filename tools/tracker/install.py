@@ -23,8 +23,9 @@ shell's repository, its superproject first), so the committed files work in ever
 absolute path. Neither follows a command that moved the shell to another folder. Every hook first runs the copy in
 the repository's tracker folder (its worktree on branch `tracker`, W-114) with `--root <repository>`, when that
 folder holds the script; a hook whose script is found in neither place says so on stderr and lets the call through.
-This folder must lie inside the repository. The guard's command names the tool of its settings file (`--tool claude`
-or `--tool codex`); an entry of an older install without it is replaced, not duplicated.
+This folder must lie inside the repository or its tracker folder (a migrated clone installs from there). The guard's
+command names the tool of its settings file (`--tool claude` or `--tool codex`); an entry of an older install without
+it is replaced, not duplicated.
 Exit codes: 0 done (also when the pre-commit hook was left alone); 1 could not install, nothing written for a
 settings file that cannot be read; 2 wrong usage.
 """
@@ -57,11 +58,20 @@ def top_level(repository):
 
 
 def folder_in(top):
-    rel = os.path.relpath(HERE, top).replace(os.sep, "/")
+    """This folder's path from `top`, or from the repository's tracker folder when it lies there: the branch `tracker`
+    keeps the tooling at its working-branch path, and the hooks look there first (W-116)."""
+    tracker = tasklib.tracker_folder(top)
+    base = os.path.realpath(tracker) if tracker and is_within(HERE, os.path.realpath(tracker)) else top
+    rel = os.path.relpath(HERE, base).replace(os.sep, "/")
     if rel == ".." or rel.startswith("../"):
-        raise Failure(f"the tracker folder {HERE} must lie inside the repository {top}; copy it there first")
+        raise Failure(f"the tracker folder {HERE} must lie inside the repository {top} or its tracker folder; copy "
+                      f"it there first")
     refuse_unsafe(rel, "tracker folder path", "folder")
     return rel
+
+
+def is_within(path, folder):
+    return path == folder or path.startswith(folder + os.sep)
 
 
 def refuse_unsafe(path, what, thing):

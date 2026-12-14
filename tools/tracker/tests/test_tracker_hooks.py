@@ -145,6 +145,16 @@ class OfferedInstallTest(TrackerHooksFixture):
         out = self.run_sh(f'sh "{hook}"', self.wt).stdout.strip()
         self.assertEqual(out, self.ran(self.tracker, "check_tasks.py", "--pre-commit", "--root", self.wt))
 
+    def test_after_the_migration_the_install_runs_from_the_tracker_folder(self):
+        # the working branch holds no tooling any more: a fresh clone installs from its tracker folder (W-116)
+        self.add_tracker(tooling="real")
+        r = self.install(checkout=self.tracker)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        write_file(self.tracker, f"{FOLDER}/guard.py", STUB)
+        command = self.settings_command("PreToolUse", "guard.py", ".claude/settings.local.json")
+        self.assertEqual(self.run_sh(command, self.wt).stdout.strip(),
+                         self.ran(self.tracker, "guard.py", "--tool", "claude", "--root", self.root))
+
     def test_without_a_tracker_folder_the_hooks_run_the_checkouts_copy(self):
         command = self.settings_command("PreToolUse", "guard.py", ".claude/settings.local.json")
         write_file(self.root, f"{FOLDER}/guard.py", STUB)
