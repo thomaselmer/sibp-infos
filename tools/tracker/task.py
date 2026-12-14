@@ -7,12 +7,15 @@ Usage:
 
 close  turns each named entry into `- [x] <id> <title> — done <today> — <outcome>` (a trailing `— started <date>`
        dropped, indented lines kept) at the top of Done, moves the Done entries beyond the last 10 to the top of the
-       `TASKS_Done.md` beside it, then stages like `stage`. It reads each file once, refuses when one changed before
-       it writes, writes `TASKS_Done.md` before `TASKS.md` and replaces each file atomically.
+       `TASKS_Done.md` beside it, takes the closed IDs out of the `Blocked by` lists of the file's open entries (the
+       rest joined by ", "; an emptied list dropped from its separator on, an indented line holding only it dropped;
+       Done entries untouched; W-99), then stages like `stage` the closed and the cleared entries. A cleared entry is
+       staged whole, another session's uncommitted line in it too. It reads each file once, refuses when one changed
+       before it writes, writes `TASKS_Done.md` before `TASKS.md` and replaces each file atomically.
 stage  stages only the named entries (title line and indented lines) and the finished overflow moves of their task
        files: the staged version is the index version (a file not in the index: its headings) with these entries
-       placed as in the working file. Other sessions' uncommitted lines stay unstaged. The working files are not
-       touched.
+       placed as in the working file. Other sessions' uncommitted lines outside these entries stay unstaged. An ID
+       with several entries in its file is refused. The working files are not touched.
 
 Every check runs before the first write: a refusal leaves the working files and the index unchanged.
 The repository is `--root`, else the nearest folder with a `tracker.toml` from the current folder upward, else the
@@ -62,6 +65,7 @@ class FileChange:
     text: str
     history: Optional[str]          # None: the history stays as it is
     closed: list = field(default_factory=list)      # the IDs closed, in order
+    cleared: list = field(default_factory=list)     # open entries whose `Blocked by` lost a closed ID (W-99)
     messages: list = field(default_factory=list)
 
 
@@ -161,6 +165,7 @@ def close_file(config, tasks_file, text, closes):
     overflow = [e for e in entries_of(path, lines, config) if e.section == DONE_SECTION][MAX_DONE:]
     taken = [take_block(lines, e) for e in reversed(overflow)]     # last first, so earlier line numbers hold
     moved = [line for block in reversed(taken) for line in block]
+    clear_blocked_by(config, path, lines, change)
     change.text = "".join(lines)
     if overflow:
         history = lines_of(change.history_read or new_history(config, path))
@@ -169,6 +174,49 @@ def close_file(config, tasks_file, text, closes):
         change.history = "".join(history)
         change.messages += [f"moved {e.id} to {DONE_HISTORY}" for e in overflow]
     return change
+
+
+# The separator left in front of a `Blocked by:` list that is dropped whole: a dash, ";", ",", ":" or a spaced "-".
+TRAILING_SEP_RE = re.compile(r"(?:\s*[—–;,:]|\s+-)?\s*$")
+
+
+def cleared_line(text, closed):
+    """`text` (one line, no newline) with the IDs `closed` taken out of its `Blocked by:` list; None: unchanged."""
+    split = tasklib.split_blocked_by(text)
+    if not split:
+        return None
+    m, items = split
+    keep = [i for i in items if i not in closed]
+    if len(keep) == len(items):
+        return None
+    if keep:
+        return f"{text[:m.end()]} {', '.join(keep)}"
+    return TRAILING_SEP_RE.sub("", text[:m.start()])
+
+
+def clear_blocked_by(config, path, lines, change):
+    """Take the IDs `change.closed` out of the `Blocked by` lists of the open entries in `lines` (W-99)."""
+    closed = set(change.closed)
+    cleared_from = {tid: {} for tid in change.closed}   # closed ID -> entry IDs whose list held it (ordered dict)
+    edits = {}                                          # line number -> new text ("": an indented line, dropped)
+    for entry in entries_of(path, lines, config):
+        if tasklib.is_done(entry):
+            continue
+        for no, item in tasklib.blocked_by_items(entry):
+            if item in closed:
+                cleared_from[item][entry.id] = None
+                edits[no] = cleared_line(lines[no - 1].rstrip("\n"), closed)
+    for no in sorted(edits, reverse=True):              # last first, so a dropped line keeps the others' numbers
+        if edits[no]:
+            lines[no - 1] = edits[no] + "\n"
+        else:
+            del lines[no - 1]
+    entries = {}
+    for tid, ids in cleared_from.items():
+        if ids:
+            change.messages.append(f"cleared {tid} from Blocked by of {', '.join(ids)}")
+            entries.update(ids)
+    change.cleared = list(entries)
 
 
 def plan_close(config, files, closes, project):
@@ -274,10 +322,13 @@ def plan_stage(config, index, path, ids, working, history_working):
     base = index.read(path)
     if base is None:
         base = without_entries(path, working, config)
-    w_ids = {e.id for e in parse_tasks(path, working, config=config).entries}
+    w_list = [e.id for e in parse_tasks(path, working, config=config).entries]
+    w_ids = set(w_list)
     for tid in ids:
         if tid not in w_ids:
             raise Refusal(f"{tid}: no entry in {shown}")
+        if w_list.count(tid) > 1:      # `place` places one entry per ID (W-99 review P3)
+            raise Refusal(f"{tid}: several entries in {shown}; give each its own ID first")
     history_path = tasklib.done_history_path(path)
     h_ids = {e.id for e in parse_tasks(history_path, history_working or "", config=config).entries}
     moved = [e.id for e in parse_tasks(path, base, config=config).entries
@@ -332,7 +383,7 @@ def close(config, closes, project, options=""):
     writes, messages = [], []
     for c in changes:
         history = c.history if c.history is not None else c.history_read
-        w, m = plan_stage(config, index, c.path, c.closed, c.text, history)
+        w, m = plan_stage(config, index, c.path, c.closed + c.cleared, c.text, history)
         writes += w
         messages += c.messages + m
     index.prepare(writes)
@@ -340,7 +391,7 @@ def close(config, closes, project, options=""):
     try:
         index.write_all(writes)
     except NotStaged as e:
-        ids = " ".join(tid for c in changes for tid in c.closed)
+        ids = " ".join(tid for c in changes for tid in c.closed + c.cleared)
         raise NotStaged(f"{e}; the files are written but not staged: run `task.py {options}stage {ids}`") from None
     return messages
 

@@ -56,6 +56,7 @@ Interface:
         a task file; check_file reports IDs found in both and more than MAX_DONE Done entries
         Problem(path, line, severity "error"|"warning", message, group str|None)
             group: the shared reason of spec-gate warnings (same spec, same reason), for grouped reports
+    split_blocked_by(text) -> (label match, [item]) | None   the `Blocked by:` list of one line
     blocked_by_items(entry) -> [(line no, item)]   the items of the entry's `Blocked by:` lists
     blocking_edge_problems(tasks_file, history, first) -> [Problem]   the blocking-edge errors of check_file: an item
         that is no ID of the file (typo, other prefix, backticks, ";"), a task blocked by itself, a blocker that is
@@ -702,14 +703,22 @@ BLOCKED_BY_SEP_RE = re.compile(r"\s*(?:,\s*and\b|,|&|\band\b)\s*")    # "a, b & 
 IN_PROGRESS = "In progress"
 
 
+def split_blocked_by(text):
+    """(label match, [item]) of the `Blocked by:` list on one line, None without one: the rest of the line, split at
+    commas, "&" and "and" ("a, b, and c" too); empty items are dropped."""
+    m = BLOCKED_BY_RE.search(text)
+    if not m:
+        return None
+    return m, [i.strip() for i in BLOCKED_BY_SEP_RE.split(text[m.end():]) if i.strip()]
+
+
 def blocked_by_items(entry):
-    """(line number, item) of every item of a `Blocked by:` list of the entry: the rest of the line, split at commas,
-    "&" and "and" ("a, b, and c" too); empty items are dropped."""
+    """(line number, item) of every item of a `Blocked by:` list of the entry (split_blocked_by)."""
     found = []
     for no, text in entry.lines:
-        m = BLOCKED_BY_RE.search(text)
-        if m:
-            found += [(no, i.strip()) for i in BLOCKED_BY_SEP_RE.split(text[m.end():]) if i.strip()]
+        split = split_blocked_by(text)
+        if split:
+            found += [(no, item) for item in split[1]]
     return found
 
 
