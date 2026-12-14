@@ -49,6 +49,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
+- [ ] T-106 Confirm an unsure border ("Passt"), and show "Grenze bitte prüfen" on the border between two documents, not on one document (Andreas 2026-12-14)
+  Decided: "a yes" — "Passt" stores a border correction with the app's value; it survives resets and reruns, "Vorschlag" takes it back.
+  Andreas: "note which border it is front or back like the badge should sit in between … as it affects not the document itself but rather a gap". Grill: placement in the list and strip.
 - [ ] T-104 Abandoned uploads in "Ihre Uploads": a group "Abgebrochen (n)" with "Entfernen" instead of rows waiting for the next upload (Andreas 2026-12-14: "b", after a reload left "Upload abgebrochen" rows)
 - [ ] T-105 Delete files again from "Ihre Uploads" (Andreas 2026-12-14: "theres a feature missing to delete files again")
   Decided: `docs/Data_Model.md` "Remove file", no soft delete, apply collects changes. Grill: where it sits, emptied batch, the waiting row.
