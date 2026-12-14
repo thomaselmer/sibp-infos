@@ -4,6 +4,10 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
+- [ ] T-101 Logo as in the "paragraph82b" mockup artifact: navy "§" box with gold check badge, "82b" in gold (T-86) — started 2026-12-14
+  Decided (Andreas, 2026-12-14): "b" (switch to the artifact's logo instead of keeping the built one); for Thomas: branding change before prod.
+  Source branch `andreas-t101` at `c9af9a9`; review (standards, spec): no findings beyond judgement calls (19 px word size kept as in the mockup).
+  Next: Andreas: merge into `andreas` and push to dev?
 - [ ] T-88 [status: reviewed docs/Review_T88.md 21dbc57 2026-12-14] [route: /implement] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Decided (Andreas, 2026-12-14, on the open points 1–7): "1 ok, 2 ok, 3 ok, 4 navy in darkmode, the other is white with maybe navy accents, 5 explain, 6 ok, 7 shared hook" (7: one hook for loading with retry).
   Decided (Andreas, 2026-12-14): "5 yes, 4 dark mode yes, light mode how did the mockup handle it?" (5: keep the class checks; 4: brand navy sidebar in dark mode).
