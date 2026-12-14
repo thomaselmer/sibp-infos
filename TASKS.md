@@ -5,7 +5,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
 - [ ] T-88 [status: ready] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
-  Next: built and reviewed on submodule branch `andreas-t88` (`142bff8`, `61cf30c`, worktree `paragraph_82b-t88-src`); Andreas: merge into `andreas`; open points in the session report (sidebar on phone, dark navy, class checks in tests).
+  Decided (Andreas, 2026-12-14, on the open points 1–7): "1 ok, 2 ok, 3 ok, 4 navy in darkmode, the other is white with maybe navy accents, 5 explain, 6 ok, 7 shared hook" (4: reading to confirm; 7: one hook for loading with retry).
+  Next: built and reviewed on submodule branch `andreas-t88` (`142bff8`, `61cf30c`, `dd323c0` shared hook, worktree `paragraph_82b-t88-src`); Andreas: merge into `andreas`; open points in the session report (sidebar on phone, dark navy, class checks in tests).
 - [ ] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — started 2026-12-14
   Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
   Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
