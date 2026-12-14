@@ -4,6 +4,11 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
+- [ ] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — started 2026-12-14
+  Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
+  Grilling rounds 1–3 answered (Andreas, 2026-12-14; verbatim with questions in `docs/T-86_Grilling.md`); round 4 open. Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
+  For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
+  Next: continue the grilling in a new session from `docs/T-86_Grilling.md` (lookup in the domain documents first).
 - [ ] T-55 [status: reviewed docs/Review_T55_T58.md 2026-12-08] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
   Instruction: "merge and push, i try it on dev" (Andreas, 2026-12-08; scope: merge `andreas-t55-58` into `andreas` in both repositories and push; acceptance after his dev test; end: pushed)
