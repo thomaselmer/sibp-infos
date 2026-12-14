@@ -16,18 +16,17 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-93
 - [ ] T-95 [status: reviewed docs/Review_T95.md dd32e20 2026-12-14] [route: /implement-spec] "Nach Stapel" switch on both pages (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
-  Blocked by: T-92
 - [ ] T-93 [status: reviewed docs/Review_T93.md 1f09fd9 2026-12-14] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
-  Blocked by: T-92
-- [ ] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Instruction: "yes go ahead" (Andreas, 2026-12-14; scope: /implement-spec T-89 to T-95 on integration branch `andreas-t86-slice1` in source and main repository, local only; end: T-95 reviewed)
   Sorted (Andreas 2026-12-14: "ok, continue"): 5 fix now, 11 keep, 3 wording confirmed, 3 pool, 1 to T-72; list in `docs/Review_T86_Slice1.md`.
   Merged into source `andreas` at `871485a` (fast-forward, "yes, fast-forward andreas, no push", Andreas, 2026-12-14); pushed for the deploy ("ja", Andreas, 2026-12-14), `scripts/checks.sh` green.
   T-93 acceptance findings (Andreas on dev 2026-12-14: join gone after a user split; join looked like a link) fixed and reviewed; source `andreas` at `ae67263`, pushed ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
   T-90 acceptance finding (Andreas 2026-12-14: a long status pill runs past the card): fix `b810e3e`, pushed ("yes push the badge fix", Andreas, 2026-12-14; checks red only on the known flaky grouping test, T-72).
   T-93 round 2 (Andreas 2026-12-14: chip and join both go after a click; "Rückgängig" for a misclick): merged with T-56/T-57, reviewed; source `andreas` at `06c803d`, `scripts/checks.sh` green, pushed with T-56/T-57 ("push", Andreas, 2026-12-14).
-  Accepted (Andreas, 2026-12-14): "t89 ok, t90 ok, t91 ok".
-  Next (T-92 to T-95): Andreas views them on dev and accepts.
+  Accepted (Andreas, 2026-12-14): "t89 ok, t90 ok, t91 ok"; T-92: "otherwise t92 ok".
+  T-93 acceptance round 3 (Andreas 2026-12-14): strip rows after the first are shifted by one gap width; open: fix it?
+  Open question: a way to confirm an unsure border ("Grenze bitte prüfen"); suggested a "Passt" correction, new task?
+  Next (T-93 to T-95): Andreas views them on dev and accepts.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
@@ -83,6 +82,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
 - [x] T-91 [status: reviewed docs/Review_T91.md d7c19cc 2026-12-14] [route: /implement-spec] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
 - [x] T-90 [status: reviewed docs/Review_T90.md 9132518 2026-12-14] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
 - [x] T-89 [status: reviewed docs/Review_T89.md 05ec9f7 2026-12-14] [route: /implement-spec] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
@@ -106,4 +106,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
   Tickets T-88 to T-100 cut (Andreas, "yes to all", 2026-12-14); the ADR 0009 wording waits for Andreas and Thomas (T-96).
   Retro (2026-12-14): flow skills typed by Andreas ("ill type them"); lookup line in `AGENTS.md` skill flow; W-105 stale submodule and main-checkout warnings; guard: Andreas ("ill deal with it", W-98); prototype visual check: canvas pages rendered locally (stand-in runtime, Playwright).
-- [x] T-87 Copy the tracker from ai-workspace W-99 into `tools/tracker/` (`task.py close` clears closed IDs from `Blocked by`) — done 2026-12-14 — copy at ai-workspace 5589a1c, compare.py clean, tests pass; no feature
