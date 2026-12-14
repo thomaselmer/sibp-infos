@@ -14,6 +14,9 @@ problem as a warning, since nothing is refused at session start (the pre-commit 
 Pre-commit mode (--pre-commit): checks the staged task files against HEAD, prints only the problems that refuse
 a commit and exits 1 when there are any.
 
+Both modes also check specs and their grilling records (`grilling.py`, W-95): pre-commit every staged spec, full
+mode only the specs that already have a `Grilling sources:` line.
+
 A missing or invalid `tracker.toml` is reported on stderr with exit code 2.
 """
 import argparse
@@ -22,6 +25,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import grilling  # noqa: E402
 import tasklib  # noqa: E402
 
 
@@ -59,14 +63,14 @@ def main(argv=None):
         return 2
     root = config.root
     if args.pre_commit:
-        problems = tasklib.check_staged(config)
+        problems = tasklib.check_staged(config) + grilling.check_staged_specs(config)
         for p in problems:
             print(f"{os.path.relpath(p.path, root)}:{p.line}: {p.message}")
         if problems:
             print(f"commit refused by {config.name} check-tasks ({tasklib.shown_path(__file__, root)} --pre-commit)",
                   file=sys.stderr)
         return 1 if problems else 0
-    problems = tasklib.check_workspace(config)
+    problems = tasklib.check_workspace(config) + grilling.check_workspace_specs(config)
     if args.group_specs:
         problems = group_by_spec(problems)
     for p in problems:

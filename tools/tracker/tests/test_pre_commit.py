@@ -8,9 +8,11 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import git, run_check, tasks, write_config, write_file  # noqa: E402
+from helpers import (git, grilled_spec, grilling_record, run_check, tasks, write_config,  # noqa: E402
+                     write_file)
 
-GRILLED = "Status: grilled (reviewed, Andreas 2026-11-30)\n"
+GRILLED = grilled_spec("Status: grilled (reviewed, Andreas 2026-11-30)", owner="W-1", record="Record.md")
+
 DRAFT = "Status: draft\n"
 
 
@@ -46,6 +48,7 @@ class PreCommitTest(unittest.TestCase):
         self.repo = Repo(self._tmp.name)
         self.repo.write("docs/Spec.md", GRILLED)
         self.repo.write("docs/Draft.md", DRAFT)
+        self.repo.write("docs/Record.md", grilling_record(ticket="W-1"))
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -100,6 +103,8 @@ class PreCommitTest(unittest.TestCase):
         self.assertIn("[status: accepted Andreas <commit> <date>]", out)
 
     def test_reviewed_and_accepted_markers_naming_a_commit_pass(self):
+        self.commit_tasks("- [ ] W-1 A spec `docs/Spec.md` [status: ready]",
+                          "- [ ] W-2 B spec `docs/Spec.md` [status: reviewed docs/R.md 91101c3 2026-11-30]")
         self.stage_tasks("- [ ] W-1 A spec `docs/Spec.md` [status: reviewed docs/R.md 91101c3 2026-11-30]",
                          "- [ ] W-2 B spec `docs/Spec.md` [status: accepted Andreas 91101c3 2026-11-30]")
         self.assertEqual(self.repo.pre_commit(), (0, ""))
@@ -314,6 +319,65 @@ class PreCommitTest(unittest.TestCase):
         r = run_check(sub, "--pre-commit")
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("duplicate ID W-1", r.stdout)
+
+    # --- W-84: no skipped step, except ready -> reviewed (ticket without an integration branch) ---
+
+    def test_ready_to_accepted_at_close_is_refused_as_a_skip(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        self.repo.write("TASKS.md", tasks() + "- [x] W-1 Task spec `docs/Spec.md` "
+                        "[status: accepted Andreas 91101c3 2026-12-09] — done 2026-12-09 — ok\n")
+        self.repo.stage()
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1)
+        self.assertIn("W-1", out)
+        self.assertIn("skip", out)
+        self.assertIn("reviewed", out)
+
+    def test_ready_to_reviewed_passes_without_merged(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: reviewed docs/R.md 91101c3 2026-12-14]")
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_other_skips_are_refused_naming_the_missing_step(self):
+        self.commit_tasks("- [ ] W-1 A spec `docs/Spec.md` [status: merged abc1234 b 2026-12-14]",
+                          "- [ ] W-2 B spec `docs/Spec.md` [status: new]")
+        self.stage_tasks("- [ ] W-1 A spec `docs/Spec.md` [status: accepted Andreas 91101c3 2026-12-14]",
+                         "- [ ] W-2 B spec `docs/Spec.md` [status: merged abc1234 b 2026-12-14]")
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1)
+        w1, w2 = (next(line for line in out.splitlines() if f"W-{n}:" in line) for n in (1, 2))
+        self.assertIn("set 'reviewed'", w1)
+        self.assertIn("set 'ready'", w2)
+
+    def test_skip_with_override_passes(self):
+        self.commit_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: ready]")
+        self.stage_tasks("- [ ] W-1 Task spec `docs/Spec.md` [status: accepted Andreas 91101c3 2026-12-14] "
+                         '[override: Andreas 2026-12-14 "skip it"]')
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_new_entry_may_start_at_merged_but_not_at_reviewed_or_accepted(self):
+        self.commit_tasks("- [ ] W-9 Other")
+        self.stage_tasks("- [ ] W-9 Other",
+                         "- [ ] W-1 A spec `docs/Spec.md` [status: merged abc1234 b 2026-12-14]",
+                         "- [ ] W-2 B spec `docs/Spec.md` [status: reviewed docs/R.md 91101c3 2026-12-14]",
+                         "- [ ] W-3 C spec `docs/Spec.md` [status: accepted Andreas 91101c3 2026-12-14]")
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1)
+        self.assertNotIn("W-1:", out)
+        w2, w3 = (next(line for line in out.splitlines() if f"W-{n}:" in line) for n in (2, 3))
+        self.assertIn("skip", w2)
+        self.assertIn("skip", w3)
+
+    def test_skip_hints_name_review_doc_and_reachable_starts(self):
+        self.commit_tasks("- [ ] W-1 A spec `docs/Spec.md` [status: merged abc1234 b 2026-12-14]",
+                          "- [ ] W-2 B spec `docs/Spec.md` [merged]")
+        self.stage_tasks("- [ ] W-1 A spec `docs/Spec.md` [status: accepted Andreas 91101c3 2026-12-14]",
+                         "- [ ] W-2 B spec `docs/Spec.md` [status: reviewed docs/R.md 91101c3 2026-12-14]")
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1)
+        w1, w2 = (next(line for line in out.splitlines() if f"W-{n}:" in line) for n in (1, 2))
+        self.assertIn("set 'reviewed' (with review doc and commit) first", w1)
+        self.assertIn("set 'ready' or 'merged' first", w2)
 
 
 if __name__ == "__main__":

@@ -1,5 +1,7 @@
 # Completed tasks — paragraph82b
 
+- [x] T-83 [status: ready] Tracker copy and task-list migration (T-67, spec `docs/Tracker_Takeover.md`) — done 2026-12-08 — tracker copied into `tools/tracker/`, tasks migrated, offered install checked on a temporary clone
+  Verified: offered install on a temporary clone with a worktree (files git-ignored, clone stays clean, Codex /hooks step printed); pre-commit in the worktree refused a stale `Blocked by`, passed a clean commit (2026-12-08)
 - [x] T-70 [status: ready] Waiting changes findable — done 2026-12-08 — clock on waiting pages, waiting counts on every node (a main document with its attachments), "N wartend · anzeigen" opens them, both views; source `239a075`, pushed (deploy to dev)
   Spec: `docs/Waiting_Changes.md`
   Decided: "1 yes 2 keep" (Andreas, 2026-12-08; a main document's "geändert" and waiting counts include its attachments; the link keeps scrolling the "Seiten" card into view)

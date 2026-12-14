@@ -1,7 +1,7 @@
 """Shared parser for task trackers (`TASKS.md`), their markers and spec headers.
 
-The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py`, `install.py` and
-`task.py` import it (Python 3.11+ standard library only).
+The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py`, `install.py`,
+`task.py` and `grilling.py` import it (Python 3.11+ standard library only).
 Everything specific to a repository comes from `tracker.toml` at its root (see "Config" below).
 
 Interface:
@@ -17,6 +17,8 @@ Interface:
         grilled patterns and decider wording of a config (IDs carry its prefixes, markers name its deciders)
     shown_path(path, root) -> str                path relative to root when inside it, else absolute (messages)
     git(directory, *args, text=False) -> CompletedProcess   the one git runner (`git -C directory <args>`)
+    git_lines(root, *args) -> [str]              the NUL-separated output of a git command run with `-z`; [] on
+        failure
     git_folders(top) -> (git folder, common git folder)|None   read from `top/.git` without running git; the two
         differ in a linked worktree
     COMMIT_RE                                    a commit hash (7 to 40 hex digits)
@@ -49,7 +51,7 @@ Interface:
     staged_tasks_files(root) -> [rel path]       staged task files; check_staged(root) -> [Problem]
         the pre-commit check (errors of the staged files plus the rules that need `HEAD`)
     spec_status(path, read=read_file, *, config) -> Spec
-        Spec(path, found bool, word str|None, evidence str|None, grilled bool)
+        Spec(path, found bool, word str|None, evidence str|None, passes_gate bool)
     check_file(tasks_file, read=read_file) -> [Problem]   rules of one file in line order (no comparison with HEAD)
     check_workspace(root) -> [Problem]           check_file over tasks_files(root)
     done_history_path(tasks_path), history_ids(tasks_path, read, *, config) -> {id: line}   the `TASKS_Done.md` beside
@@ -97,6 +99,9 @@ from typing import Optional
 
 STATUS_ORDER = ("new", "ready", "merged", "reviewed", "accepted")
 NO_RANK = -1  # rank of "no status yet": below every word of STATUS_ORDER
+# The one step that may skip a word: a ticket without an integration branch never gets `merged` (W-84).
+ALLOWED_SKIPS = {("ready", "reviewed")}
+HIGHEST_START = "merged"  # the highest status an entry without an earlier marker may start at (W-84)
 BRACKET_RE = re.compile(r"\[([^\[\]]*)\]")
 COMMIT_RE = re.compile(r"^[0-9a-f]{7,40}$")
 
@@ -286,6 +291,7 @@ class Rules:
     id_re: re.Pattern
     override_re: re.Pattern
     grilled_re: re.Pattern
+    diagnosed_re: re.Pattern
     shapes: dict                    # status word -> marker shape, for every word of STATUS_ORDER
     validators: dict                # status word -> (evidence -> bool), for every word of STATUS_ORDER
     marker_name: str                # "Andreas", "<Andreas|Thomas>", "<decider>"
@@ -310,7 +316,9 @@ def _rules_for(prefixes, deciders):
     return Rules(
         id_re=re.compile(rf"^(?P<id>(?:{ids})\d+)\b"),
         override_re=re.compile(rf'^override:\s*(?:{names})\s+(\S+)\s+"([^"]*\S[^"]*)"\s*$'),
+        # grilled evidence may follow a later word (`ticketed — grilled (…)`); diagnosed is the status word itself
         grilled_re=re.compile(rf"grilled \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)"),
+        diagnosed_re=re.compile(rf"^diagnosed \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)"),
         shapes=shapes, validators=validators, marker_name=marker_name, who=who, words=words)
 
 
@@ -499,6 +507,10 @@ def _parse_markers(e, marker_rules, repo):
 
 
 GRILLED_WORDS = ("grilled", "specced", "ticketed")
+# W-104: a /diagnosing-bugs diagnosis doc whose result a decider confirmed passes the spec gate like a grilled spec
+# (`Status: diagnosed (<where>, <decider> <date>)`); it is no grilled spec, so `grilling.py` does not check it.
+DIAGNOSED_WORD = "diagnosed"
+GATE_WORDS = GRILLED_WORDS + (DIAGNOSED_WORD,)   # the status words that pass the spec gate with their evidence
 
 
 @dataclass
@@ -506,8 +518,9 @@ class Spec:
     path: str                       # absolute path of the spec document
     found: bool                     # the document exists (in the version the reader reads)
     word: Optional[str] = None      # first word of its first `Status:` line, lowercased; None if there is none
-    evidence: Optional[str] = None  # the grilled evidence `grilled (…, <decider> <date>)` on that line, if any
-    grilled: bool = False           # word is grilled, specced or ticketed and the evidence is present
+    evidence: Optional[str] = None  # the evidence `grilled (…, <decider> <date>)` (or `diagnosed (…)`) on that line
+    passes_gate: bool = False       # passes the spec gate: word is grilled, specced or ticketed with grilled
+                                    # evidence, or diagnosed with diagnosed evidence
 
 
 SPEC_IN_ENTRY_RE = re.compile(r"\bspec\b:?\s*`([^`]+)`", re.IGNORECASE)
@@ -547,16 +560,18 @@ def _read_head(path, read, n=HEADER_LINES):
 
 
 def spec_status(path, read=read_file, *, config):
-    """The Spec of a document from its first `Status:` line (within the first lines); the grilled evidence names
-    one of the config's deciders."""
+    """The Spec of a document from its first `Status:` line (within the first lines); the grilled (or, for a
+    diagnosis doc, diagnosed) evidence names one of the config's deciders."""
     head = _read_head(path, read)
     for line in head or []:
         if line.startswith("Status:"):
             text = line[len("Status:"):].strip()
             word = re.split(r"[\s(—.,;]", text, 1)[0].lower() or None
-            m = rules(config).grilled_re.search(text)
+            r = rules(config)
+            m = r.diagnosed_re.search(text) if word == DIAGNOSED_WORD else r.grilled_re.search(text)
             evidence = m.group(0) if m else None
-            return Spec(path, True, word, evidence, word in GRILLED_WORDS and evidence is not None)
+            passes = word in GATE_WORDS and evidence is not None
+            return Spec(path, True, word, evidence, passes)
     return Spec(path, head is not None)
 
 
@@ -688,9 +703,11 @@ def spec_gate(tf, entry, read=read_file):
                                       "`docs/<file>.md`) in the entry or a `Spec:` line in the ticket doc")
     if not spec.found:
         return SpecGate(SPEC_NOT_FOUND, f"spec file {os.path.relpath(spec.path, base)} not found")
-    if not spec.grilled:
-        passing = f"`Status: grilled (<where>, {' or '.join(tf.config.deciders) or '<decider>'} <YYYY-MM-DD>)`"
-        status = (f"Status: {spec.word}, evidence missing" if spec.word in GRILLED_WORDS
+    if not spec.passes_gate:
+        who = f"{' or '.join(tf.config.deciders) or '<decider>'} <YYYY-MM-DD>"
+        passing = (f"`Status: grilled (<where>, {who})` (a /diagnosing-bugs diagnosis: "
+                   f"`Status: diagnosed (<where>, {who})`)")
+        status = (f"Status: {spec.word}, evidence missing" if spec.word in GATE_WORDS
                   else f"Status: {spec.word or 'missing'}")
         return SpecGate(SPEC_NOT_GRILLED, f"spec {os.path.relpath(spec.path, base)} is not grilled; it passes "
                                           f"with {passing}, one decider and one date ({status})")
@@ -852,7 +869,7 @@ def check_file(tf, read=read_file):
         if e.status and e.status.word in COMMIT_WORDS and e.status.commit is None and not is_done(e):
             add(e.status.line, f"{e.id}: '{e.status.word}' marker names no commit: write "
                                f"{rules(tf.config).shapes[e.status.word]} with the commit the review covered")
-        if e.status and status_rank(e.status.word) >= status_rank("ready"):
+        if e.status and status_rank(e.status.word) >= status_rank("ready") and e.override is None:
             gate = spec_gate(tf, e, read)
             if gate:
                 not_grilled = gate.kind == SPEC_NOT_GRILLED
@@ -893,7 +910,7 @@ def check_workspace(root):
     return problems
 
 
-def _git_lines(root, *args):
+def git_lines(root, *args):
     r = git(root, *args)
     return [p for p in r.stdout.decode("utf-8", "replace").split("\0") if p] if r.returncode == 0 else []
 
@@ -903,7 +920,7 @@ def staged_tasks_files(root):
     config names; a staged Done history counts for the task file beside it). `root` (a repository root or its
     Config) may be below the git toplevel; only files below it are listed."""
     config = load_config(root)
-    names = _git_lines(config.root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMR", "-z")
+    names = git_lines(config.root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMR", "-z")
     rows = config.task_files
     found = {}
     for name in names:
@@ -923,9 +940,28 @@ def _first_entries(path, text, config):
     return _first_by_id(parse_tasks(path, text, config=config).entries) if text is not None else {}
 
 
+def _one_step(word, target):
+    """True when status `word` moves to `target` without a skip: the next word, or an allowed skip."""
+    return status_rank(target) == status_rank(word) + 1 or (word, target) in ALLOWED_SKIPS
+
+
+def _next_step(word, target):
+    """The furthest status word below `target` that `word` reaches in one step."""
+    return max((w for w in STATUS_ORDER if status_rank(w) < status_rank(target) and _one_step(word, w)),
+               key=status_rank)
+
+
+def _set_first(steps):
+    """The way forward of a skip refusal: "set 'a' or 'b' first", naming the evidence `reviewed` needs."""
+    names = [f"'{w}'" for w in steps]
+    listed = names[0] if len(names) == 1 else ", ".join(names[:-1]) + " or " + names[-1]
+    return f"set {listed}{' (with review doc and commit)' if steps == ['reviewed'] else ''} first"
+
+
 def _move_problems(path, tf, old, staged):
     """The rules that need `HEAD` for one staged file: `old` is id -> entry of HEAD. No status moves backward,
-    a status marker is never removed, and a move to `ready` or later needs a spec grilled or later first."""
+    a status marker is never removed, no step is skipped (except ALLOWED_SKIPS; an entry without an earlier marker
+    starts at HIGHEST_START or below), and a move to `ready` or later needs a spec grilled or later first."""
     problems = []
     words = rules(tf.config).words
 
@@ -949,6 +985,15 @@ def _move_problems(path, tf, old, staged):
         if new_i < old_i:
             err(e.status.line, f"{e.id}: status moves backward from '{prev.status.word}' to '{e.status.word}'; "
                                f"statuses only move forward (override needs {words})")
+        elif had and new_i > old_i + 1 and (prev.status.word, e.status.word) not in ALLOWED_SKIPS:
+            err(e.status.line, f"{e.id}: status skips from '{prev.status.word}' to '{e.status.word}'; "
+                               f"no step is skipped: {_set_first([_next_step(prev.status.word, e.status.word)])} "
+                               f"(override needs {words})")
+        elif not had and new_i > status_rank(HIGHEST_START):
+            starts = list(STATUS_ORDER[:status_rank(HIGHEST_START) + 1])
+            before = [w for w in starts if _one_step(w, e.status.word)] or starts
+            err(e.status.line, f"{e.id}: status '{e.status.word}' without an earlier marker skips steps; an entry "
+                               f"starts at {', '.join(starts)}: {_set_first(before)} (override needs {words})")
         if new_i >= ready > old_i:
             gate = spec_gate(tf, e, staged)
             if gate:
@@ -961,8 +1006,9 @@ def check_staged(root):
     """Pre-commit check (`root`: a repository root or its Config): the problems that refuse a commit. For every
     staged task file all full-check errors (judged against the staged version of its spec and ticket docs), plus
     the rules that need `HEAD` (see `_move_problems`). A valid override in the entry lifts the move rules. An
-    existing entry without a valid marker in `HEAD` switches over to `ready` or `merged` without a check; any other
-    word is gated as a move from nothing. Deleting a whole entry is allowed."""
+    existing entry without a valid marker in `HEAD` (new, old style or malformed) is judged as a move from nothing:
+    it may start at `new`, `ready` or `merged` (HIGHEST_START), any higher word is a skip. Deleting a whole entry
+    is allowed."""
     config = load_config(root)
     problems = []
     staged, head = git_reader(config.root), git_reader(config.root, "HEAD")
