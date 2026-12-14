@@ -9,6 +9,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
   For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
   Tickets T-88 to T-100 cut (Andreas, "yes to all", 2026-12-14); the ADR 0009 wording waits for Andreas and Thomas (T-96).
+  Retro (2026-12-14): flow skills typed by Andreas ("ill type them"); lookup line in `AGENTS.md` skill flow; W-105 stale submodule and main-checkout warnings; guard: Andreas ("ill deal with it", W-98); prototype visual check: canvas pages rendered locally (stand-in runtime, Playwright).
   Next: implement from T-88 (no blockers).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.

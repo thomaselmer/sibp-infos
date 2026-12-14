@@ -28,3 +28,8 @@ Codex runs a new or changed hook only after you trust it: open `/hooks` in Codex
 `.codex/config.toml`.
 
 Without the install, run the check by hand: `python3 tools/tracker/check_tasks.py`.
+
+## Prototype screenshots
+
+`tools/prototype_render/` renders design-canvas prototypes locally and screenshots them at desktop and phone width,
+light and dark; see its `README.md`.

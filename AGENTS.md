@@ -134,6 +134,10 @@ question dialogs; then `to-spec`, `to-tickets`, `implement` with `tdd`, `code-re
 work calls for. A step is left out only when the person the agent works for explicitly says so; record their words in
 the task entry.
 
+- Before each grilling round, look up every noun of the round's questions in `GLOSSARY.md`, `docs/Data_Model.md` and
+  `decisions/`, and in the source code on the person's branch (`andreas` for Andreas), not the main checkout; correct
+  the questions where the model or the code already decides.
+
 - Before replacing an earlier spec or implementation, compare its documented decisions and relevant changes in
   other worktrees with the new spec. Carry forward relevant accepted decisions unless superseded; flag omissions or
   conflicts. Do not copy another session's edits or treat an uncommitted proposal as accepted.

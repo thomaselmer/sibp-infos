@@ -214,8 +214,10 @@ General
   inline error with "Erneut versuchen"; lost live connection as a quiet banner that clears itself.
 - **Motion.** Slice 1 uses CSS transitions only (fades, the chevron, the split line). Slice 2 adds Motion for React,
   only where things are dragged (cards, selection, drop targets), springs without bounce by default.
-- **Phone.** One breakpoint at 860 px: the sidebar becomes the top row, the stepper stacks vertically, the history
-  becomes a bottom sheet.
+- **Phone.** One breakpoint at 860 px: the sidebar becomes the top row, the stepper stacks vertically (thin bars that
+  fill downwards), the history becomes a bottom sheet. Tables do not scroll sideways: a document row puts Quelle and
+  Zustand on lines below its title; a file row keeps Datei, Seiten and Status and drops Art and Hochgeladen. A closed panel or sheet is hidden from focus, not only moved off screen.
+  (Checked in the prototype with local screenshots at 390 px, 2026-12-14.)
 
 Upload page (slice 1)
 
