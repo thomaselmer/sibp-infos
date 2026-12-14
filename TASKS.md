@@ -27,9 +27,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: architecture for the processing unit complete; ADRs 0002–0006 accepted (2026-12-07), 0007 waits for T-44, 0008 for the discussion of encryption; golden dataset format when Andreas says it is ready; full note in `docs/TASKS_Details.md`
 - [ ] T-1 Data model for the clean start — `docs/Data_Model.html` (v32), no open questions for the scope up to key info extraction; deviations from the concept wait for Thomas — started 2026-11-16
   Next: settle the deviations from the concept with Thomas; also pricing (D19) and plan names (D16) for the tiers
-- [ ] T-85 Copy the tracker from ai-workspace W-97 into `tools/tracker/` (hook finds `guard.py` from the repository it was installed for, not the cwd: source submodule, other repo, no repo; passes when none is found); Andreas reruns the install — started 2026-12-14
-  Andreas 2026-12-14: "i accept w97, ok". Copied at ai-workspace `aec06f9` (brings W-87, W-89, W-96 too); `compare.py` clean, copy's tests pass.
-  Its checker wants the reviewed commit: T-55 `757e287`, T-58 `fcee9ef` added (Andreas 2026-12-14: "yes"). Next: Andreas merges `andreas-t85`, runs `python3 tools/tracker/install.py .` in the main checkout.
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -59,6 +56,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-85 Copy the tracker from ai-workspace W-97 into `tools/tracker/` (hook finds `guard.py` from the repository it was installed for, not the cwd: source submodule, other repo, no repo; passes when none is found); Andreas reruns the install — done 2026-12-14 — reinstalled by Andreas; no feature
+  Andreas 2026-12-14: "i accept w97, ok". Copied at ai-workspace `aec06f9` (brings W-87, W-89, W-96 too); `compare.py` clean, copy's tests pass.
+  Its checker wants the reviewed commit: T-55 `757e287`, T-58 `fcee9ef` added (Andreas 2026-12-14: "yes"). Next: Andreas merges `andreas-t85`, runs `python3 tools/tracker/install.py .` in the main checkout.
 - [x] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — done 2026-12-08 — checker, pre-commit, status gate, spawn and merge guards vendored into `tools/tracker/`; rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; tracker terms in `GLOSSARY.md`
   Spec: `docs/Tracker_Takeover.md` (grilled with Andreas 2026-12-07/08, decisions 1–11)
   Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
@@ -88,10 +88,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Corrections_as_Data.md`
   Instruction: "yes to 1 2 3 explain 4" (Andreas, 2026-12-08; scope: T-66 finish: merge `andreas-t66` into `andreas`, FEATURES line, republish `Architecture.html` (v48); explain only the gap for dropped corrections; end: done)
   Instruction: "skip the retro" (Andreas, 2026-12-08; scope: the retro step for T-66 and T-77; end: done)
-- [x] T-54 [status: ready] "Ohne Dokument" and the tier cut — done 2026-12-08 — each batch ends with its pages without a document and their reason; "über dem Tarif" one flag without count; cut at the last border decided on read pages; source `4b5a137`, pushed to dev
-  Spec: `docs/Grouping_and_Classification.md`
-  Decided: "id take the last border which was fully decideable with all read pages," (Andreas, 2026-12-07 23:43 CET; the tier cut is the last border whose whole window is read; a border whose window reaches past the limit waits for a larger tier)
-  Instruction: "i accept, you can merge and pusn" (Andreas, 2026-12-07 23:59 CET; scope: T-54 finish: merge `andreas-t54` into `andreas` in both repositories and push; end: this session)
-  Instruction: "yes and run retor" (Andreas, 2026-12-08; scope: T-54 finish: add the FEATURES entry, run the retro; end: this session)
-  Instruction: "do it as proposed but add 6 to t72" (Andreas, 2026-12-08 00:15 CET; scope and end in `docs/TASKS_Details.md`; T-54 retro)
-  Retro done: deploy checks are `scripts/checks.sh` in the source (`20d46c5`, pushed to dev 2026-12-08), called by `deploy-dev.yaml`

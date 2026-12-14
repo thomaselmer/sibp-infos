@@ -1,5 +1,12 @@
 # Completed tasks — paragraph82b
 
+- [x] T-54 [status: ready] "Ohne Dokument" and the tier cut — done 2026-12-08 — each batch ends with its pages without a document and their reason; "über dem Tarif" one flag without count; cut at the last border decided on read pages; source `4b5a137`, pushed to dev
+  Spec: `docs/Grouping_and_Classification.md`
+  Decided: "id take the last border which was fully decideable with all read pages," (Andreas, 2026-12-07 23:43 CET; the tier cut is the last border whose whole window is read; a border whose window reaches past the limit waits for a larger tier)
+  Instruction: "i accept, you can merge and pusn" (Andreas, 2026-12-07 23:59 CET; scope: T-54 finish: merge `andreas-t54` into `andreas` in both repositories and push; end: this session)
+  Instruction: "yes and run retor" (Andreas, 2026-12-08; scope: T-54 finish: add the FEATURES entry, run the retro; end: this session)
+  Instruction: "do it as proposed but add 6 to t72" (Andreas, 2026-12-08 00:15 CET; scope and end in `docs/TASKS_Details.md`; T-54 retro)
+  Retro done: deploy checks are `scripts/checks.sh` in the source (`20d46c5`, pushed to dev 2026-12-08), called by `deploy-dev.yaml`
 - [x] T-65 [status: ready] Export a project as a reference dataset — done 2026-12-07 — `app.tools.export_reference` writes one CSV row per page (correction else suggestion, model, suggested document, ids), only where tuning is allowed and the project agrees; source `0a67c32`, pushed (deploy to dev)
   Spec: `docs/Corrections_as_Data.md`
   Instruction: "merge and push" (Andreas, 2026-12-07; scope: T-65 finish: merge `andreas-t65` into `andreas` in both repositories and push; end: done)
