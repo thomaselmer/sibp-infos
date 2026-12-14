@@ -4,6 +4,9 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
+- [ ] T-56 [status: ready] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-14
+  Instruction: "/implement-spec t56 t57 wait for T-92 review on their own integration branch" (Andreas, 2026-12-14; scope: T-56, T-57 on branch `andreas-t56-57` in source and main repository, local only; end: both reviewed)
+- [ ] T-57 [status: ready] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
 - [ ] T-93 [status: ready] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-92
 - [ ] T-90 [status: ready] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
@@ -55,8 +58,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-79 Integration tests lock their test database (PostgreSQL advisory lock) and their Redis database (`SET NX` key, renewed) at session start and stop at once when another run holds it (T-54 and T-70 retros, 2026-12-08); full text in `docs/TASKS_Details.md`
   Instruction: "yes 1 and 2" (Andreas, 2026-12-08; scope: T-70 retro: register the Redis lock (2) as part of T-79; (1) is covered by T-82; end: registered)
 - [ ] T-80 One named function for "a page without an `ocr_page` job lies beyond the tier limit", used by `decide_border` and both planners in `pipeline/grouping.py` instead of three inferences (T-54 retro, 2026-12-08)
-- [ ] T-56 [status: ready] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`)
-- [ ] T-57 [status: ready] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009)
 - [ ] T-73 A per-page "reviewed" mark, so an uncorrected suggestion counts as a known value in an export (T-65 Q5: "a now b later", Andreas, 2026-12-07)
 - [ ] T-44 Fair queues per project and all resources busy at once (Andreas, 2026-11-26): grill the design with Andreas first (skill `grilling`), then plan; `project_cap` becomes only a memory guard; ADR-paragraph-82b-0007 stays Proposed until decided; design notes in `docs/TASKS_Details.md`
 - [ ] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md`
