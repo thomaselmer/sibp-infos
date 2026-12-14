@@ -63,6 +63,16 @@ class Commit(Tracker):
         self.assertEqual(self.committed("TASKS.md"), task_file(done=[f"- [x] W-1 Build — done {TODAY} — built"]))
         self.assertTrue(self.clean())
 
+    def test_the_pre_commit_hook_does_not_judge_task_py_commits(self):
+        """W-117: task.py checks its own change and judges only what it brings in; the pre-commit check of the
+        tracker folder judges the whole file, so a problem committed by hand would refuse every later change."""
+        hook = os.path.join(self.root, ".git", "hooks", "pre-commit")
+        write_file(self.root, ".git/hooks/pre-commit", "#!/bin/sh\necho refused >&2\nexit 1\n")
+        os.chmod(hook, 0o755)
+        r = self.run_task("close", "W-1", "built")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.clean())
+
 
 class Parallel(Tracker):
     tracker_text = task_file(in_progress=["- [ ] W-1 Build — started 2026-12-01",
@@ -121,7 +131,7 @@ class Create(Tracker):
         git(self.root, "branch", "-q", "-D", "tracker")
         r = self.run_task("close", "W-1", "built")
         self.assertEqual(r.returncode, 1)
-        self.assertIn("W-1: no entry", r.stderr)
+        self.assertIn("no branch tracker", r.stderr)
         self.assertFalse(os.path.exists(self.tracker))
 
     def test_a_folder_in_the_way_is_refused(self):
@@ -313,21 +323,6 @@ class AddAndMove(Tracker):
                 self.assertIn(reason, r.stderr)
 
 
-class OldLayout(TaskRepo):
-    """Without a tracker branch (before the migration) the commands write the checkout's task file and stage only
-    their own entry, like `close`."""
-
-    def test_a_command_stages_its_entry_and_leaves_another_sessions_line_unstaged(self):
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One", "- [ ] W-2 Two"]))
-        self.commit()
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One", "- [ ] W-2 Two\n  Theirs: uncommitted"]))
-        r = self.run_task("line", "W-1", "Mine")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.read("TASKS.md"), task_file(open_=["- [ ] W-1 One\n  Mine",
-                                                                 "- [ ] W-2 Two\n  Theirs: uncommitted"]))
-        self.assertEqual(self.staged("TASKS.md"), task_file(open_=["- [ ] W-1 One\n  Mine", "- [ ] W-2 Two"]))
-
-
 class HandEdits(Tracker):
     def test_an_uncommitted_edit_is_refused_and_named_with_its_lines(self):
         edited = task_file(in_progress=["- [ ] W-1 Build — started 2026-12-01\n  Next: by hand\n  Note: also"])
@@ -360,7 +355,7 @@ class SpecEntries(Tracker):
 
     def write_spec(self, record):
         """A spec with no status line (the tracker holds it) and its grilling record, in the main checkout."""
-        write_file(self.root, "docs/S.md", grilled_spec("", "W-2", "G.md"))
+        write_file(self.root, "docs/S.md", grilled_spec("W-2", "G.md"))
         write_file(self.root, "docs/G.md", record)
 
     def test_grilled_is_committed_when_the_records_hold(self):
@@ -387,7 +382,7 @@ class SpecEntries(Tracker):
         side = os.path.join(self.base, "ws-side")
         git(self.root, "worktree", "add", "-q", "-b", "side", side)
         self.write_spec(grilling_record("W-7"))       # the main checkout's records do not hold
-        write_file(side, "docs/S.md", grilled_spec("", "W-2", "G.md"))
+        write_file(side, "docs/S.md", grilled_spec("W-2", "G.md"))
         write_file(side, "docs/G.md", grilling_record("W-2"))
         r = subprocess.run([sys.executable, TASK, "--root", side, "spec", "W-1", "ticketed", "—", "grilled",
                             self.EVIDENCE, "--doc", "docs/S.md"], capture_output=True, text=True, timeout=30)
@@ -409,7 +404,7 @@ class SpecEntries(Tracker):
 
     def test_a_spec_document_the_entry_does_not_show_is_refused(self):
         self.write_spec(grilling_record("W-2"))
-        write_file(self.root, "docs/Other.md", grilled_spec("", "W-2", "G.md"))   # its records hold too
+        write_file(self.root, "docs/Other.md", grilled_spec("W-2", "G.md"))   # its records hold too
         r = self.run_task("spec", "W-1", "grilled", self.EVIDENCE, "--doc", "docs/Other.md")
         self.assertEqual(r.returncode, 1)
         self.assertIn("docs/Other.md", r.stderr)

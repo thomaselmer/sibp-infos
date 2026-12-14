@@ -19,7 +19,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import (FOLDER, TRACKER, WORKSPACE_CONFIG, InstallFixture, claude_spawn, codex_spawn, git,  # noqa: E402
                      hookfiles, tasks, write_config, write_file)
 
-GRILLED = "Status: grilled (docs/S.md, Thomas 2026-12-01)\n"
 R_CONFIG = ('install_mode = "offered"\nname = "own"\ndeciders = ["Thomas"]\n\n[[tasks]]\npath = "TASKS.md"\n'
             'prefix = "T-"\n')
 
@@ -50,8 +49,6 @@ class InstalledGuardTest(unittest.TestCase):
         write_config(self.r, R_CONFIG)
         write_file(self.r, "TASKS.md", tasks("- [ ] T-1 Ticket [status: new] (`docs/t/T-1.md`)",
                                              "- [ ] T-7 Ticket [status: merged abc1234 side 2026-12-01]"))
-        write_file(self.r, "docs/t/T-1.md", "# T-1\n\nSpec: `docs/S.md`.\n")
-        write_file(self.r, "docs/S.md", "# Spec\n\n" + GRILLED)
         self.vendor(self.r)
         git(self.r, "init", "-q", "-b", "main")
         git(self.r, "add", "-A")
@@ -103,8 +100,6 @@ class InstalledGuardTest(unittest.TestCase):
             ("(a) wt session, merge in r", self.wt, bash(f"git -C {self.r} merge side", self.wt), 1),
             ("(b) r session, merge in wt", self.r, bash(f"git -C {self.wt} merge main", self.r), 1),
             ("(c) workspace session, project ticket", self.g, claude_spawn("Ticket: p T-1", self.g), 1),
-            ("the global guard's own repository, a shell write to a task file", self.g,
-             bash("sed -i 's/a/b/' projects/p/TASKS.md", self.g), 1),
         ]
 
     def test_the_installed_session_guard_is_installed_in_r_only(self):

@@ -87,12 +87,12 @@ class InstallTest(InstallFixture):
 
     def test_session_start_check_reports_one_line_per_not_grilled_spec(self):
         self.install()
-        write_file(self.root, "docs/Draft.md", "Status: draft\n")
         write_file(self.root, "TASKS.md", "# Tasks\n\n## In progress\n\n## Blocked\n\n## Open\n" + "".join(
-            f"- [ ] W-{n} T{n} [status: ready] spec `docs/Draft.md`\n" for n in (1, 2, 3)) + "\n## Done\n")
+            f"- [ ] W-{n} T{n} [status: ready] — Spec: W-9\n" for n in (1, 2, 3)) + "- [ ] W-9 Draft [spec: new]\n"
+            "\n## Done\n")
         cmd = json.loads(self.read(".claude/settings.json"))["hooks"]["SessionStart"][0]["hooks"][0]["command"]
         r = subprocess.run(["sh", "-c", cmd], cwd=self.root, capture_output=True, text=True)
-        self.assertEqual(r.stdout.count("Draft.md"), 1, r.stdout + r.stderr)
+        self.assertEqual(r.stdout.count("spec entry W-9"), 1, r.stdout + r.stderr)
         self.assertIn("3 tickets", r.stdout)
 
     def test_session_start_check_reports_task_problems_as_warnings(self):

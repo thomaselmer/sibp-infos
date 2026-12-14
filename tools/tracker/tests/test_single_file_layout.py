@@ -11,7 +11,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import (GUARD, claude_spawn, git, guard_process, install_guard, run_check, tasks,  # noqa: E402
+import helpers  # noqa: E402
+from helpers import (GUARD, claude_spawn, git, guard_process, install_guard, run_check,  # noqa: E402
                      write_config, write_file)
 
 SINGLE_CONFIG = """\
@@ -22,7 +23,12 @@ deciders = ["Andreas", "Thomas"]
 path = "TASKS.md"
 prefix = "T-"
 """
-SPEC = "# Spec\n\nStatus: grilled (reviewed, Thomas 2026-11-30)\n"
+# The spec entries the tickets name (`Spec: T-90` grilled, `Spec: T-91` not), after the tickets so line numbers hold.
+SPEC_ENTRIES = ("- [ ] T-90 The spec [spec: grilled (reviewed, Thomas 2026-11-30)]", "- [ ] T-91 A draft [spec: new]")
+
+
+def tasks(*lines):
+    return helpers.tasks(*lines, *SPEC_ENTRIES)
 OVERRIDE = '[override: {who} 2026-12-01 "go"]'
 
 
@@ -33,8 +39,6 @@ class SingleFileCase(unittest.TestCase):
         self.elsewhere = os.path.join(self._tmp.name, "elsewhere")
         os.makedirs(self.elsewhere)
         write_config(self.root, SINGLE_CONFIG)
-        write_file(self.root, "docs/Spec.md", SPEC)
-        write_file(self.root, "docs/Draft.md", "# Spec\n\nStatus: draft\n")
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -51,18 +55,18 @@ class FullCheckTest(SingleFileCase):
 
     def test_clean_file_with_both_deciders_passes(self):
         code, out = self.check(
-            "- [ ] T-1 A spec `docs/Spec.md` [status: accepted Andreas 91101c3 2026-12-01]",
-            "- [ ] T-2 B spec `docs/Spec.md` [status: accepted Thomas 91101c3 2026-12-01]",
+            "- [ ] T-1 A — Spec: T-90 [status: accepted Andreas 91101c3 2026-12-01]",
+            "- [ ] T-2 B — Spec: T-90 [status: accepted Thomas 91101c3 2026-12-01]",
             "- [ ] T-3 C " + OVERRIDE.format(who="Thomas"))
         self.assertEqual((code, out), (0, ""))
 
     def test_accepted_by_unlisted_name_is_reported(self):
-        code, out = self.check("- [ ] T-1 A spec `docs/Spec.md` [status: accepted Maria 2026-12-01]")
+        code, out = self.check("- [ ] T-1 A — Spec: T-90 [status: accepted Maria 2026-12-01]")
         self.assertIn("TASKS.md:8: error: T-1: wrong evidence for 'accepted'", out)
         self.assertIn("Andreas|Thomas", out)
 
     def test_accepted_by_unlisted_name_names_the_repository(self):
-        code, out = self.check("- [ ] T-1 A spec `docs/Spec.md` [status: accepted Maria 2026-12-01]")
+        code, out = self.check("- [ ] T-1 A — Spec: T-90 [status: accepted Maria 2026-12-01]")
         self.assertIn("solo-repo", out)
 
     def test_override_by_unlisted_name_is_reported_with_deciders_and_repository(self):
@@ -78,7 +82,7 @@ class PreCommitTest(SingleFileCase):
         self.git("init", "-q")
         self.git("config", "user.email", "t@example.invalid")
         self.git("config", "user.name", "t")
-        write_file(self.root, "TASKS.md", tasks("- [ ] T-1 Task spec `docs/Draft.md`"))
+        write_file(self.root, "TASKS.md", tasks("- [ ] T-1 Task — Spec: T-91"))
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "c")
 
@@ -90,26 +94,26 @@ class PreCommitTest(SingleFileCase):
 
     def test_move_to_ready_with_either_deciders_override_passes(self):
         for who in ("Andreas", "Thomas"):
-            line = "- [ ] T-1 Task spec `docs/Draft.md` [status: ready] " + OVERRIDE.format(who=who)
+            line = "- [ ] T-1 Task — Spec: T-91 [status: ready] " + OVERRIDE.format(who=who)
             self.assertEqual(self.pre_commit(line), (0, ""), who)
 
     def test_override_by_unlisted_name_is_refused_naming_deciders_and_repository(self):
-        line = "- [ ] T-1 Task spec `docs/Draft.md` [status: ready] " + OVERRIDE.format(who="Maria")
+        line = "- [ ] T-1 Task — Spec: T-91 [status: ready] " + OVERRIDE.format(who="Maria")
         code, out = self.pre_commit(line)
         self.assertEqual(code, 1)
         self.assertIn("Andreas|Thomas", out)
         self.assertIn("solo-repo", out)
 
     def test_accepted_by_unlisted_name_is_refused_naming_deciders_and_repository(self):
-        code, out = self.pre_commit("- [ ] T-1 Task spec `docs/Spec.md` [status: accepted Maria 2026-12-01]")
+        code, out = self.pre_commit("- [ ] T-1 Task — Spec: T-90 [status: accepted Maria 2026-12-01]")
         self.assertEqual(code, 1)
         self.assertIn("Andreas|Thomas", out)
         self.assertIn("solo-repo", out)
 
     def test_refusal_of_a_backward_move_names_both_deciders(self):
-        self.pre_commit("- [ ] T-1 Task spec `docs/Spec.md` [status: ready]")
+        self.pre_commit("- [ ] T-1 Task — Spec: T-90 [status: ready]")
         self.git("commit", "-q", "-m", "ready")
-        code, out = self.pre_commit("- [ ] T-1 Task spec `docs/Spec.md` [status: new]")
+        code, out = self.pre_commit("- [ ] T-1 Task — Spec: T-90 [status: new]")
         self.assertEqual(code, 1)
         self.assertIn("Andreas or Thomas", out)
 
@@ -123,15 +127,13 @@ class GuardTest(SingleFileCase):
         return r.stdout
 
     def entry(self, marker):
-        write_file(self.root, "docs/t/T-1.md", "# T-1\n\nSpec: `docs/Draft.md`.\n")
-        write_file(self.root, "TASKS.md", tasks(f"- [ ] T-1 Ticket [status: ready] {marker} (`docs/t/T-1.md`)"))
+        write_file(self.root, "TASKS.md", tasks(f"- [ ] T-1 Ticket [status: ready] {marker} — Spec: T-91"))
 
     def reason(self, out):
         return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
 
     def test_ticket_with_grilled_spec_passes(self):
-        write_file(self.root, "docs/t/T-1.md", "# T-1\n\nSpec: `docs/Spec.md`.\n")
-        write_file(self.root, "TASKS.md", tasks("- [ ] T-1 Ticket [status: ready] (`docs/t/T-1.md`)"))
+        write_file(self.root, "TASKS.md", tasks("- [ ] T-1 Ticket [status: ready] — Spec: T-90"))
         self.assertEqual(self.guard("Ticket: T-1"), "")
 
     def test_override_of_either_decider_is_honoured(self):

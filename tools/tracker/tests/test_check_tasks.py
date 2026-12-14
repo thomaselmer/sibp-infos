@@ -16,7 +16,8 @@ if TRACKER not in sys.path:
     sys.path.insert(0, TRACKER)
 import tasklib  # noqa: E402
 
-GRILLED = "Status: grilled (docs/Design.md, Andreas 2026-11-30)\n"
+GRILLED = "[spec: grilled (docs/Design.md, Andreas 2026-11-30)]"
+SPEC_ID = "T-99"   # the spec entry the fixture tickets of project p name (`Spec: T-99`, W-112)
 # The workspace layout as a Config, for parsing text without a repository on disk.
 CONFIG = tasklib.Config("/ws", "ws", ("Andreas",), (tasklib.TaskFileRow("TASKS.md", "W-"),
                                                     tasklib.TaskFileRow("projects/*/TASKS.md", "T-")))
@@ -45,6 +46,12 @@ class CheckTasksTest(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.ws = Workspace(self._tmp.name)
+        self.spec(GRILLED)
+
+    def spec(self, marker):
+        """Project p's spec entry T-99 with `marker`, in its Done history (so the task file's line numbers hold)."""
+        self.ws.write("projects/p/TASKS_Done.md",
+                      f"# Done history\n\n- [x] {SPEC_ID} The spec {marker} — done 2026-12-01 — ok\n")
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -112,10 +119,8 @@ class CheckTasksTest(unittest.TestCase):
         self.assertEqual(len(out.splitlines()), 1)
 
     def ticket(self, n, marker, extra=""):
-        """A ticket entry of project p whose ticket doc names the grilled spec docs/S.md."""
-        self.ws.write(f"projects/p/docs/t/T-{n}.md", f"# T-{n}\n\nSpec: `docs/S.md`. Parent: T-9.\n")
-        self.ws.write("projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
-        return f"- [ ] T-{n} Ticket {marker}{extra} (`docs/t/T-{n}.md`)"
+        """A ticket entry of project p naming the spec entry T-99."""
+        return f"- [ ] T-{n} Ticket {marker}{extra} (`docs/t/T-{n}.md`) — Spec: {SPEC_ID}"
 
     def test_every_status_word_with_its_evidence_passes(self):
         self.ws.tasks("projects/p/TASKS.md", open_=[
@@ -210,19 +215,10 @@ class CheckTasksTest(unittest.TestCase):
 
     def test_ticket_whose_spec_is_a_confirmed_diagnosis_passes_silently(self):
         # W-104: a /diagnosing-bugs fix names its diagnosis doc; Andreas's confirmation passes it like a grilling.
-        self.ws.write("projects/p/docs/T-1_Diagnosis.md",
-                      "# T-1 Diagnosis\n\nStatus: diagnosed (TASKS.md T-1, Andreas 2026-12-14)\n")
+        self.spec("[spec: diagnosed (TASKS.md T-1, Andreas 2026-12-14)]")
         self.ws.tasks("projects/p/TASKS.md", open_=[
-            "- [ ] T-1 Fix [status: accepted Andreas 91101c3 2026-12-14] (spec `docs/T-1_Diagnosis.md`)"])
+            "- [ ] T-1 Fix [status: accepted Andreas 91101c3 2026-12-14] (`docs/T-1_Diagnosis.md`) — Spec: T-99"])
         self.assertEqual(self.ws.check(), (0, "", ""))
-
-    def test_diagnosis_without_decider_and_date_is_not_grilled_and_names_both_ways(self):
-        self.ws.write("projects/p/docs/T-1_Diagnosis.md", "# T-1 Diagnosis\n\nStatus: diagnosed\n")
-        self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 Fix [status: ready] (spec `docs/T-1_Diagnosis.md`)"])
-        out = self.ws.check()[1]
-        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "not grilled", "evidence missing",
-                           "`Status: grilled (<where>, Andreas <YYYY-MM-DD>)`",
-                           "`Status: diagnosed (<where>, Andreas <YYYY-MM-DD>)`")
 
     def test_override_drops_the_spec_warning(self):
         # W-104 R1.7: Andreas chose to pass the gate; the checker no longer repeats it.
@@ -234,11 +230,11 @@ class CheckTasksTest(unittest.TestCase):
     def test_ready_or_later_ticket_with_spec_awaiting_review_is_a_warning(self):
         lines = [self.ticket(1, "[status: ready]"), self.ticket(2, "[status: merged 91101c3 f/a 2026-11-30]"),
                  self.ticket(3, "[status: new]")]
-        self.ws.write("projects/p/docs/S.md", "# Spec\n\nStatus: ready-for-agent (2026-11-28).\n")
+        self.spec("[spec: new]")
         self.ws.tasks("projects/p/TASKS.md", open_=lines)
         code, out, _ = self.ws.check()
         self.assertEqual(code, 0)
-        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "docs/S.md", "not grilled")
+        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", SPEC_ID, "not grilled")
         self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "not grilled")
         self.assertNotIn("TASKS.md:9:", out)
         self.assertNotIn("error", out)
@@ -246,10 +242,10 @@ class CheckTasksTest(unittest.TestCase):
     def test_group_specs_reports_one_line_per_spec_with_the_ticket_count(self):
         lines = [self.ticket(1, "[status: ready]"), self.ticket(2, "[status: merged 91101c3 f/a 2026-11-30]"),
                  self.ticket(3, "[status: ready]"), "- [ ] T-9 Dup", "- [ ] T-9 Dup"]
-        self.ws.write("projects/p/docs/S.md", "# Spec\n\nStatus: ready-for-agent (2026-11-28).\n")
+        self.spec("[spec: new]")
         self.ws.tasks("projects/p/TASKS.md", open_=lines)
         out = run_check(self.ws.root, "--group-specs").stdout
-        spec_lines = [l for l in out.splitlines() if "docs/S.md" in l]
+        spec_lines = [l for l in out.splitlines() if f"spec entry {SPEC_ID}" in l]
         self.assertEqual(len(spec_lines), 1, out)
         self.assertIn("3 tickets (T-1, T-2, T-3)", spec_lines[0])
         self.assertIn("duplicate ID T-9", out)  # other problems stay as they are
@@ -265,18 +261,6 @@ class CheckTasksTest(unittest.TestCase):
         self.assertNotIn("error", r.stdout)
         self.assertIn(": error: ", run_check(self.ws.root).stdout)  # the default full check keeps its errors
 
-    def test_spec_named_as_parent_in_the_ticket_doc_or_in_the_entry_is_found(self):
-        self.ws.write("projects/p/docs/t/T-1.md", "# T-1\n\nParent: T-9 (`docs/S.md`); plan `docs/P.md`.\n")
-        self.ws.write("projects/p/docs/S.md", "# Spec\n\nStatus: specced\n")
-        self.ws.write("projects/p/docs/S2.md", "# Spec\n\nStatus: ticketed — grilled (docs/D.md, Andreas 2026-11-30)\n")
-        self.ws.tasks("projects/p/TASKS.md", open_=[
-            "- [ ] T-1 Parent link [status: ready] (`docs/t/T-1.md`)",
-            "- [ ] T-2 Direct link [status: ready], spec `docs/S2.md`",
-        ])
-        out = self.ws.check()[1]
-        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "docs/S.md", "not grilled")
-        self.assertNotIn("TASKS.md:8:", out)
-
     def test_ready_ticket_without_a_spec_is_a_warning(self):
         self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 No spec [status: ready]",
                                                     "- [ ] T-2 Missing doc [status: ready] (`docs/t/T-2.md`)"])
@@ -285,19 +269,26 @@ class CheckTasksTest(unittest.TestCase):
         self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "no spec")
 
     def test_spec_problems_name_the_form_that_passes(self):
-        self.ws.write("projects/p/docs/S.md", "# Spec\n\nStatus: grilled (rounds 1–6, Andreas 2026-12-09 and 2026-12-10)\n")
-        self.ws.write("projects/p/docs/S2.md", "# Spec\n\nStatus: draft\n")
+        self.spec("[spec: new]")
         self.ws.tasks("projects/p/TASKS.md", open_=[
-            "- [ ] T-1 Evidence off [status: ready], spec `docs/S.md`",
-            "- [ ] T-2 Draft [status: ready], spec `docs/S2.md`",
-            "- [ ] T-3 None [status: ready]",
+            "- [ ] T-1 Draft [status: ready] — Spec: T-99",
+            "- [ ] T-2 None [status: ready]",
+            "- [ ] T-3 Gone [status: ready] — Spec: T-50",
         ])
         out = self.ws.check()[1]
-        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "not grilled", "evidence missing",
-                           "`Status: grilled (<where>, Andreas <YYYY-MM-DD>)`")
-        self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "not grilled", "(Status: draft)",
-                           "`Status: grilled (<where>, Andreas <YYYY-MM-DD>)`")
-        self.assertProblem(out, "projects/p/TASKS.md:9", "warning", "no spec", "(spec `docs/<file>.md`)")
+        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "not grilled", "[spec: new]",
+                           "[spec: grilled (<where>, Andreas <YYYY-MM-DD>)]")
+        self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "no spec entry", "Spec: <ID>")
+        self.assertProblem(out, "projects/p/TASKS.md:9", "warning", "spec entry T-50 not found")
+
+    def test_a_done_ticket_gets_no_spec_warning(self):
+        """W-117 (Andreas 2026-12-15): a done ticket can no longer be started, so its spec gate is moot; done tickets
+        were not given `Spec: <ID>` lines by the migration."""
+        self.ws.tasks("projects/p/TASKS.md", done=[
+            "- [x] T-1 Built [status: accepted Andreas 91101c3 2026-11-30] — done 2026-12-01 — ok",
+            "- [x] T-2 Gone [status: accepted Andreas 91101c3 2026-11-30] — Spec: T-50 — done 2026-12-01 — ok",
+        ])
+        self.assertEqual(self.ws.check()[1], "")
 
     def test_every_spec_word_with_its_evidence_passes(self):  # W-112
         self.ws.tasks("projects/p/TASKS.md", open_=[
@@ -403,15 +394,16 @@ class TrackerFolderTest(unittest.TestCase):
                 self.assertIn("duplicate ID W-2", out)
                 self.assertNotIn("W-1", out)
 
-    def test_session_start_reads_the_spec_in_the_checkout(self):
-        self.tracker.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 A [status: ready] (spec `docs/S.md`)"])
-        self.ws.write("projects/p/docs/S.md", "# Spec\n\nStatus: draft\n")
-        self.tracker.write("projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
+    def test_session_start_reads_the_spec_entry_in_the_tracker(self):
+        self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-2 S [spec: grilled (d.md, Andreas 2026-12-14)]"])
+        self.tracker.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 A [status: ready] — Spec: T-2",
+                                                         "- [ ] T-2 S [spec: new]"])
         out = run_check(self.ws.root, "--group-specs", "--warnings").stdout
         self.assertIn("../ws-tracker/projects/p/TASKS.md:", out)
         self.assertIn("warning: ", out)
         self.assertIn("not grilled", out)
-        self.ws.write("projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
+        self.tracker.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 A [status: ready] — Spec: T-2",
+                                                         "- [ ] T-2 S [spec: grilled (d.md, Andreas 2026-12-14)]"])
         self.assertEqual(run_check(self.ws.root, "--group-specs", "--warnings").stdout, "")
 
     def test_a_clean_tracker_is_silent(self):
@@ -452,11 +444,11 @@ class ConfigTest(unittest.TestCase):
 
     def test_accepted_and_override_take_the_deciders_of_the_config(self):
         write_config(self.ws.root, 'name = "x"\ndeciders = ["Thomas"]\n[[tasks]]\npath = "TASKS.md"\nprefix = "T-"\n')
-        self.ws.write("docs/S.md", "# S\n\nStatus: grilled (docs/D.md, Thomas 2026-11-30)\n")
+        self.ws.write("TASKS_Done.md", "# Done\n\n- [x] T-5 S [spec: grilled (docs/D.md, Thomas 2026-11-30)] — done\n")
         self.ws.tasks("TASKS.md", open_=[
-            "- [ ] T-1 A [status: accepted Thomas 91101c3 2026-11-30] spec `docs/S.md`",
+            "- [ ] T-1 A [status: accepted Thomas 91101c3 2026-11-30] — Spec: T-5",
             '- [ ] T-2 B [status: new] [override: Thomas 2026-11-30 "go"]',
-            "- [ ] T-3 C [status: accepted Andreas 91101c3 2026-11-30] spec `docs/S.md`",
+            "- [ ] T-3 C [status: accepted Andreas 91101c3 2026-11-30] — Spec: T-5",
             '- [ ] T-4 D [status: new] [override: Andreas 2026-11-30 "go"]'])
         out = self.ws.check()[1]
         self.assertNotIn("TASKS.md:7:", out)
@@ -494,13 +486,11 @@ class ConfigTest(unittest.TestCase):
 class ParserInterfaceTest(unittest.TestCase):
     """The interface the guard and pre-commit mode build on."""
 
-    def test_find_entry_and_its_spec(self):
+    def test_find_entry(self):
         with tempfile.TemporaryDirectory() as root:
             ws = Workspace(root)
             ws.write("TASKS.md", "## Open\n- [ ] W-5 Thing [status: merged abc1234 w-47 2026-11-30]"
                                  ' [override: Andreas 2026-11-30 "go"] (`docs/t/W-5.md`)\n  Next: more\n')
-            ws.write("docs/t/W-5.md", "# W-5\n\nSpec: `docs/S.md` (stories 1-2).\n")
-            ws.write("docs/S.md", "# S\n\n" + GRILLED)
             found = tasklib.find_entry(root, "W-5")
             self.assertIsNotNone(found)
             tf, entry = found
@@ -509,25 +499,20 @@ class ParserInterfaceTest(unittest.TestCase):
             self.assertEqual((entry.status.word, entry.status.evidence), ("merged", ["abc1234", "w-47", "2026-11-30"]))
             self.assertEqual((entry.override.date, entry.override.words), ("2026-11-30", "go"))
             self.assertEqual(len(entry.lines), 2)
-            spec = tasklib.spec_for(tf, entry)
-            self.assertEqual(spec.path, os.path.join(root, "docs", "S.md"))
-            self.assertTrue(spec.passes_gate)
             self.assertIsNone(tasklib.find_entry(root, "W-99"))
 
 
     def test_spec_is_read_through_the_same_reader_as_the_entries(self):
         with tempfile.TemporaryDirectory() as root:
-            ws = Workspace(root)
-            ws.write("docs/S.md", "# S\n\nStatus: ready-for-agent (2026-11-28).\n")   # working tree: not grilled
-            staged = {os.path.join(root, "docs", "t", "W-5.md"): "# W-5\n\nSpec: `docs/S.md`.\n",
-                      os.path.join(root, "docs", "S.md"): "# S\n\n" + GRILLED}
+            Workspace(root)
+            staged = {os.path.join(root, "TASKS_Done.md"):
+                      f"# Done\n\n- [x] W-6 The spec {GRILLED} — done 2026-12-01 — ok\n"}
             tf = tasklib.parse_tasks(os.path.join(root, "TASKS.md"),
-                                     text="## Open\n- [ ] W-5 T [status: ready] (`docs/t/W-5.md`)\n",
+                                     text="## Open\n- [ ] W-5 T [status: ready] — Spec: W-6\n",
                                      config=tasklib.load_config(root))
-            spec = tasklib.spec_for(tf, tf.entries[0], read=staged.get)
-            self.assertEqual((spec.path, spec.passes_gate), (os.path.join(root, "docs", "S.md"), True))
+            self.assertIsNone(tasklib.spec_gate(tf, tf.entries[0], read=staged.get))
             self.assertEqual(tasklib.check_file(tf, read=staged.get), [])
-            self.assertIsNone(tasklib.spec_for(tf, tf.entries[0]))   # the doc exists only in the reader
+            self.assertEqual(tasklib.spec_gate(tf, tf.entries[0]).kind, tasklib.SPEC_NOT_FOUND)   # only in the reader
 
     def test_git_reader_reads_the_index_or_a_commit(self):
         with tempfile.TemporaryDirectory() as root:
@@ -545,27 +530,6 @@ class ParserInterfaceTest(unittest.TestCase):
             self.assertIsNone(tasklib.git_reader(root, "HEAD")(os.path.join(root, "docs", "nope.md")))
 
 
-    def test_spec_status_is_the_status_word_and_its_grilled_evidence(self):
-        docs = {"a.md": "# A\n\nStatus: ready-for-agent (2026-11-30). Source: `P.md` and more\n",
-                "b.md": "Status: ticketed — grilled (docs/D.md, Andreas 2026-11-30). Tickets W-48–W-53 in `x`\n",
-                "c.md": "# C\n"}
-        a, b, c, d = (tasklib.spec_status(n, read=docs.get, config=CONFIG) for n in ("a.md", "b.md", "c.md", "d.md"))
-        self.assertEqual((a.word, a.evidence, a.passes_gate, a.found), ("ready-for-agent", None, False, True))
-        self.assertEqual((b.word, b.evidence, b.passes_gate), ("ticketed", "grilled (docs/D.md, Andreas 2026-11-30)", True))
-        self.assertEqual((c.word, c.passes_gate, c.found), (None, False, True))
-        self.assertEqual((d.word, d.passes_gate, d.found), (None, False, False))
-
-    def test_missing_spec_file_is_reported_as_not_found(self):
-        with tempfile.TemporaryDirectory() as root:
-            ws = Workspace(root)
-            ws.write("TASKS.md", "## Open\n- [ ] W-5 T [status: ready], spec `docs/Gone.md`\n")
-            ws.write("docs/S.md", "# S\n\nStatus: ready-for-agent (2026-11-28). Source: x\n")
-            ws.write("projects/p/TASKS.md", "## Open\n- [ ] T-1 T [status: ready], spec `../../docs/S.md`\n")
-            out = Workspace(root).check()[1]
-            self.assertIn("TASKS.md:2: warning: W-5: status 'ready' but spec file docs/Gone.md not found", out)
-            self.assertIn("(Status: ready-for-agent); awaiting review", out)
-
-
     def test_legacy_markers_are_parsed_as_data_and_still_reported(self):
         tf = tasklib.parse_tasks("TASKS.md", text="## Open\n- [ ] T-1 A [ready-for-agent] (`docs/t/T-1.md`)\n"
                                  "- [ ] T-2 B [merged 91101c3 2026-11-30, Opus; waiting]\n- [ ] T-3 C\n"
@@ -578,8 +542,6 @@ class ParserInterfaceTest(unittest.TestCase):
     def test_parsing_always_takes_a_config(self):
         with self.assertRaises(TypeError):
             tasklib.parse_tasks("TASKS.md", text="## Open\n- [ ] T-1 A\n")
-        with self.assertRaises(TypeError):
-            tasklib.spec_status("S.md", read={"S.md": GRILLED}.get)
         with self.assertRaises(TypeError):
             tasklib.rules()
 

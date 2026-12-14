@@ -1,16 +1,13 @@
-"""Tests for `task.py`: `close` and `stage` run as a subprocess in a fixture git repository (W-87).
+"""Tests for `task.py close`, run as a subprocess in a fixture git repository on branch `tracker` (W-87, W-117).
 
 Run from the tracker folder: python3 -m unittest discover -s tests
 """
-import contextlib
 import datetime
-import io
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import TRACKER, add_tracker, git, write_config, write_file  # noqa: E402
@@ -36,7 +33,7 @@ class TaskRepo(unittest.TestCase):
     def setUp(self):
         self._tmp = tempfile.TemporaryDirectory()
         self.root = self._tmp.name
-        git(self.root, "init", "-q")
+        git(self.root, "init", "-q", "-b", "tracker")   # the checkout is its own tracker folder (W-117)
         write_config(self.root)
 
     def tearDown(self):
@@ -52,10 +49,6 @@ class TaskRepo(unittest.TestCase):
     def commit(self, *rels):
         git(self.root, "add", *(rels or ("-A",)))
         git(self.root, "commit", "-q", "-m", "fixture")
-
-    def staged(self, rel):
-        r = git(self.root, "show", f":{rel}", check=False)
-        return r.stdout if r.returncode == 0 else None
 
     def run_task(self, *args):
         return subprocess.run([sys.executable, TASK, "--root", self.root, *args], capture_output=True, text=True,
@@ -92,6 +85,7 @@ class Close(TaskRepo):
         self.commit()
         self.write("TASKS.md", task_file(in_progress=["- [ ] W-30 New", "- [ ] W-31 Extra"],
                                          done=done[:9] + [done[9] + "\n  note"]))
+        self.commit()
         r = self.run_task("close", "W-30", "done", "--also", "W-31", "too")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.read("TASKS.md"), task_file(
@@ -112,7 +106,7 @@ class Close(TaskRepo):
 class CloseClearsBlockedBy(TaskRepo):
     """W-99: closing a task clears its ID from the `Blocked by` of every open entry of the file, in the same commit."""
 
-    def test_last_blocker_drops_the_list_and_the_entry_is_staged(self):
+    def test_last_blocker_drops_the_list_in_the_same_commit(self):
         self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Blocker — started 2026-12-01"],
                                          open_=["- [ ] W-4 Waits (note) — Blocked by: W-3"]))
         self.commit()
@@ -120,7 +114,7 @@ class CloseClearsBlockedBy(TaskRepo):
         self.assertEqual(r.returncode, 0, r.stderr)
         expected = task_file(open_=["- [ ] W-4 Waits (note)"], done=[f"- [x] W-3 Blocker — done {TODAY} — done"])
         self.assertEqual(self.read("TASKS.md"), expected)
-        self.assertEqual(self.staged("TASKS.md"), expected)
+        self.assertEqual(git(self.root, "show", "HEAD:TASKS.md").stdout, expected)
         self.assertIn("cleared W-3 from Blocked by of W-4", r.stdout)
 
     def test_one_of_several_blockers_leaves_the_rest_joined_by_commas(self):
@@ -159,7 +153,7 @@ class CloseClearsBlockedBy(TaskRepo):
         self.assertEqual(self.read("TASKS.md"), task_file(open_=["- [ ] W-4 Waits", "- [ ] W-5 Also"],
                                                           done=[f"- [x] W-3 Blocker — done {TODAY} — done"]))
 
-    def test_done_entries_keep_their_lists_and_other_sessions_lines_stay_unstaged(self):
+    def test_done_entries_keep_their_lists(self):
         old = "- [x] W-1 Old — done 2026-11-30 — ok — Blocked by: W-3"
         self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Blocker", "- [ ] W-4 Closed too — Blocked by: W-3"],
                                          open_=["- [ ] W-5 Waits — Blocked by: W-3"], done=[old]))
@@ -167,29 +161,15 @@ class CloseClearsBlockedBy(TaskRepo):
         self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Blocker", "- [ ] W-4 Closed too — Blocked by: W-3"],
                                          open_=["- [ ] W-6 Their new one", "- [ ] W-5 Waits — Blocked by: W-3"],
                                          done=[old]))
+        self.commit()
         r = self.run_task("close", "W-3", "done", "--also", "W-4", "dropped")
         self.assertEqual(r.returncode, 0, r.stderr)
         done = [f"- [x] W-3 Blocker — done {TODAY} — done",
                 f"- [x] W-4 Closed too — Blocked by: W-3 — done {TODAY} — dropped", old]
         self.assertEqual(self.read("TASKS.md"), task_file(open_=["- [ ] W-6 Their new one", "- [ ] W-5 Waits"],
                                                           done=done))
-        self.assertEqual(self.staged("TASKS.md"), task_file(open_=["- [ ] W-5 Waits"], done=done))
+        self.assertEqual(git(self.root, "show", "HEAD:TASKS.md").stdout, self.read("TASKS.md"))
         self.assertIn("cleared W-3 from Blocked by of W-5", r.stdout)
-        self.assertIn("staged W-5 in TASKS.md", r.stdout)
-
-    def test_a_failed_index_write_names_the_cleared_entries_in_the_stage_command(self):
-        import task
-        self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Blocker"],
-                                         open_=["- [ ] W-4 Waits — Blocked by: W-3"]))
-        self.commit()
-        err = io.StringIO()
-        locked = task.NotStaged("git update-index failed: locked")
-        with mock.patch.object(task.Index, "write_all", side_effect=locked), \
-                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
-            code = task.main(["--root", self.root, "close", "W-3", "x"])
-        self.assertEqual(code, 3)
-        self.assertIn("stage W-3 W-4`", err.getvalue())
-
 
 class CloseRefuses(TaskRepo):
     def setUp(self):
@@ -218,10 +198,6 @@ class CloseRefuses(TaskRepo):
         self.blocked("- [ ] W-4 Waits — Blocked by: W-3")
         self.assert_refused(self.run_task("close", "W-3", "x", "--also", "W-9", "y"), "W-9: no entry")
 
-    def test_a_cleared_entry_whose_id_occurs_twice(self):
-        self.blocked("- [ ] W-4 Waits — Blocked by: W-3", "- [ ] W-4 Again — Blocked by: W-3")
-        self.assert_refused(self.run_task("close", "W-3", "x"), "W-4: several entries in TASKS.md")
-
     def test_unknown_id(self):
         self.assert_refused(self.run_task("close", "W-9", "x"), "W-9: no entry")
 
@@ -237,19 +213,19 @@ class CloseRefuses(TaskRepo):
     def test_an_id_named_twice(self):
         self.assert_refused(self.run_task("close", "W-3", "a", "--also", "W-3", "b"), "W-3 named more than once")
 
-    def test_a_staging_refusal_comes_before_any_write(self):
-        # The staging needs git: take it away.
+    def test_a_folder_git_cannot_read_is_refused_before_any_write(self):
+        # The commit needs git: take it away.
         os.rename(os.path.join(self.root, ".git"), os.path.join(self.root, "git-away"))
         r = self.run_task("close", "W-3", "x")
         os.rename(os.path.join(self.root, "git-away"), os.path.join(self.root, ".git"))
         self.assertEqual(r.returncode, 1)
-        self.assertIn("not inside a git repository", r.stderr)
+        self.assertIn("no branch tracker", r.stderr)
         self.assertEqual(self.read("TASKS.md"), self.text)
         self.assertEqual(self.read("TASKS_Done.md"), HISTORY_HEAD)
 
-    def test_a_locked_index_is_refused_before_any_write(self):
+    def test_a_failed_commit_changes_nothing(self):
         write_file(self.root, ".git/index.lock", "")
-        self.assert_refused(self.run_task("close", "W-3", "x"), "the git index is locked")
+        self.assert_refused(self.run_task("close", "W-3", "x"), "git could not commit the change")
 
     def test_more_than_ten_closes_at_once(self):
         entries = [f"- [ ] W-{n} Task {n}" for n in range(10, 21)]
@@ -282,98 +258,6 @@ class CloseRefuses(TaskRepo):
         self.assertEqual(self.read("TASKS_Done.md"), HISTORY_HEAD)
 
 
-class Stage(TaskRepo):
-    def test_close_stages_its_lines_but_not_another_sessions(self):
-        self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Mine — started 2026-12-01", "- [ ] W-4 Theirs"],
-                                         open_=["- [ ] W-5 Waiting"]))
-        self.commit()
-        # Another session, uncommitted: a new Open entry and a note under its own entry.
-        self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Mine — started 2026-12-01",
-                                                      "- [ ] W-4 Theirs\n  Next: their step"],
-                                         open_=["- [ ] W-6 Their new one", "- [ ] W-5 Waiting"]))
-        r = self.run_task("close", "W-3", "done")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        mine = f"- [x] W-3 Mine — done {TODAY} — done"
-        self.assertEqual(self.read("TASKS.md"), task_file(
-            in_progress=["- [ ] W-4 Theirs\n  Next: their step"],
-            open_=["- [ ] W-6 Their new one", "- [ ] W-5 Waiting"], done=[mine]))
-        self.assertEqual(self.staged("TASKS.md"), task_file(
-            in_progress=["- [ ] W-4 Theirs"], open_=["- [ ] W-5 Waiting"], done=[mine]))
-        self.assertIn("staged W-3 in TASKS.md", r.stdout)
-
-    def test_a_second_stage_adds_to_the_first(self):
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One", "- [ ] W-2 Two", "- [ ] W-3 Three"]))
-        self.commit()
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One\n  note 1", "- [ ] W-2 Two\n  note 2",
-                                                "- [ ] W-3 Three\n  note 3"]))
-        self.assertEqual(self.run_task("stage", "W-1").returncode, 0)
-        r = self.run_task("stage", "W-3")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.staged("TASKS.md"), task_file(open_=["- [ ] W-1 One\n  note 1", "- [ ] W-2 Two",
-                                                                   "- [ ] W-3 Three\n  note 3"]))
-
-    def test_new_entry_lands_after_its_nearest_staged_neighbour(self):
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One", "- [ ] W-3 Three"]))
-        self.commit()
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One", "- [ ] W-4 Other", "- [ ] W-2 Mine",
-                                                "- [ ] W-3 Three"]))
-        self.assertEqual(self.run_task("stage", "W-2").returncode, 0)
-        self.assertEqual(self.staged("TASKS.md"), task_file(open_=["- [ ] W-1 One", "- [ ] W-2 Mine",
-                                                                   "- [ ] W-3 Three"]))
-
-    def test_first_overflow_stages_the_new_history_and_passes_the_pre_commit_check(self):
-        done = [f"- [x] W-{n} Old {n} — done 2026-11-{n:02d} — ok" for n in range(20, 10, -1)]
-        self.write("TASKS.md", task_file(in_progress=["- [ ] W-30 New"], done=done))
-        self.commit()
-        self.write("TASKS.md", task_file(in_progress=["- [ ] W-30 New"], open_=["- [ ] W-31 Unstaged"],
-                                         done=done))
-        r = self.run_task("close", "W-30", "done")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.staged("TASKS_Done.md"), NEW_HISTORY + done[9] + "\n")
-        self.assertEqual(self.staged("TASKS.md"), task_file(done=[f"- [x] W-30 New — done {TODAY} — done"]
-                                                            + done[:9]))
-        check = subprocess.run([sys.executable, os.path.join(TRACKER, "check_tasks.py"), "--root", self.root,
-                                "--pre-commit"], capture_output=True, text=True)
-        self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
-
-    def test_stage_alone_stages_a_finished_move_into_a_history_not_yet_in_the_index(self):
-        done = [f"- [x] W-{n} Old {n} — done 2026-11-{n:02d} — ok" for n in range(20, 10, -1)]
-        self.write("TASKS.md", task_file(open_=["- [ ] W-30 New"], done=done))
-        self.commit()
-        # Closed by hand: W-30 to the top of Done, the oldest (W-11) into a new history.
-        self.write("TASKS.md", task_file(done=["- [x] W-30 New — done 2026-12-10 — ok"] + done[:9]))
-        self.write("TASKS_Done.md", HISTORY_HEAD + done[9] + "\n")
-        r = self.run_task("stage", "W-30")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn("staged the move of W-11 to TASKS_Done.md", r.stdout)
-        self.assertEqual(self.staged("TASKS_Done.md"), HISTORY_HEAD + done[9] + "\n")
-        self.assertEqual(self.staged("TASKS.md"), self.read("TASKS.md"))
-
-    def test_a_task_file_not_in_the_index_stages_only_its_headings_and_own_entry(self):
-        self.write("TASKS.md", task_file(in_progress=["- [ ] W-1 Mine"], open_=["- [ ] W-2 Theirs"]))
-        r = self.run_task("close", "W-1", "done")
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.staged("TASKS.md"), task_file(done=[f"- [x] W-1 Mine — done {TODAY} — done"]))
-        self.assertEqual(self.read("TASKS.md"), task_file(open_=["- [ ] W-2 Theirs"],
-                                                          done=[f"- [x] W-1 Mine — done {TODAY} — done"]))
-
-    def test_an_id_with_several_entries_is_refused(self):
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One", "- [ ] W-1 Again"]))
-        self.commit()
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One\n  note", "- [ ] W-1 Again"]))
-        r = self.run_task("stage", "W-1")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("W-1 is ambiguous", r.stderr)
-        self.assertEqual(git(self.root, "diff", "--cached", "--name-only").stdout, "")
-
-    def test_unknown_id_is_refused(self):
-        self.write("TASKS.md", task_file(open_=["- [ ] W-1 One"]))
-        self.commit()
-        r = self.run_task("stage", "W-9")
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("W-9: no entry", r.stderr)
-
-
 class Projects(TaskRepo):
     def test_project_id_needs_the_project_when_several_carry_it(self):
         for p in ("a", "b"):
@@ -394,12 +278,12 @@ class Projects(TaskRepo):
         for p in ("a", "b"):
             self.write(f"projects/{p}/TASKS.md", task_file(in_progress=[f"- [ ] T-1 Task of {p}"]))
         self.commit()
-        r = self.run_task("--project", "zz", "stage", "T-1")
+        r = self.run_task("--project", "zz", "close", "T-1", "x")
         self.assertEqual(r.returncode, 1)
         self.assertEqual(r.stderr, "task: T-1: no entry in project zz\n")
         r = self.run_task("--project", "a/", "close", "T-1", "done")
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertEqual(self.staged("projects/a/TASKS.md"),
+        self.assertEqual(git(self.root, "show", "HEAD:projects/a/TASKS.md").stdout,
                          task_file(done=[f"- [x] T-1 Task of a — done {TODAY} — done"]))
 
 
@@ -439,11 +323,20 @@ class TrackerFolder(TaskRepo):
                 self.assertEqual(self.read("TASKS.md"), task_file(open_=["- [ ] W-1 Stale copy in the checkout"]))
                 self.assertEqual(git(self.root, "status", "--porcelain").stdout, "")
 
-    def test_stage_is_refused_in_the_tracker(self):
-        """W-110: in a tracker folder every change is committed at once, so there is nothing to stage."""
-        r = self.run_task("stage", "W-1")
+    def test_a_repository_without_a_tracker_branch_is_refused_and_nothing_changes(self):
+        """W-117: the old layout (task files on the working branch, staged by entry) is gone."""
+        repo = os.path.join(os.path.realpath(self._tmp.name), "old")
+        os.makedirs(repo)
+        git(repo, "init", "-q", "-b", "main")
+        write_config(repo)
+        before = task_file(in_progress=["- [ ] W-1 Build — started 2026-12-01"])
+        write_file(repo, "TASKS.md", before)
+        r = subprocess.run([sys.executable, TASK, "--root", repo, "close", "W-1", "built"], capture_output=True,
+                           text=True, timeout=30)
         self.assertEqual(r.returncode, 1)
-        self.assertIn("commits each change", r.stderr)
+        self.assertIn("no branch tracker", r.stderr)
+        with open(os.path.join(repo, "TASKS.md"), encoding="utf-8") as f:
+            self.assertEqual(f.read(), before)
 
 
 if __name__ == "__main__":

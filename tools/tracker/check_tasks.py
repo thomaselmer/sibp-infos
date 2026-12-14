@@ -13,15 +13,15 @@ problem as a warning, since nothing is refused at session start (the pre-commit 
 
 Pre-commit mode (--pre-commit): checks the staged task files against HEAD, prints only the problems that refuse
 a commit and exits 1 when there are any. In a repository with a tracker folder, a commit made outside it that adds a
-task file or a Done history is refused (W-113), the task-file patterns read from the tracker folder's `tracker.toml`;
-a working branch without its own `tracker.toml` is then judged on that alone.
+task file or a Done history is refused (W-113). The config is the tracker folder's `tracker.toml` when the repository
+has one (tasklib.config_path), also for a working branch without its own.
 
 Full mode reads the task files of the repository's tracker folder (its worktree on branch `tracker`, W-107) when it
 has one, shown relative to the root (`../<checkout>-tracker/TASKS.md`); specs stay in the root's checkout. Pre-commit
 mode checks the staged files of the root's checkout.
 
-Both modes also check specs and their grilling records (`grilling.py`, W-95): pre-commit every staged spec, full
-mode only the specs that already have a `Grilling sources:` line.
+Specs and their grilling records are checked when `task.py spec` sets `grilled`, `specced` or `ticketed`
+(`grilling.py`, W-107 R5.19), not here: a spec carries no `Status:` line that would mark it (W-117).
 
 A missing or invalid `tracker.toml` is reported on stderr with exit code 2.
 """
@@ -31,7 +31,6 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import grilling  # noqa: E402
 import tasklib  # noqa: E402
 
 
@@ -64,17 +63,10 @@ def report_refusal(problems, root, name):
 
 
 def pre_commit(root):
-    """The pre-commit check of `root` (None: the nearest config above this script); the exit code. A working branch
-    without a config of its own is judged only on the tracker refusal (tasklib.added_on_working_branch). Raises
+    """The pre-commit check of `root` (None: the nearest config above this script); the exit code. Raises
     ConfigError when no config applies or one is invalid."""
-    try:
-        config = tasklib.find_config(root, HERE)
-    except tasklib.ConfigError:
-        added = tasklib.added_on_working_branch(root) if root else None
-        if added is None:
-            raise
-        return report_refusal(added, os.path.abspath(root), "check-tasks")
-    problems = tasklib.check_staged(config) + grilling.check_staged_specs(config)
+    config = tasklib.find_config(root, HERE)
+    problems = tasklib.check_staged(config)
     return report_refusal(problems, config.root, f"{config.name} check-tasks")
 
 
@@ -94,7 +86,7 @@ def main(argv=None):
         print(f"check-tasks: {e}", file=sys.stderr)
         return 2
     root = config.root
-    problems = tasklib.check_workspace(tasklib.tracker_config(config)) + grilling.check_workspace_specs(config)
+    problems = tasklib.check_workspace(tasklib.tracker_config(config))
     if args.group_specs:
         problems = group_by_spec(problems)
     for p in problems:

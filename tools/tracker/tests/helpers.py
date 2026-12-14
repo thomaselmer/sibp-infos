@@ -85,10 +85,10 @@ def run_check(root, *args):
     return subprocess.run([sys.executable, CHECK, "--root", root, *args], capture_output=True, text=True)
 
 
-def grilled_spec(status, owner, record):
-    """The smallest spec the commit gate passes (W-95): `Grilling sources:` naming `record`, the `status` line and
-    Andreas's scenarios owned by `owner`. The format itself is tested in test_grilling.py."""
-    return (f"Grilling sources: `{record}`\n\n{status}\n\n## Andreas's scenarios\n\nOwned by: {owner}\n\n"
+def grilled_spec(owner, record):
+    """The smallest spec whose grilling check passes (W-95): `Grilling sources:` naming `record` and Andreas's
+    scenarios owned by `owner`. The format itself is tested in test_grilling.py."""
+    return (f"Grilling sources: `{record}`\n\n## Andreas's scenarios\n\nOwned by: {owner}\n\n"
             "- A case.\n")
 
 

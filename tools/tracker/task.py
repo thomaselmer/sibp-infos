@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Change ticket entries of a repository's task files: the one way agents change ticket state (W-87, W-110).
+"""Change ticket entries in a repository's tracker folder: the one way agents change ticket state (W-110).
 
 Usage:
     task.py [--root <repo>] [--project <name>] <command> ...
@@ -20,7 +20,6 @@ Usage:
     move <id> <section>                     move an open entry to the end of a section (Blocked and back; into In
                     progress only an entry claimed before; Done only through close)
     close <id> "<outcome>" [--also <id> "<outcome>"]...
-    stage <id>...                           (no tracker folder only)
 
 close  turns each named entry into `- [x] <id> <title> — done <today> — <outcome>` (a trailing `— started <date>`
        dropped, indented lines kept) at the top of Done, moves the Done entries beyond the last 10 to the top of the
@@ -28,23 +27,18 @@ close  turns each named entry into `- [x] <id> <title> — done <today> — <out
        rest joined by ", "; an emptied list dropped from its separator on, an indented line holding only it dropped;
        Done entries untouched; W-99). It reads each file once, refuses when one changed before it writes, writes
        `TASKS_Done.md` before `TASKS.md` and replaces each file atomically.
-stage  stages only the named entries (title line and indented lines) and the finished overflow moves of their task
-       files: the staged version is the index version (a file not in the index: its headings) with these entries
-       placed as in the working file. Other sessions' uncommitted lines outside these entries stay unstaged. An ID
-       with several entries in its file is refused. The working files are not touched.
-
 Every change keeps today's checker rules: it is refused when it brings in a problem the pre-commit check refuses
 (tasklib.check_change: forward-only status, claim and close rules, line length, IDs); problems the file had before
 do not refuse it. Every check runs before the first write: a refusal leaves the files, the index and the branch
-unchanged. A second task.py waits for the first (a lock in the checkout's git folder, LOCK_WAIT seconds).
+unchanged. A second task.py waits for the first (a lock in the tracker folder's git folder, LOCK_WAIT seconds).
 
-Tracker folder (W-107, W-110): when the repository has a worktree on branch `tracker`, every command works on the
-task files of that folder, from any checkout, and commits its change there at once (one commit per change); it
-refuses while the folder holds uncommitted edits (a person's hand edits) and names each file and its lines; `stage`
-is refused there. A repository with a branch `tracker` (local, or on a remote in a fresh clone) but no checkout of it
-gets the folder `<main checkout>-tracker` first. Without such a branch the commands write the checkout's task files
-and stage only the entries they touched, as `stage` does (a cleared entry of `close` staged whole, another session's
-uncommitted line in it too); the commit stays the agent's step.
+Tracker folder (W-107, W-110): every command works on the task files of the repository's worktree on branch
+`tracker`, from any checkout, and commits its change there at once (one commit per change; the commit skips the
+pre-commit hook, since task.py has checked the change itself and judges only what it brings in). It refuses while
+the folder holds uncommitted edits (a person's hand edits) and names each file and its lines. A repository with a
+branch `tracker` (local, or on a remote in a fresh clone) but no checkout of it gets the folder
+`<main checkout>-tracker` first. A repository without such a branch is refused (W-117: the old layout, task files on
+the working branch, is gone).
 
 The tracker branch is synced with its remote (its upstream, else `origin`, which the first push makes its upstream;
 none: no sync) under the lock (W-111): before the change task.py fetches it and rebases the local commits onto it, so
@@ -57,8 +51,7 @@ commands that resolve it; after the commit a `note:` line names them and the cha
 The repository is `--root`, else the nearest folder with a `tracker.toml` from the current folder upward, else the
 one this script lives in. `--project` picks the project file of a `*` row (`projects/*/TASKS.md`) for an ID that
 several projects carry, and the file `add` writes to.
-Exit codes: 0 done; 1 refused, one line `task: <reason>` and nothing changed; 2 wrong usage; 3 the files were
-written but git could not stage them (one line naming the `stage` command to run).
+Exit codes: 0 done; 1 refused, one line `task: <reason>` and nothing changed; 2 wrong usage.
 """
 import argparse
 import collections
@@ -66,7 +59,6 @@ import contextlib
 import datetime
 import os
 import re
-import shlex
 import sys
 import time
 from dataclasses import dataclass, field
@@ -90,10 +82,6 @@ class Refusal(Exception):
     """A reason to refuse; nothing has been changed yet."""
 
 
-class NotStaged(Exception):
-    """The index write failed after `close` wrote the working files (exit code 3)."""
-
-
 one_line = tasklib.one_line
 
 
@@ -107,22 +95,7 @@ class FileChange:
     text: str
     history: Optional[str]          # None: the history stays as it is
     closed: list = field(default_factory=list)      # the IDs closed, in order
-    cleared: list = field(default_factory=list)     # open entries whose `Blocked by` lost a closed ID (W-99)
-    edited: list = field(default_factory=list)      # the IDs another command changed or added
     messages: list = field(default_factory=list)
-
-    @property
-    def touched(self):
-        """The IDs whose entries this change touches: the ones `stage` stages in a checkout's task file."""
-        return list(dict.fromkeys(self.closed + self.cleared + self.edited))
-
-
-@dataclass
-class IndexWrite:
-    path: str
-    text: str
-    mode: Optional[str]             # the index's file mode; None: not in the index yet
-    blob: Optional[str] = None      # the text's blob, set by Index.prepare
 
 
 # --- line blocks -------------------------------------------------------------------------------------------------
@@ -266,12 +239,9 @@ def clear_blocked_by(config, path, lines, change):
                 cleared_from[item][entry.id] = None
                 edits.append(no)
     drop_from_blocked_by(lines, edits, closed)
-    entries = {}
     for tid, ids in cleared_from.items():
         if ids:
             change.messages.append(f"cleared {tid} from Blocked by of {', '.join(ids)}")
-            entries.update(ids)
-    change.cleared = list(entries)
 
 
 def plan_close(config, files, closes, project):
@@ -452,111 +422,9 @@ def add(config, prefix, text, section, extra, project):
     lines = lines_of(text_read)
     at = section_end(config, path, lines, section)
     lines[at:at] = [f"- [ ] {tid} {text}\n"] + [f"  {line}\n" for line in extra]
-    change = FileChange(path, history_path, text_read, history_read, "".join(lines), None, edited=[tid],
+    change = FileChange(path, history_path, text_read, history_read, "".join(lines), None,
                         messages=[f"added {tid} in {config.shown(path)}"])
     return apply(config, [change], f"add {tid}")
-
-
-# --- stage -------------------------------------------------------------------------------------------------------
-
-class Index:
-    """The git index of the repository that holds the config's root."""
-
-    def __init__(self, config):
-        top = tasklib.git(config.root, "rev-parse", "--show-toplevel", text=True)
-        if top.returncode != 0:
-            raise Refusal(f"{config.root} is not inside a git repository")
-        self.config, self.top = config, os.path.realpath(top.stdout.strip())
-        self.read = tasklib.git_reader(config.root)
-
-    def rel(self, path):
-        return os.path.relpath(os.path.realpath(path), self.top).replace(os.sep, "/")
-
-    def mode(self, path):
-        listed = tasklib.git(self.top, "ls-files", "-s", "--", self.rel(path), text=True)
-        return listed.stdout.split()[0] if listed.returncode == 0 and listed.stdout.strip() else None
-
-    def prepare(self, writes):
-        """Store each write's text as a blob (changes no file and not the index) and check that the index is not
-        locked: the checks of a later `write_all`, run before the first write."""
-        for item in writes:
-            blob = tasklib.git(self.top, "hash-object", "-w", "--stdin", input=item.text.encode("utf-8"))
-            if blob.returncode != 0:
-                raise Refusal(f"git hash-object failed: {one_line(blob.stderr.decode('utf-8', 'replace'))}")
-            item.blob = blob.stdout.decode().strip()
-        lock = tasklib.git(self.top, "rev-parse", "--path-format=absolute", "--git-path", "index.lock", text=True)
-        if lock.returncode == 0 and os.path.exists(lock.stdout.strip()):
-            raise Refusal(f"the git index is locked ({lock.stdout.strip()}); another git command is running or "
-                          f"crashed")
-
-    def write_all(self, writes):
-        """Stage every prepared write in one `git update-index` call: all of them or none."""
-        info = "".join(f"{item.mode or '100644'} {item.blob}\t{self.rel(item.path)}\n" for item in writes)
-        done = tasklib.git(self.top, "update-index", "--add", "--index-info", text=True, input=info)
-        if done.returncode != 0:
-            raise NotStaged(f"git update-index failed: {one_line(done.stderr)}")
-
-
-def without_entries(path, text, config):
-    """`text` with every entry removed: the base of a file not yet in the index (its headings and intro)."""
-    lines = lines_of(text)
-    for e in reversed(entries_of(path, lines, config)):
-        take_block(lines, e)
-    return "".join(lines)
-
-
-def place(config, path, base, working, ids, moved_out=()):
-    """`base` (index text) with the entries `moved_out` removed and the entries `ids` placed as in `working`: in
-    their working section after the nearest entry before them there that the base also has, else at the section's
-    start."""
-    lines = lines_of(base)
-
-    def remove(tid):
-        for e in reversed([e for e in entries_of(path, lines, config) if e.id == tid]):
-            take_block(lines, e)
-
-    for tid in moved_out:
-        remove(tid)
-    w_lines = lines_of(working)
-    w_entries = entries_of(path, w_lines, config)
-    for entry in sorted((e for e in w_entries if e.id in ids), key=lambda e: e.line):
-        remove(entry.id)
-        here = {e.id: e for e in entries_of(path, lines, config) if e.section == entry.section}
-        before = [e for e in w_entries if e.section == entry.section and e.line < entry.line and e.id in here]
-        at = block_end(here[before[-1].id]) if before else section_start(lines, entry.section)
-        lines[at:at] = w_lines[entry.lines[0][0] - 1:block_end(entry)]
-    return "".join(lines)
-
-
-def plan_stage(config, index, path, ids, working, history_working):
-    """([IndexWrite], messages) that stage the entries `ids` of one task file, given its working texts, and the
-    finished overflow moves into its Done history."""
-    shown = tasklib.shown_path(path, config.root)
-    base = index.read(path)
-    if base is None:
-        base = without_entries(path, working, config)
-    w_list = [e.id for e in parse_tasks(path, working, config=config).entries]
-    w_ids = set(w_list)
-    for tid in ids:
-        if tid not in w_ids:
-            raise Refusal(f"{tid}: no entry in {shown}")
-        if w_list.count(tid) > 1:      # `place` places one entry per ID (W-99 review P3)
-            raise Refusal(f"{tid}: several entries in {shown}; give each its own ID first")
-    history_path = tasklib.done_history_path(path)
-    h_ids = {e.id for e in parse_tasks(history_path, history_working or "", config=config).entries}
-    moved = [e.id for e in parse_tasks(path, base, config=config).entries
-             if e.section == DONE_SECTION and e.id not in w_ids and e.id in h_ids]
-    writes, messages = [], []
-    if moved:
-        h_base = index.read(history_path)
-        if h_base is None:
-            h_base = without_entries(history_path, history_working, config)
-        writes.append(IndexWrite(history_path, place(config, history_path, h_base, history_working, set(moved)),
-                                 index.mode(history_path)))
-        messages += [f"staged the move of {tid} to {DONE_HISTORY}" for tid in moved]
-    writes.append(IndexWrite(path, place(config, path, base, working, set(ids), moved), index.mode(path)))
-    messages += [f"staged {tid} in {shown}" for tid in ids]
-    return writes, messages
 
 
 class TaskFiles:
@@ -577,13 +445,6 @@ class TaskFiles:
             where = f"project {project}" if project else f"the task files of {self.config.name}"
             raise Refusal(f"{tid}: no entry in {where}")
         return found[0]
-
-    def group(self, ids, project):
-        """path -> [id] of the IDs, without repeats."""
-        groups = {}
-        for tid in dict.fromkeys(ids):
-            groups.setdefault(self.lookup(tid, project).path, []).append(tid)
-        return groups
 
 
 # --- commands ----------------------------------------------------------------------------------------------------
@@ -645,7 +506,7 @@ def commit_changes(config, changes, subject, messages):
     paths = [p for c in changes for p in ((c.history_path,) if c.history is not None else ()) + (c.path,)]
     added = tasklib.git(config.root, "add", "--", *paths, text=True)
     done = added if added.returncode != 0 else tasklib.git(
-        config.root, "commit", "-q", "-F", "-", "--", *paths, text=True,
+        config.root, "commit", "-q", "--no-verify", "-F", "-", "--", *paths, text=True,
         input=subject + "\n\n" + "".join(m + "\n" for m in messages))
     if done.returncode != 0:
         for c in changes:
@@ -691,36 +552,19 @@ def check_rules(config, changes):
         raise Refusal("; ".join(f"{config.shown(p.path)}:{p.line}: {p.message}" for p in problems))
 
 
-def apply(config, changes, subject, options=""):
-    """Check the changes against the rules, then commit them (tracker folder) or write and stage their entries (a
-    checkout's task files); every check runs before the first write. Returns the messages. `options`: the command
-    line's `--root`/`--project`, repeated in the `stage` command a failed index write names."""
+def apply(config, changes, subject):
+    """Check the changes against the rules, then commit them in the tracker folder; every check runs before the
+    first write. Returns the messages."""
     check_rules(config, changes)
     messages = [m for c in changes for m in c.messages]
-    if config.in_tracker:
-        commit_changes(config, changes, subject, messages)
-        return messages
-    index = Index(config)
-    writes = []
-    for c in changes:
-        history = c.history if c.history is not None else c.history_read
-        w, m = plan_stage(config, index, c.path, c.touched, c.text, history)
-        writes += w
-        messages += m
-    index.prepare(writes)
-    write_changes(config, changes)
-    try:
-        index.write_all(writes)
-    except NotStaged as e:
-        ids = " ".join(tid for c in changes for tid in c.touched)
-        raise NotStaged(f"{e}; the files are written but not staged: run `task.py {options}stage {ids}`") from None
+    commit_changes(config, changes, subject, messages)
     return messages
 
 
-def close(config, closes, project, options=""):
-    """Close (see the module doc) and commit or stage. Returns messages."""
+def close(config, closes, project):
+    """Close (see the module doc) and commit. Returns messages."""
     changes = plan_close(config, TaskFiles(config), closes, project)
-    return apply(config, changes, "close " + " ".join(tid for tid, _ in closes), options)
+    return apply(config, changes, "close " + " ".join(tid for tid, _ in closes))
 
 
 # --- entry edits -------------------------------------------------------------------------------------------------
@@ -770,7 +614,7 @@ def edit_entry(config, files, tid, project, edit, message):
     lines = lines_of(text)
     edit(lines, found[0], tf)
     history_path = tasklib.done_history_path(tf.path)
-    return FileChange(tf.path, history_path, text, read_file(history_path), "".join(lines), None, edited=[tid],
+    return FileChange(tf.path, history_path, text, read_file(history_path), "".join(lines), None,
                       messages=[f"{message} in {config.shown(tf.path)}"])
 
 
@@ -822,27 +666,10 @@ def check_spec_doc(config, tf, entry, word, doc):
                       f"spec in the entry first")
     if not os.path.isfile(path):
         raise Refusal(f"{tid}: spec document {doc} not found in {checkout}")
-    problems = grilling.check_spec(path, read_file, config, as_spec=True)
+    problems = grilling.check_spec(path, read_file, config)
     if problems:
         raise Refusal(f"{tid}: '{word}' refused, the grilling records of {doc} do not hold: "
                       + "; ".join(f"{os.path.relpath(p.path, checkout)}:{p.line}: {p.message}" for p in problems))
-
-
-def stage(config, ids, project):
-    files = TaskFiles(config)
-    index = Index(config)
-    writes, messages = [], []
-    for path, items in files.group(ids, project).items():
-        w, m = plan_stage(config, index, path, items, files.texts[path],
-                          read_file(tasklib.done_history_path(path)))
-        writes += w
-        messages += m
-    index.prepare(writes)
-    try:
-        index.write_all(writes)
-    except NotStaged as e:
-        raise Refusal(str(e)) from None     # stage writes no working file: nothing changed
-    return messages
 
 
 @contextlib.contextmanager
@@ -898,19 +725,16 @@ except ImportError:          # Windows
 def open_tracker(config):
     """(config, messages): `config` moved into the repository's tracker folder (tasklib.tracker_config). When the
     repository has a branch `tracker` (local, else on a remote: a fresh clone) but no checkout of it, the folder
-    `<main checkout>-tracker` is created first (W-110). Without such a branch the config stays as it is: the task
-    files of the checkout are used (until the repository is migrated)."""
+    `<main checkout>-tracker` is created first (W-110). Without such a branch the repository is refused (W-117)."""
     moved = tasklib.tracker_config(config)
     if moved.in_tracker:
         return moved, []
     top = tasklib.find_up(os.path.realpath(config.root), ".git", os.path.exists)
-    folders = tasklib.git_folders(top) if top else None
-    if folders is None:
-        return config, []
     refs = tasklib.git(top, "for-each-ref", "--format=%(refname)", f"refs/heads/{tasklib.TRACKER_BRANCH}",
-                       f"refs/remotes/*/{tasklib.TRACKER_BRANCH}", text=True).stdout.split()
+                       f"refs/remotes/*/{tasklib.TRACKER_BRANCH}", text=True).stdout.split() if top else []
     if not refs:
-        return config, []
+        raise Refusal(f"{config.root} has no branch {tasklib.TRACKER_BRANCH}: ticket state lives in a tracker folder "
+                      f"(W-107); ask {' or '.join(config.deciders)} to set one up")
     local = f"refs/heads/{tasklib.TRACKER_BRANCH}"
     folder = (tasklib.main_checkout(top) or top) + "-tracker"
     if os.path.lexists(folder):
@@ -1032,10 +856,8 @@ def default_root():
 
 
 def run(config, args):
-    """Run the command of `args` on `config` under the lock; returns its messages. In the tracker folder the branch
-    is synced with its remote before and after the change (W-111)."""
-    if not config.in_tracker:
-        return command(config, args)
+    """Run the command of `args` on `config` under the lock; returns its messages. The tracker branch is synced with
+    its remote before and after the change (W-111)."""
     sync = Sync.of(refuse_uncommitted(config))
     if sync is None:
         return command(config, args)
@@ -1046,8 +868,6 @@ def run(config, args):
 
 def command(config, args):
     """Run the command of `args` on `config`; returns its messages."""
-    if args.command == "stage":
-        return stage(config, args.ids, args.project)
     if args.command == "move":
         return move(config, args.id, args.section, args.project)
     if args.command == "add":
@@ -1066,16 +886,12 @@ def command(config, args):
         return set_spec(config, args.id, args.word, args.evidence, args.doc, args.project)
     closes = [(args.id, args.outcome)] + [tuple(a) for a in args.also]
     closes = [(tid, one_line_text(outcome, f"{tid}: the outcome")) for tid, outcome in closes]
-    options = "".join(f"--{name} {shlex.quote(value)} " for name, value in
-                      (("root", args.root), ("project", args.project)) if value)
-    return close(config, closes, args.project, options)
+    return close(config, closes, args.project)
 
 
 def run_command(config, args):
     """Open the tracker folder (creating it when missing) and run a ticket command there under the lock."""
     config, created = open_tracker(config)
-    if config.in_tracker and args.command == "stage":
-        raise Refusal("nothing to stage: in the tracker folder task.py commits each change at once")
     with locked(config):
         return created + run(config, args)
 
@@ -1089,8 +905,6 @@ def main(argv=None):
     p_close.add_argument("id")
     p_close.add_argument("outcome")
     p_close.add_argument("--also", nargs=2, action="append", default=[], metavar=("ID", "OUTCOME"))
-    p_stage = sub.add_parser("stage", help="stage only the named entries (no tracker folder only)", description="stage only the named entries (no tracker folder only)")
-    p_stage.add_argument("ids", nargs="+")
     p_status = sub.add_parser("status", help="set [status: <word> <evidence>]", description="set [status: <word> <evidence>]")
     p_status.add_argument("id")
     p_status.add_argument("word")
@@ -1119,9 +933,6 @@ def main(argv=None):
     p_add.add_argument("text")
     p_add.add_argument("--section", default="Open")
     p_add.add_argument("--line", action="append", default=[])
-    sub.add_parser("migrate", help="move the repository's ticket state onto the branch tracker (once)",
-                   description="move the task files, Done histories, tooling and spec status lines onto the orphan "
-                               "branch tracker in <checkout>-tracker and remove them from the working branch")
     args = parser.parse_args(argv)
     if args.project is not None:
         args.project = args.project.strip("/")     # `projects/p/` typed as `p/`
@@ -1133,21 +944,10 @@ def main(argv=None):
             config = tasklib.load_config(root)
         except tasklib.ConfigError as e:
             raise Refusal(str(e)) from None
-        if args.command == "migrate":
-            import migrate
-            try:
-                with locked(config):
-                    messages = migrate.migrate(config, Sync.of)
-            except migrate.Refusal as e:
-                raise Refusal(str(e)) from None
-        else:
-            messages = run_command(config, args)
+        messages = run_command(config, args)
     except Refusal as e:
         print(f"task: {e}", file=sys.stderr)
         return 1
-    except NotStaged as e:
-        print(f"task: {e}", file=sys.stderr)
-        return 3
     for m in messages:
         print(m)
     return 0

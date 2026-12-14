@@ -1,7 +1,7 @@
 """Tests for grilling.py: a spec's grilling sources, its records and their answer traces (W-95).
 
-S1: `grilling.check_spec` on a throw-away workspace. S2: `check_tasks.py --pre-commit` on a fixture repository.
-S3: `check_tasks.py --warnings` (session start).
+`grilling.check_spec` on a throw-away workspace: the check `task.py spec` runs on the spec it names (W-107 R5.19);
+the spec carries no `Status:` line (W-117). The pre-commit and session-start checks of specs are gone with it.
 Run from the tracker folder: python3 -m unittest discover -s tests
 """
 import os
@@ -10,7 +10,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import TRACKER, git, run_check, tasks, write_config, write_file  # noqa: E402
+from helpers import TRACKER, tasks, write_config, write_file  # noqa: E402
 if TRACKER not in sys.path:
     sys.path.insert(0, TRACKER)
 import grilling  # noqa: E402
@@ -24,8 +24,6 @@ SPEC_TEXT = """\
 
 Grilling sources: `T-5_Grilling.md`
 Other sources: the T-4 review in `TASKS.md`.
-
-Status: grilled (docs/T-5_Grilling.md, Andreas 2026-12-14)
 
 ## Readers
 
@@ -111,15 +109,9 @@ class CheckSpecTest(GrillingFixture):
         config = tasklib.load_config(self.root)
         self.assertEqual(grilling.check_spec(SPEC, tasklib.read_file, config), [])
 
-    def test_a_document_that_is_no_spec_is_not_checked(self):
-        self.write("projects/p/docs/Notes.md", "# Notes\n\nStatus: draft\n")
-        self.assertEqual(self.problems("projects/p/docs/Notes.md"), [])
-
-    def test_a_confirmed_diagnosis_needs_no_grilling_sources(self):
-        # W-104 R1.4: a /diagnosing-bugs diagnosis passes the gate without a grilling record.
-        self.write("projects/p/docs/T-7_Diagnosis.md",
-                   "# T-7 Diagnosis\n\nStatus: diagnosed (TASKS.md T-7, Andreas 2026-12-14)\n")
-        self.assertEqual(self.problems("projects/p/docs/T-7_Diagnosis.md"), [])
+    def test_a_spec_that_does_not_exist_is_refused(self):
+        found = self.problems("projects/p/docs/Missing_Spec.md")
+        self.assertEqual([p.message for p in found], ["spec not found"])
 
     def test_a_spec_without_grilling_sources_is_refused(self):
         self.replace(SPEC, "Grilling sources: `T-5_Grilling.md`\n", "")
@@ -256,76 +248,6 @@ class CheckSpecTest(GrillingFixture):
     def test_scenarios_owned_by_an_unknown_ticket_are_refused(self):
         self.replace(SPEC, "Owned by: T-7", "Owned by: T-70")
         self.assertOne(SPEC, "T-70", "no task")
-
-
-class PreCommitTest(GrillingFixture):
-    """S2: the commit gate refuses a staged spec whose records do not hold (R3.10, R3.11)."""
-
-    def setUp(self):
-        super().setUp()
-        git(self.root, "init", "-q")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "-m", "base")
-
-    def commit_check(self, *paths):
-        git(self.root, "add", *paths)
-        return run_check(self.root, "--pre-commit")
-
-    def test_a_staged_spec_whose_trace_fails_refuses_the_commit(self):
-        self.replace(RECORD, "deferred to T-8", "deferred to T-99")
-        self.replace(SPEC, "## Readers", "## Readers\n\nAmended.")
-        r = self.commit_check(SPEC, RECORD)
-        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
-        self.assertIn(f"{RECORD}:", r.stdout)
-        self.assertIn("T-99", r.stdout)
-
-    def test_the_staged_record_is_judged_not_the_working_tree(self):
-        self.replace(SPEC, "## Readers", "## Readers\n\nAmended.")
-        git(self.root, "add", SPEC)
-        self.replace(RECORD, "deferred to T-8", "deferred to T-99")   # unstaged
-        self.assertEqual(run_check(self.root, "--pre-commit").returncode, 0)
-
-    def test_a_staged_spec_that_holds_passes(self):
-        self.replace(SPEC, "## Readers", "## Readers\n\nAmended.")
-        r = self.commit_check(SPEC)
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-
-    def test_an_untouched_spec_is_not_checked(self):
-        self.write("projects/p/docs/Old_Spec.md", "# Old\n\nStatus: grilled (x, Andreas 2026-01-01)\n")
-        git(self.root, "add", "-A")
-        git(self.root, "commit", "-q", "--no-verify", "-m", "old spec")
-        self.write("projects/p/docs/Note.md", "# Note\n")
-        self.assertEqual(self.commit_check("projects/p/docs/Note.md").returncode, 0)
-
-    def test_an_amended_spec_without_sources_refuses_the_commit(self):
-        self.replace(SPEC, "Grilling sources: `T-5_Grilling.md`\n", "")
-        r = self.commit_check(SPEC)
-        self.assertEqual(r.returncode, 1)
-        self.assertIn("Grilling sources", r.stdout)
-
-
-class SessionStartTest(GrillingFixture):
-    """S3: session start warns only for specs that already have a `Grilling sources:` line (R7.26)."""
-
-    def setUp(self):
-        super().setUp()
-        git(self.root, "init", "-q")
-        git(self.root, "add", "-A")
-
-    def test_a_failing_spec_with_sources_is_a_warning(self):
-        self.replace(RECORD, "deferred to T-8", "deferred to T-99")
-        r = run_check(self.root, "--group-specs", "--warnings")
-        self.assertEqual(r.returncode, 0)
-        self.assertIn(f"{RECORD}:", r.stdout)
-        self.assertIn("warning: R1.2b", r.stdout)
-
-    def test_a_spec_without_sources_stays_silent(self):
-        self.replace(SPEC, "Grilling sources: `T-5_Grilling.md`\n", "")
-        self.replace(RECORD, "deferred to T-8", "deferred to T-99")
-        self.assertEqual(run_check(self.root, "--group-specs", "--warnings").stdout, "")
-
-    def test_a_holding_spec_is_silent(self):
-        self.assertEqual(run_check(self.root, "--group-specs", "--warnings").stdout, "")
 
 
 if __name__ == "__main__":

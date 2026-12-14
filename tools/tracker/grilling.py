@@ -1,6 +1,8 @@
 """Grilling records and their answer traces, checked against the spec they feed (W-95, `docs/W-95_Grilling.md`).
 
-A spec is a document whose first `Status:` line (`tasklib.spec_status`) is `grilled`, `specced` or `ticketed`.
+The check runs when `task.py spec` sets a spec entry to `grilled`, `specced` or `ticketed`, on the spec document the
+entry shows (W-107 R5.19); a spec's status lies in its tracker entry, so no document marks itself as one (W-117).
+Another spec that lists the same record is a document with a `Grilling sources:` line (the spec header).
 Markup read here (the full template: ai-workspace `templates/grilling-record.md`):
 
 - Spec header: one line `Grilling sources:` with backticked paths, comma-separated, relative to the spec's folder; a
@@ -15,12 +17,7 @@ Markup read here (the full template: ai-workspace `templates/grilling-record.md`
   `dropped: "<Andreas's words>"`.
 
 Interface:
-    check_staged_specs(config) -> [Problem]      pre-commit: every spec the commit adds or changes, staged version
-    check_workspace_specs(config) -> [Problem]   session start, full mode: working-tree specs that have a
-                                                 `Grilling sources:` line
-    check_spec(spec_path, read, config, run=None, as_spec=False) -> [Problem]   one spec and its records, all
-                                                 errors; `as_spec`: check it though it has no `Status:` line (its
-                                                 status lies in its tracker entry, W-112; `task.py spec`)
+    check_spec(spec_path, read, config, run=None) -> [Problem]   one spec and its records, all errors
     Run(config, read, names)                     one check run: each file read once, each spec parsed once, each
                                                  project's task IDs loaded once; `names`: the `.md` paths (relative
                                                  to the root) with a `Grilling sources:` line in the version `read`
@@ -29,8 +26,8 @@ Interface:
 A config moved into the tracker folder (tasklib.tracker_config) works too: documents are read in its checkout
 (`Config.docs_top`), task IDs in the tracker's task files (W-112).
 
-`read` (path -> text or None): `tasklib.read_file` for the working tree, `tasklib.git_reader(root)` for the staged
-version. The content of points and traces is not judged; Andreas does that at approval (R3.9).
+`read` (path -> text or None): `tasklib.read_file` for the working tree. The content of points and traces is not
+judged; Andreas does that at approval (R3.9).
 """
 import os
 import re
@@ -107,13 +104,12 @@ class Source:
 
 
 class Doc:
-    """One Markdown file, parsed once: its lines and headings, whether it is a spec, the sources it names."""
+    """One Markdown file, parsed once: its lines and headings and the sources it names (None: no such line)."""
 
     def __init__(self, path, text, config):
         self.path, self.text = path, text
         self.lines = numbered(text)
         self.heads = headings(self.lines)
-        self.is_spec = tasklib.spec_status(path, lambda _: text, config=config).word in tasklib.GRILLED_WORDS
         self.sources_line, self.sources = None, None
         for n, line in self.lines:
             m = SOURCES_RE.match(line)
@@ -173,7 +169,7 @@ class Run:
             self._citing = {}
             for path in self.names:
                 d = self.doc(path)
-                if d is not None and d.is_spec and d.sources:
+                if d is not None and d.sources:
                     for s in d.sources:
                         self._citing.setdefault(s.key, []).append(d)
         return [d for d in self._citing.get(source.key, []) if self.owner(d.path) == project]
@@ -189,13 +185,12 @@ class Run:
         return None
 
 
-def sourced_names(config, staged):
-    """The `.md` paths (relative to the root) that hold a `Grilling sources:` line, found by one `git grep`: in the
-    index (staged), else in the working tree (new files included, git-ignored ones left out); outside git by reading
-    every `.md` below the root. Only these can list a record, so only these are read."""
-    where = ("--cached",) if staged else ("--untracked",)
+def sourced_names(config):
+    """The `.md` paths (relative to the root) that hold a `Grilling sources:` line, found by one `git grep` in the
+    working tree (new files included, git-ignored ones left out); outside git by reading every `.md` below the root.
+    Only these can list a record, so only these are read."""
     top = config.docs_top
-    r = tasklib.git(top, "grep", "-l", "-z", *where, "-F", "-e", SOURCES, "--", "*.md")
+    r = tasklib.git(top, "grep", "-l", "-z", "--untracked", "-F", "-e", SOURCES, "--", "*.md")
     if r.returncode in (0, 1):
         return [n for n in r.stdout.decode("utf-8", "replace").split("\0") if n]
     found = []
@@ -209,37 +204,12 @@ def sourced_names(config, staged):
     return found
 
 
-def check_staged_specs(config):
-    """Pre-commit (R3.10): check_spec over every spec the commit adds or changes, judged in its staged version
-    together with the staged records and task files. A commit without a spec checks nothing."""
-    changed = tasklib.git_lines(config.root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMR",
-                                "-z", "--", "*.md")
-    if not changed:
-        return []
-    run = Run(config, tasklib.git_reader(config.root), sourced_names(config, staged=True))
-    return [p for rel in changed for p in check_spec(os.path.join(config.root, rel), run.read, config, run)]
-
-
-def check_workspace_specs(config):
-    """Session start and full mode (R7.26): check_spec over the working-tree specs that already have a
-    `Grilling sources:` line; the others wait for their next amendment (R4.15)."""
-    names = sourced_names(config, staged=False)
-    run = Run(config, tasklib.read_file, names)
-    problems = []
-    for path in sorted(set(run.names)):
-        d = run.doc(path)
-        if d is not None and d.is_spec and d.sources is not None:
-            problems += check_spec(path, run.read, config, run)
-    return problems
-
-
-def check_spec(spec_path, read, config, run=None, as_spec=False):
-    """Every error of one spec and its records; [] for a document that is no spec, unless `as_spec`: a spec whose
-    status lies in its tracker entry (W-112) has no `Status:` line."""
-    run = run or Run(config, read, sourced_names(config, staged=False))
+def check_spec(spec_path, read, config, run=None):
+    """Every error of one spec (the document `task.py spec` names) and its records."""
+    run = run or Run(config, read, sourced_names(config))
     spec = run.doc(spec_path)
-    if spec is None or not (spec.is_spec or as_spec):
-        return []
+    if spec is None:
+        return [problem(spec_path, 1, "spec not found")]
     fmt = f"format: {tasklib.shown_path(__file__, config.root)}"
     problems = scenario_problems(spec, run)
     if spec.sources is None:

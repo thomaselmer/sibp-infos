@@ -10,7 +10,7 @@ duplicated; an existing entry gets the current matcher and command. A file is wr
 
 Usage:
     hookfiles.py upsert claude|codex <file> <event> <matcher> <marker regex> <command> <comment>
-    hookfiles.py pre-commit <hook file> <checker path from the top level> <mark line> <label>
+    hookfiles.py pre-commit <hook file> <checker path from the top level> <mark line> <label> [<tracker check path>]
     hookfiles.py matcher guard|session claude|codex
     hookfiles.py guard-command claude|codex <repository> <tracker folder from the top level>
 Prints the status: added, updated or same; `pre-commit` prints foreign for a hook without <mark line> and leaves it;
@@ -278,25 +278,30 @@ def upsert_file(tool, path, entries):
     return statuses
 
 
-def pre_commit_body(checker, mark, label):
+def pre_commit_body(checker, mark, label, tracker_check=None):
     """A pre-commit hook that runs `<top>/<checker> --pre-commit --root <top>` (the tracker folder's copy first,
-    `run_tracker_copy`) and never blocks a commit when it cannot run."""
+    `run_tracker_copy`) and never blocks a commit when it cannot run. A commit made in the tracker folder itself
+    runs `<tracker_check>` (the tracker tooling's `check_tasks.py`, its path from the top level as the installer
+    knows it) when given and <checker> is not there (W-117: ai-workspace's `scripts/pre_commit.py` lies only on the
+    working branches). `$t` is the tracker folder, set by tracker_lookup."""
+    in_tracker = (f'[ "$t" = "$top" ] && [ -f "$t/{tracker_check}" ] && '
+                  f'exec python3 "$t/{tracker_check}" --pre-commit --root "$top"\n') if tracker_check else ""
     return f"""#!/bin/sh
 {mark}
 skip() {{ echo "{label}: $1; task lists not checked" >&2; exit 0; }}
 command -v python3 >/dev/null 2>&1 || skip "python3 not found"
 top="$(git rev-parse --show-toplevel)" || skip "no repository top level"
 {run_tracker_copy('"$top"', checker, "--pre-commit")}
-[ -f "$top/{checker}" ] || skip "{checker} not found"
+{in_tracker}[ -f "$top/{checker}" ] || skip "{checker} not found"
 exec python3 "$top/{checker}" --pre-commit --root "$top"
 """
 
 
-def install_pre_commit(path, checker, mark, label):
+def install_pre_commit(path, checker, mark, label, tracker_check=None):
     """Writes the pre-commit hook at `path`; a hook without `mark` is left alone. Status: added, updated, same,
     foreign."""
     existing = read(path, missing=None)
-    body = pre_commit_body(checker, mark, label)
+    body = pre_commit_body(checker, mark, label, tracker_check)
     if existing is None:
         status = "added"
     elif mark not in existing:
@@ -314,7 +319,7 @@ def main(argv):
         if len(argv) == 9 and argv[1] == "upsert" and argv[2] in (CLAUDE, CODEX):
             tool, path, event, matcher, marker, command, comment = argv[2:]
             print(upsert_file(tool, path, [(event, matcher, marker, command, comment)])[0])
-        elif len(argv) == 6 and argv[1] == "pre-commit":
+        elif len(argv) in (6, 7) and argv[1] == "pre-commit":
             print(install_pre_commit(*argv[2:]))
         elif len(argv) == 4 and argv[1] == "matcher" and argv[2] in MATCHERS and argv[3] in (CLAUDE, CODEX):
             print(MATCHERS[argv[2]][argv[3]])

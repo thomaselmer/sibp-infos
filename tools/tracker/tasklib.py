@@ -2,12 +2,14 @@
 
 The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py`, `install.py`,
 `task.py` and `grilling.py` import it (Python 3.11+ standard library only).
-Everything specific to a repository comes from `tracker.toml` at its root (see "Config" below).
+Everything specific to a repository comes from its `tracker.toml` (see "Config" below), read in its tracker folder.
 
 Interface:
     find_up(start, marker, test) -> folder|None  nearest folder upward where `test(folder/marker)` holds
     find_root(start) -> root|None                nearest folder from `start` upward holding `tracker.toml`
-    load_config(root) -> Config                  reads `root/tracker.toml` (a Config passes through); ConfigError
+    config_path(root) -> path                    the `tracker.toml` of `root`: the tracker folder's copy of the same
+        folder when there is one (W-117), else `root/tracker.toml`
+    load_config(root) -> Config                  reads config_path(root) (a Config passes through); ConfigError
     find_config(root, start) -> Config           load_config(root), or with root None of find_root(start);
         ConfigError also when there is none ("… pass --root")
         Config(root, name, deciders (names), task_files (TaskFileRow(pattern, prefix), ...), local_paths|None,
@@ -25,8 +27,6 @@ Interface:
         failure
     git_folders(top) -> (git folder, common git folder)|None   read from `top/.git` without running git; the two
         differ in a linked worktree
-    worktree_configs(config) -> [Config]         the config moved to the same folder in every other checkout of its
-        repository (main checkout and linked worktrees, read from the common git folder; no git run; W-106)
     tracker_folder(top) -> folder|None           the checkout of the repository at `top` whose branch is `tracker`
         (W-107), read from the git folders' HEAD files without running git
     tracker_folder_of(path) -> folder|None       the tracker folder `path` is or lies in, for a repository one of whose
@@ -58,10 +58,9 @@ Interface:
         `<project>`'s file when a project is given, else every one of them.
     read_file(path) -> text|None                 default reader (working tree)
     git_reader(root, ref=None) -> reader         reads the index (ref None) or commit `ref` of a git repository
-    spec_for(tasks_file, entry, read=read_file) -> Spec | None
     spec_entry(tasks_file, spec_id, read=read_file) -> Entry | None   the spec entry a ticket names (W-112)
-    spec_gate(tasks_file, entry, read=read_file) -> SpecGate | None   why the entry's spec does not allow `ready`
-        or later; None when grilled. Used by every gate.
+    spec_gate(tasks_file, entry, read=read_file) -> SpecGate | None   why the entry's spec entry does not allow
+        `ready` or later (none named, not found, not grilled); None when grilled. Used by every gate.
         SpecGate(kind SPEC_MISSING|SPEC_NOT_FOUND|SPEC_NOT_GRILLED, reason str)
     status_rank(word) -> int, NO_RANK            position in STATUS_ORDER; rank of "no status yet" (-1)
     merge_markers(root, parsed=None) -> MergeMarkers(merged {branch: [(path, entry)]}, covering [(path, entry)])
@@ -70,12 +69,9 @@ Interface:
     staged_tasks_files(root) -> [rel path]       staged task files; check_staged(root) -> [Problem]
         the pre-commit check (errors of the staged files plus the rules that need `HEAD`; with a tracker folder, a
         task file or Done history added outside it, W-113)
-    added_on_working_branch(checkout) -> [Problem]|None   that W-113 refusal alone, with the tracker config's
-        patterns; also for a working branch without a `tracker.toml` (None: nothing judged)
+    added_on_working_branch(checkout) -> [Problem]|None   that W-113 refusal alone (None: nothing judged)
     check_change(path, old, new, read, *, config) -> [Problem]   the problems that refuse changing one task file from
         text `old` to `new` (errors of the full check, move rules); check_staged and `task.py` apply it
-    spec_status(path, read=read_file, *, config) -> Spec
-        Spec(path, found bool, word str|None, evidence str|None, passes_gate bool)
     check_file(tasks_file, read=read_file) -> [Problem]   rules of one file in line order (no comparison with HEAD)
     check_workspace(root) -> [Problem]           check_file over tasks_files(root)
     done_history_path(tasks_path), history_ids(tasks_path, read, *, config) -> {id: line}   the `TASKS_Done.md` beside
@@ -90,11 +86,11 @@ Interface:
     is_done(entry) -> bool                     `[x]` or under Done
     blocker_finished(entry, blocker) -> bool   done, or `reviewed` or later when `entry` is a spec ticket (W-68)
     done_blockers(tasks_file, entry, read) -> {id}   the `Blocked by` items of `entry` that are done (to take out)
-    unfinished_blockers(tasks_file, entry, read, copies) ->
+    unfinished_blockers(tasks_file, entry, read) ->
         [message]   the `Blocked by` items that keep `entry` from starting
         (open and not finished, missing, no ID, itself), for the spawn guard
 
-Config (`tracker.toml` at the repository root, outside this folder):
+Config (`tracker.toml` at the repository root on branch `tracker`, outside this folder; config_path):
     name = "<repository name in messages>"
     deciders = ["<name>", ...]          names allowed in `accepted` and `override` markers and grilled evidence
     local_paths = "<file>"              optional: a markdown table `| <project> | `<path>` |` that maps folders
@@ -108,18 +104,10 @@ Config (`tracker.toml` at the repository root, outside this folder):
 Only valid markers become `status` / `override`; malformed ones land in `issues` (legacy markers also set
 `legacy`). Markers inside backtick spans and markdown link text (`[text](url)`) are ignored.
 
-Spec entries (W-112): an entry with a `Spec: <ID>` line is gated by the `[spec: …]` marker of that entry (same task
-file, else its Done history); none of its documents is opened. Marker shapes:
+Spec entries (W-112): a ticket names its spec entry on a line `Spec: <ID>` and is gated by that entry's `[spec: …]`
+marker (same task file, else its Done history); no document is opened (W-117). Marker shapes:
 `[spec: new]`, `[spec: grilled (<where>, <decider> <date>)]`, `[spec: specced|ticketed — grilled (…)]`,
-`[spec: diagnosed (<where>, <decider> <date>)]` (W-104). Entries without `Spec: <ID>` keep the document path below
-until the migration gives every ticket one (W-115, W-116).
-
-Spec resolution (spec_for): a backticked path after the word "spec" in the entry wins; otherwise the backticked
-`.md` docs of the entry are tried in order (title line first, then indented lines), and the first one whose
-`Spec:` line, or failing that `Parent:` line, names a backticked path gives the spec. Paths are relative to the
-task file's folder (for a config of tracker_config: the same folder in `docs_root`), falling back to the ticket doc's
-folder. A reader passed as `read` is used for every doc, so a
-staged or committed task file is judged against the same version of its docs.
+`[spec: diagnosed (<where>, <decider> <date>)]` (W-104).
 """
 import datetime
 import functools
@@ -398,31 +386,32 @@ def tracker_config(config):
     return config if folder is None else replace(config, root=folder, docs_root=root)
 
 
-def worktree_configs(config):
-    """The Config of the same folder (`tracker.toml` relative to the checkout's top level) in every other checkout of
-    the repository holding `config.root` (_checkouts), where that folder exists; [] outside a repository. Each
-    worktree has its own copy of the task files: a ticket's state can differ between them (W-106). Only the root
-    moves: the copies are read with this config (its task files, prefixes and deciders), not the other worktree's
-    own `tracker.toml`."""
-    root, top = _same_folder(config)
-    if top is None:
-        return []
-    folders = (_moved(config, root, top, checkout) for checkout, _ in _checkouts(top)[1:])
-    return [replace(config, root=folder) for folder in folders if folder is not None]
-
-
 def find_root(start):
     """The nearest folder from `start` upward that holds a `tracker.toml`, or None."""
     return find_up(start, CONFIG_FILE)
 
 
+def config_path(root):
+    """The `tracker.toml` that describes the folder `root` of a checkout: the one in the same folder of the
+    repository's tracker folder when that holds one (the tracker copy wins, W-117), else `root`'s own. No git run."""
+    real = os.path.realpath(root)
+    top = find_up(real, ".git", os.path.exists)
+    tracker = tracker_folder(top) if top else None
+    if tracker is not None and tracker != top:
+        moved = os.path.join(tracker, os.path.relpath(real, top), CONFIG_FILE)
+        if os.path.isfile(moved):
+            return moved
+    return os.path.join(root, CONFIG_FILE)
+
+
 def load_config(root):
-    """The Config of `root/tracker.toml` (a Config passes through). Raises ConfigError."""
+    """The Config of the folder `root` (a Config passes through), read from config_path(root); its root stays
+    `root`. Raises ConfigError."""
     if isinstance(root, Config):
         return root
     import tomllib
     root = os.path.abspath(root)
-    path = os.path.join(root, CONFIG_FILE)
+    path = config_path(root)
     try:
         with open(path, "rb") as f:
             data = tomllib.load(f)
@@ -534,8 +523,7 @@ class Entry:
 
 @dataclass
 class SpecMarker:
-    """The `[spec: <word> <evidence>]` marker of a spec's entry (W-112): its status with the evidence of today's
-    `Status:` line."""
+    """The `[spec: <word> <evidence>]` marker of a spec's entry (W-112): its status with its evidence."""
     word: str                       # new, grilled, specced, ticketed (or diagnosed, W-104)
     evidence: str                   # the text after the word, as written
     line: int
@@ -756,26 +744,15 @@ def _spec_shape(word, marker_rules):
 
 
 GRILLED_WORDS = ("grilled", "specced", "ticketed")
-# W-104: a /diagnosing-bugs diagnosis doc whose result a decider confirmed passes the spec gate like a grilled spec
-# (`Status: diagnosed (<where>, <decider> <date>)`); it is no grilled spec, so `grilling.py` does not check it.
+# W-104: a /diagnosing-bugs diagnosis whose result a decider confirmed passes the spec gate like a grilled spec
+# (its entry's `[spec: diagnosed (<where>, <decider> <date>)]`); it is no grilled spec, so `grilling.py` does not
+# check it.
 DIAGNOSED_WORD = "diagnosed"
 GATE_WORDS = GRILLED_WORDS + (DIAGNOSED_WORD,)   # the status words that pass the spec gate with their evidence
 SPEC_WORDS = ("new",) + GATE_WORDS               # the words of a `[spec: …]` marker (W-112)
 
 
-@dataclass
-class Spec:
-    path: str                       # absolute path of the spec document
-    found: bool                     # the document exists (in the version the reader reads)
-    word: Optional[str] = None      # first word of its first `Status:` line, lowercased; None if there is none
-    evidence: Optional[str] = None  # the evidence `grilled (…, <decider> <date>)` (or `diagnosed (…)`) on that line
-    passes_gate: bool = False       # passes the spec gate: word is grilled, specced or ticketed with grilled
-                                    # evidence, or diagnosed with diagnosed evidence
-
-
-SPEC_IN_ENTRY_RE = re.compile(r"\bspec\b:?\s*`([^`]+)`", re.IGNORECASE)
 TICK_RE = re.compile(r"`([^`]+)`")
-HEADER_LINES = 15
 
 
 def one_line(text):
@@ -833,60 +810,6 @@ def git_reader(root, ref=None):
         r = git(root, "show", f"{ref or ''}:./{rel}")  # "./": relative to root, also when root is below the toplevel
         return r.stdout.decode("utf-8", "replace") if r.returncode == 0 else None
     return read
-
-
-def _read_head(path, read, n=HEADER_LINES):
-    text = read(path)
-    return None if text is None else text.splitlines(keepends=True)[:n]
-
-
-def spec_status(path, read=read_file, *, config):
-    """The Spec of a document from its first `Status:` line (within the first lines); the grilled (or, for a
-    diagnosis doc, diagnosed) evidence names one of the config's deciders."""
-    head = _read_head(path, read)
-    for line in head or []:
-        if line.startswith("Status:"):
-            text = line[len("Status:"):].strip()
-            word = re.split(r"[\s(—.,;]", text, 1)[0].lower() or None
-            r = rules(config)
-            m = r.diagnosed_re.search(text) if word == DIAGNOSED_WORD else r.grilled_re.search(text)
-            evidence = m.group(0) if m else None
-            passes = word in GATE_WORDS and evidence is not None
-            return Spec(path, True, word, evidence, passes)
-    return Spec(path, head is not None)
-
-
-def spec_for(tf, entry, read=read_file):
-    """The spec an entry names: a path after the word "spec" in the entry, else the path on the `Spec:` line
-    (or failing that the `Parent:` line) of a linked ticket doc. Paths are relative to the TASKS.md folder
-    (fallback: the ticket doc's folder). Returns a Spec, or None when no spec is named.
-    `read` (path -> text or None) reads ticket docs and specs; pass `git_reader(...)` to judge a staged or
-    committed `TASKS.md` against the same version of its docs."""
-    base = tf.config.docs_folder(os.path.dirname(tf.path))
-    text = "\n".join(t for _, t in entry.lines)
-    m = SPEC_IN_ENTRY_RE.search(text)
-    path = os.path.normpath(os.path.join(base, m.group(1))) if m else None
-    if path is None:
-        for rel in TICK_RE.findall(text):
-            if not rel.endswith(".md"):
-                continue
-            doc = os.path.join(base, rel)
-            head = _read_head(doc, read)
-            if head is None:
-                continue
-            for key in ("Spec:", "Parent:"):
-                named = next((m for l in head if l.startswith(key) for m in [TICK_RE.search(l)] if m), None)
-                if named:
-                    cand = os.path.join(base, named.group(1))
-                    if read(cand) is None:
-                        cand = os.path.join(os.path.dirname(doc), named.group(1))
-                    path = os.path.normpath(cand)
-                    break
-            if path:
-                break
-    if path is None:
-        return None
-    return spec_status(path, read, config=tf.config)
 
 
 class AmbiguousEntry(Exception):
@@ -982,26 +905,24 @@ class SpecGate:
 
 
 def spec_gate(tf, entry, read=read_file):
-    """The one spec gate: a SpecGate when the spec of `entry` does not allow `ready` or later (it names no spec, the
-    file is not found, or it is not grilled), or None when it is grilled or later. Paths are relative to the
-    `TASKS.md` folder. Callers add their own wording and severity."""
-    if entry.spec_ref is not None:
-        return _spec_entry_gate(tf, entry.spec_ref, read)
-    spec = spec_for(tf, entry, read)
-    base = tf.config.docs_folder(os.path.dirname(tf.path))
+    """The one spec gate: a SpecGate when the spec of `entry` does not allow `ready` or later, or None when it is
+    grilled or later. The ticket names its spec entry on a line `Spec: <ID>` (W-112); that entry's `[spec: …]`
+    marker decides (same task file, else its Done history, read with `read`). No document is opened (W-117).
+    Callers add their own wording and severity."""
+    if entry.spec_ref is None:
+        return SpecGate(SPEC_MISSING, "names no spec entry; add a line `Spec: <ID>` naming the entry that carries "
+                                      "its spec's [spec: …] marker")
+    spec_id = entry.spec_ref
+    spec = spec_entry(tf, spec_id, read)
     if spec is None:
-        return SpecGate(SPEC_MISSING, "names no spec in the entry or its ticket doc; name one with (spec "
-                                      "`docs/<file>.md`) in the entry or a `Spec:` line in the ticket doc")
-    if not spec.found:
-        return SpecGate(SPEC_NOT_FOUND, f"spec file {os.path.relpath(spec.path, base)} not found")
-    if not spec.passes_gate:
-        who = f"{' or '.join(tf.config.deciders) or '<decider>'} <YYYY-MM-DD>"
-        passing = (f"`Status: grilled (<where>, {who})` (a /diagnosing-bugs diagnosis: "
-                   f"`Status: diagnosed (<where>, {who})`)")
-        status = (f"Status: {spec.word}, evidence missing" if spec.word in GATE_WORDS
-                  else f"Status: {spec.word or 'missing'}")
-        return SpecGate(SPEC_NOT_GRILLED, f"spec {os.path.relpath(spec.path, base)} is not grilled; it passes "
-                                          f"with {passing}, one decider and one date ({status})")
+        return SpecGate(SPEC_NOT_FOUND, f"spec entry {spec_id} not found")
+    shape = _spec_shape("grilled", rules(tf.config))
+    if spec.spec is None:
+        return SpecGate(SPEC_NOT_GRILLED, f"spec entry {spec_id} carries no valid [spec: …] marker; it passes with "
+                                          f"{shape}")
+    if not spec.spec.passes_gate:
+        return SpecGate(SPEC_NOT_GRILLED, f"spec entry {spec_id} is not grilled ([spec: {spec.spec.word}]); it "
+                                          f"passes with {shape}")
     return None
 
 
@@ -1016,22 +937,6 @@ def spec_entry(tf, spec_id, read=read_file):
     if text is not None:
         found = next((e for e in parse_tasks(history, text, config=tf.config).entries if e.id == spec_id), None)
     return found
-
-
-def _spec_entry_gate(tf, spec_id, read):
-    """The spec gate of a ticket naming its spec entry: that entry's `[spec: …]` marker decides; no document is
-    opened."""
-    spec = spec_entry(tf, spec_id, read)
-    if spec is None:
-        return SpecGate(SPEC_NOT_FOUND, f"spec entry {spec_id} not found")
-    shape = _spec_shape("grilled", rules(tf.config))
-    if spec.spec is None:
-        return SpecGate(SPEC_NOT_GRILLED, f"spec entry {spec_id} carries no valid [spec: …] marker; it passes with "
-                                          f"{shape}")
-    if not spec.spec.passes_gate:
-        return SpecGate(SPEC_NOT_GRILLED, f"spec entry {spec_id} is not grilled ([spec: {spec.spec.word}]); it "
-                                          f"passes with {shape}")
-    return None
 
 
 BLOCKED_BY = "Blocked by"
@@ -1148,41 +1053,15 @@ def done_blockers(tf, entry, read=read_file):
     return {edge.bid for edge in _blocker_edges(tf, entry, history, _first_by_id(tf.entries)) if edge.kind == "done"}
 
 
-def unfinished_blockers(tf, entry, read=read_file, copies=()):
+def unfinished_blockers(tf, entry, read=read_file):
     """Messages for every `Blocked by` item of `entry` that keeps it from starting: an open blocker that is not
     finished (blocker_finished), a missing blocker, an item that is no ID of the file, the entry itself. A done
-    blocker counts as finished (the checker asks to remove it). For the spawn guard (W-68).
-    `copies`: TasksFiles of the same file in other worktrees (W-106); an open or missing blocker that is finished
-    or in the Done history of any of them counts as finished (a status only moves forward)."""
+    blocker counts as finished (the checker asks to remove it). For the spawn guard (W-68)."""
     if not blocked_by_items(entry):
         return []   # the common case: no Done history to read
     history = history_ids(tf.path, read, config=tf.config)
-    finished_elsewhere = _CopyBlockers(copies, entry, read)
     return [edge.message for edge in _blocker_edges(tf, entry, history, _first_by_id(tf.entries))
-            if edge.kind != "done" and not (edge.kind in ("open", "missing") and finished_elsewhere(edge.bid))]
-
-
-class _CopyBlockers:
-    """Whether a blocker of `entry` is finished (blocker_finished) or in the Done history of any of `copies`: each
-    copy's IDs indexed once, its Done history read only when needed and once."""
-
-    def __init__(self, copies, entry, read):
-        self.entry, self.read = entry, read
-        self.copies = [(copy, _first_by_id(copy.entries)) for copy in copies]
-        self.histories = {}
-
-    def __call__(self, bid):
-        for copy, first in self.copies:
-            blocker = first.get(bid)
-            if blocker is not None:
-                if blocker_finished(self.entry, blocker):
-                    return True
-                continue
-            if copy.path not in self.histories:
-                self.histories[copy.path] = history_ids(copy.path, self.read, config=copy.config)
-            if bid in self.histories[copy.path]:
-                return True
-        return False
+            if edge.kind != "done"]
 
 
 def _first_by_id(entries):
@@ -1224,7 +1103,8 @@ def check_file(tf, read=read_file):
         if e.status and e.status.word in COMMIT_WORDS and e.status.commit is None and not is_done(e):
             add(e.status.line, f"{e.id}: '{e.status.word}' marker names no commit: write "
                                f"{rules(tf.config).shapes[e.status.word]} with the commit the review covered")
-        if e.status and status_rank(e.status.word) >= status_rank("ready") and e.override is None:
+        # a done ticket can no longer be started: its spec gate is moot (W-117, Andreas 2026-12-15)
+        if e.status and status_rank(e.status.word) >= status_rank("ready") and e.override is None and not is_done(e):
             gate = spec_gate(tf, e, read)
             if gate:
                 not_grilled = gate.kind == SPEC_NOT_GRILLED
@@ -1297,20 +1177,16 @@ def _task_file_for(name, rows):
 def added_on_working_branch(checkout):
     """W-113: in a repository with a tracker folder, a commit in any other checkout may not add a task file or a Done
     history (ticket state lives only in the tracker folder); [Problem] per file staged as added in the folder
-    `checkout` (a repository root). The task-file patterns come from the `tracker.toml` of the same folder in the
-    tracker checkout, else from `checkout`'s own (Andreas 2026-12-14, review P3). None when the repository has no
-    tracker folder, the commit is made in it, or neither config exists: nothing is judged here. Paths in the problems
-    keep `checkout` as given (a symlink is not resolved). Raises ConfigError for an invalid config."""
+    `checkout` (a repository root), with the task-file patterns of its config (config_path: the tracker folder's).
+    None when the repository has no tracker folder or the commit is made in it: nothing is judged here. Paths in the
+    problems keep `checkout` as given (a symlink is not resolved). Raises ConfigError for a missing or invalid
+    config."""
     shown, root = os.path.abspath(checkout), os.path.realpath(checkout)
     top = find_up(root, ".git", os.path.exists)
     tracker = tracker_folder(top) if top else None
     if tracker is None or tracker == top:
         return None
-    folder = next((f for f in (os.path.join(tracker, os.path.relpath(root, top)), root)
-                   if os.path.isfile(os.path.join(f, CONFIG_FILE))), None)
-    if folder is None:
-        return None
-    rows = load_config(folder).task_files
+    rows = load_config(root).task_files
     task = shown_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "task.py"), root)
     names = git_lines(root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACR", "-z")
     return [Problem(os.path.join(shown, name), 1, "error",

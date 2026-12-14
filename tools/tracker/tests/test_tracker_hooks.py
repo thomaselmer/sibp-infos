@@ -97,6 +97,20 @@ class CommittedInstallTest(TrackerHooksFixture):
                 out = self.run_sh(f'sh "{hook}"', checkout).stdout.strip()
                 self.assertEqual(out, self.ran(self.tracker, "check_tasks.py", "--pre-commit", "--root", checkout))
 
+    def test_a_commit_in_the_tracker_folder_runs_the_tracker_check(self):
+        """W-117 (W-115 run): a hook whose checker lies only on the working branches (ai-workspace's
+        `scripts/pre_commit.py`) runs the tracker check its installer names on a commit made in the tracker folder;
+        the path comes from the installer, not from where the copy writing the hook lies (paragraph_82b's copy lies
+        at `tools/tracker`)."""
+        self.add_tracker()
+        hook = os.path.join(self._tmp.name, "pre-commit")
+        done = subprocess.run([sys.executable, os.path.join(TRACKER, "hookfiles.py"), "pre-commit", hook,
+                               "scripts/pre_commit.py", "# test hook", "test", f"{FOLDER}/check_tasks.py"],
+                              capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        out = self.run_sh(f'sh "{hook}"', self.tracker).stdout.strip()
+        self.assertEqual(out, self.ran(self.tracker, "check_tasks.py", "--pre-commit", "--root", self.tracker))
+
     def test_without_a_tracker_folder_the_hooks_run_the_checkouts_copy(self):
         for name, command, args in self.hooks():
             with self.subTest(hook=name):
@@ -110,19 +124,21 @@ class CommittedInstallTest(TrackerHooksFixture):
         write_file(self.wt, f"{FOLDER}/{name}.py", STUB)
         self.assertEqual(self.run_sh(command, self.wt).stdout.strip(), self.ran(self.wt, f"{name}.py", *args))
 
-    def test_the_tracker_copy_judges_with_the_tracker_state_and_the_sessions_spec(self):
-        # W-2 is ready only in the tracker; its spec is grilled only in the session's worktree (W-109 review P4)
+    def test_the_tracker_copy_judges_with_the_tracker_state_from_every_checkout(self):
+        # W-2 is ready, and its spec entry W-3 grilled, only in the tracker (W-112, W-117)
         self.add_tracker(tooling="real")
-        write_file(self.tracker, "TASKS.md", tasks("- [ ] W-2 Ticket [status: ready] (`docs/t/W-2.md`)"))
-        write_file(self.wt, "docs/t/W-2.md", "# W-2\n\nSpec: `docs/S.md`.\n")
-        write_file(self.wt, "docs/S.md", "# Spec\n\nStatus: grilled (docs/S.md, Andreas 2026-12-01)\n")
+        spec = "- [ ] W-3 The spec [spec: {}]"
+        write_file(self.tracker, "TASKS.md", tasks("- [ ] W-2 Ticket [status: ready] — Spec: W-3",
+                                                   spec.format("grilled (docs/S.md, Andreas 2026-12-01)")))
         command = self.hooks()[0][1]
-        passed = self.run_sh(command, self.wt, json.dumps(claude_spawn("Ticket: W-2", self.wt)))
-        self.assertEqual(passed.stdout, "", passed.stderr)
-        # the main checkout holds no ticket doc: judged there, the same tracker entry names no spec
+        for checkout in (self.wt, self.root):
+            with self.subTest(checkout=checkout):
+                passed = self.run_sh(command, checkout, json.dumps(claude_spawn("Ticket: W-2", checkout)))
+                self.assertEqual(passed.stdout, "", passed.stderr)
+        write_file(self.tracker, "TASKS.md", tasks("- [ ] W-2 Ticket [status: ready] — Spec: W-3", spec.format("new")))
         refused = self.run_sh(command, self.root, json.dumps(claude_spawn("Ticket: W-2", self.root)))
         self.assertIn('"deny"', refused.stdout)
-        self.assertIn("names no spec", refused.stdout)
+        self.assertIn("W-3 is not grilled", refused.stdout)
 
 
 class OfferedInstallTest(TrackerHooksFixture):

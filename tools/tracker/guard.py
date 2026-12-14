@@ -15,7 +15,7 @@ The installers write `--tool` with the tool whose settings file holds the hook; 
 session's tool is inferred from the hook input (session_tool).
 The repository (task files, ID prefixes, deciders, its name in messages) is described by `tracker.toml` at its root:
 `--root`, or else the nearest folder above this script that holds one.
-Cheap start: a shell command that mentions no `git ... merge`, no `.md` file and (in it or its cwd) no `-tracker`
+Cheap start: a shell command that mentions no `git ... merge` and (in it or its cwd) no `-tracker`
 exits before subprocess or tasklib is imported.
 
 Checks run per tool name (CHECKS); each takes the Event and returns a deny reason or None:
@@ -23,17 +23,10 @@ Checks run per tool name (CHECKS); each takes the Event and returns a deny reaso
                   string of tool_input (any prefix; an ID the repository does not use has no entry) must name an entry
                   that is `ready` or later with a grilled-or-later spec (or a confirmed diagnosis, W-104) and whose
                   `Blocked by` tickets are finished (done, `reviewed` or `accepted`: tasklib.blocker_finished), or
-                  that carries a decider's override. Every worktree of a repository has its own copy of the task
-                  file (W-106): when the copy judged first refuses, the copies of the repository's other worktrees
-                  (tasklib.worktree_configs, no git run) are read too and the furthest state counts, since a status
-                  only moves forward: an override in any copy, or any copy's entry that passes (its spec read in its
-                  own worktree) with a blocker finished or in the Done history of any copy. The refusal names the
-                  other copies that hold the ticket. A status a decider sets back, or an override a decider takes
-                  back, must be changed in every worktree.
+                  that carries a decider's override.
                   Tracker folder (W-107): a repository with a worktree on branch `tracker` keeps its one ticket state
                   there (found from the git folders' HEAD files, no git run: tasklib.tracker_config); spawn and merge
-                  checks read only its task files and Done histories, no copies; ticket docs and specs are still read
-                  in the checkout whose config judges.
+                  checks read its task files and Done histories, from any checkout.
     merge check   Bash (Claude Code and Codex, `tool_input.command`): a command running `git merge` (also behind
                   env/time/command/xargs, in groups, `bash -c`, by full path) is refused while any ticket in any
                   TASKS.md is `merged` on the branch it merges into or on a branch it merges in, and not yet
@@ -56,18 +49,13 @@ Checks run per tool name (CHECKS); each takes the Event and returns a deny reaso
                   for the upstream of a merge without a source, one `git cat-file --batch-check` for the target, the
                   sources and every marker commit, one `git log` per source, one `git rev-list` per ticket with
                   commits beyond its marker commit. No override.
-    task-file     Bash (`tool_input.command`): a command that writes a task file or its Done history (base names from
-    check         the config, plus `TASKS_Done.md`; matched by base name, wherever the path) is refused; the forms and
-                  known gaps: `writes_task_file`. Reading, staging and `git restore --staged` pass. Judged with the
-                  guard's own config only (T-173 retro: script rewrites emptied task files another session had work
-                  in). The refusal names `task.py close` and `task.py stage` as the way forward (W-87).
     tracker       Bash, and Claude Code's Edit / Write / NotebookEdit (FILE_TOOLS): a write to any file in a tracker
     writes        folder (tasklib.tracker_folder_of: the checkout on branch `tracker` of a repository with a
                   `tracker.toml`; any repository, judged by the path) is refused, since agents change ticket state only
-                  through `task.py` (W-113). Shell writes are found as for task files (shell_write), plus `git reset
+                  through `task.py` (W-113). Shell writes are found by shell_write, plus `git reset
                   --hard`, `git clean` and a discarding `git checkout|restore|stash` run in the folder (they throw
                   away Andreas's uncommitted hand edits); they need `-tracker` in the command or its cwd (the folder
-                  is `<checkout>-tracker`); this refusal comes before the task-file one. Andreas's own edits never
+                  is `<checkout>-tracker`). Andreas's own edits never
                   pass through the guard. Codex's file-edit tool is not matched (its hook tool name is not known
                   here): in Codex only shell writes are refused.
     step aside    A spawn (by its cwd) or merge (by its directory) inside another git repository whose top level has a
@@ -107,9 +95,9 @@ TICKET_RE = re.compile(r"\bTicket:[ \t]*(?:(?P<project>[A-Za-z0-9][\w.-]*)[ \t]+
 def way_forward(root):
     w = wording(root)
     return (f"Way forward: report this to {w.who}. The ticket needs [status: ready] or later, a spec grilled or "
-            f"later (its spec entry's [spec: …] marker, else its header status) and its blockers done, reviewed or "
-            f"accepted, or {w.who} writes [override: {w.marker_name} <date> \"<their words>\"] into the entry. Agents "
-            f"never write an override themselves.")
+            f"later (the [spec: …] marker of the spec entry its `Spec: <ID>` line names) and its blockers done, "
+            f"reviewed or accepted, or {w.who} writes [override: {w.marker_name} <date> \"<their words>\"] into the "
+            f"entry. Agents never write an override themselves.")
 
 
 Event = namedtuple("Event", "tool tool_input cwd root session")  # root: the repository root given by --root, or None
@@ -208,7 +196,7 @@ def has_own_config(top):
     """True when the repository at `top` has a `tracker.toml` at its top level that loads as a valid config."""
     if top not in _OWN_CONFIGS:
         tasklib = _tasklib()
-        ok = os.path.isfile(os.path.join(top, tasklib.CONFIG_FILE))
+        ok = os.path.isfile(tasklib.config_path(top))
         if ok:
             try:
                 tasklib.load_config(top)
@@ -427,74 +415,22 @@ class TicketFinder:
             self._cwd_projects[lookup.root] = project_of_cwd(config_of(lookup.root), self.cwd)
         return self._cwd_projects[lookup.root]
 
-    def find(self, lookup, config=None):
-        """(TasksFile, Entry) of `lookup`, or None. Raises tasklib.AmbiguousEntry. `config`: the config of another
-        worktree's copy (tasklib.worktree_configs) instead of that of `lookup.root` (tasks_config)."""
-        return _tasklib().find_entry(config or tasks_config(lookup.root), lookup.tid, self.project(lookup),
-                                     self.parsed)
-
-    def find_copy(self, lookup, config):
-        """(TasksFile, Entry) of `lookup` in the worktree copy under `config`, or None (no entry, or ambiguous)."""
-        try:
-            return self.find(lookup, config)
-        except _tasklib().AmbiguousEntry:
-            return None
-
-    def copies(self, tf, configs):
-        """The TasksFiles of `tf`'s file under each of `configs` (one per checkout) that exist, `tf` left out."""
-        rel = os.path.relpath(tf.path, tf.config.root)
-        found = (_tasklib().parsed_tasks(os.path.join(c.root, rel), c, self.parsed) for c in configs)
-        return [copy for copy in found
-                if copy is not None and os.path.realpath(copy.path) != os.path.realpath(tf.path)]
+    def find(self, lookup):
+        """(TasksFile, Entry) of `lookup` in the task files of its repository (tasks_config), or None. Raises
+        tasklib.AmbiguousEntry."""
+        return _tasklib().find_entry(tasks_config(lookup.root), lookup.tid, self.project(lookup), self.parsed)
 
 
 def judge_ticket(finder, lookup):
     """Deny reason for spawning an implementer for the ticket of `lookup`, or None when it may start. With a project
     (named in the line or of the working directory) only that project is searched; with none, every project is.
-    Every worktree of the repository has its own copy of the task file (W-106): when the copy under `lookup.root`
-    does not let the ticket start, the copies of the other worktrees are read too and the furthest state counts
-    (a status only moves forward): an override in any copy, or any copy's entry that passes (its spec read in its own
-    worktree), with a blocker finished in any copy. Refused: the reason of the copy with the furthest status.
-    A repository with a tracker folder (W-107) has one state: only its task files are read, no copies."""
-    found = finder.find(lookup)  # raises AmbiguousEntry
-    reason = entry_reason(finder, lookup, found, ())
-    if reason is None or tasks_config(lookup.root).in_tracker:
-        return reason
-    configs = _tasklib().worktree_configs(config_of(lookup.root))
-    if not configs:
-        return reason
-    copies = [c for c in (finder.find_copy(lookup, config) for config in configs) if c is not None]
-    candidates = ([found] if found else []) + copies
-    if any(entry.override for _, entry in candidates):
-        return None
-    every = [config_of(lookup.root)] + configs
-    first_reason = None
-    for candidate in sorted(candidates, key=lambda c: status_rank_of(c[1]), reverse=True):  # stable: own copy first
-        candidate_reason = entry_reason(finder, lookup, candidate, every)
-        if candidate_reason is None:
-            return None
-        first_reason = first_reason or candidate_reason
-    held = ", ".join(tf.config.root for tf, _ in copies)
-    also = (f"Also read the copies in {held}." if held
-            else f"No other worktree's copy holds {lookup.tid}: {', '.join(c.root for c in configs)}.")
-    return f"{first_reason or reason} {also}"
-
-
-def status_rank_of(entry):
-    """The rank of an entry's status for comparing copies; tasklib.NO_RANK without a status marker."""
-    tasklib = _tasklib()
-    return tasklib.NO_RANK if entry.status is None else tasklib.status_rank(entry.status.word)
-
-
-def entry_reason(finder, lookup, found, configs):
-    """Deny reason for the entry `found` ((TasksFile, Entry) or None), or None when it may start; `configs`: the
-    configs of the checkouts whose copies of the task file count for its blockers (W-106; empty: only its own)."""
+    Raises tasklib.AmbiguousEntry."""
     root, tid = lookup.root, lookup.tid
     tasklib = _tasklib()
-    config = config_of(root)
+    found = finder.find(lookup)
     if found is None:
-        return (f"{tid}: no entry in {searched(config, tid, finder.project(lookup))}. Rule: a spawned implementer "
-                f"needs a ticket entry. {way_forward(root)}")
+        return (f"{tid}: no entry in {searched(config_of(root), tid, finder.project(lookup))}. Rule: a spawned "
+                f"implementer needs a ticket entry. {way_forward(root)}")
     tf, entry = found
     if entry.override:
         return None
@@ -512,8 +448,7 @@ def entry_reason(finder, lookup, found, configs):
     gate = tasklib.spec_gate(tf, entry)
     if gate:
         return refuse(gate.reason)
-    others = finder.copies(tf, configs)
-    blockers = tasklib.unfinished_blockers(tf, entry, copies=others)
+    blockers = tasklib.unfinished_blockers(tf, entry)
     return refuse("; ".join(blockers)) if blockers else None
 
 
@@ -1058,8 +993,6 @@ def check_merge(event):
     return list(dict.fromkeys(reasons))
 
 
-# Cheap pre-check: a command naming no Markdown file, or with no write token, writes no task file.
-TASK_FILE_HINT_RE = re.compile(r"\.md\b")
 # Named in a command or its cwd before a tracker-folder write is looked for (the folder is `<checkout>-tracker`).
 TRACKER_HINT = "-tracker"
 WRITE_HINT_RE = re.compile(r">|\btee\b|\s-\w*i|--in-place|\b(?:cp|mv|rm|install|truncate|dd|git)\b|open\(|"
@@ -1070,25 +1003,7 @@ IN_PLACE_FLAG_RE = re.compile(r"^(?:-\w*i|--in-place)")
 SCRIPT_WRITE_RE = re.compile(r"""open\((?:[^()]|\([^()]*\))*?,\s*['"](?:[wax]|r\+)|\.write_text\(|writeFileSync\(""")
 REPLACES_OR_REMOVES = {"cp", "mv", "truncate", "install", "rm"}
 DISCARDING_GIT = {"checkout", "restore", "stash"}  # git subcommands that reset a named file's uncommitted lines
-TASK_FILE_WAY_FORWARD = ("Rule: change a task file with small exact edits of the file-edit tool, re-read just before; "
-                         "other sessions may hold uncommitted work in it, and a shell or script write loses it. "
-                         "Way forward: make the change with the edit tool; to close a task (done line, keep-10 move) "
-                         "run `{task} close <id> \"<outcome>\"`; to stage only your own entries run "
-                         "`{task} stage <id>...` (W-87).")
 TASK_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "task.py")
-
-
-def task_file_names(root):
-    """Base names of the repository's task files and their Done history (`TASKS.md`, `TASKS_Done.md`, …)."""
-    config = config_of(root)
-    return frozenset({os.path.basename(row.pattern) for row in config.task_files} | {_tasklib().DONE_HISTORY})
-
-
-@functools.lru_cache(maxsize=None)
-def task_file_patterns(names):
-    """(any mention, a word ending in one of `names`) for the task file base names `names`."""
-    name_re = "|".join(re.escape(n) for n in sorted(names))
-    return re.compile(rf"(?<![\w.-])(?:{name_re})\b"), re.compile(rf"(?:^|/|=)(?:{name_re})$")
 
 
 def split_heredocs(command):
@@ -1114,42 +1029,6 @@ SUBSHELL_RE = re.compile(r"(?<![$<>\w])\(")   # a `( … )` group: a `cd` in it 
 QUOTED_RE = re.compile(r"'[^']*'|\"(?:[^\"\\]|\\.)*\"")
 
 
-def in_tracker_repository(path):
-    """False only when `path` is known and no folder above it holds a `tracker.toml` (a fixture in /tmp or a
-    scratchpad is no task file of any repository; W-98)."""
-    return path is None or _tasklib().find_up(os.path.dirname(path), "tracker.toml") is not None
-
-
-def is_task_file_write(cwd, word):
-    """True when a shell word written to (a redirect target, a `cp` target, …) may be a task file of a repository:
-    its folder, taken from `cwd`, is unknown or below a `tracker.toml`."""
-    return in_tracker_repository(resolve_dir(cwd, word))
-
-
-def literal_outside(word):
-    """True when a script's string literal is an absolute path whose first folder exists and that lies below no
-    `tracker.toml`. Any other literal (relative, a fragment such as `/projects/p/TASKS.md` joined to a base, a
-    template with `{…}`) may name a task file wherever the script joins it (review P7, P8, S3)."""
-    if "{" in word or not os.path.isabs(word):
-        return False
-    first = word.strip("/").split("/", 1)[0]
-    return os.path.isdir("/" + first) and not in_tracker_repository(os.path.normpath(word))
-
-
-# What a shell write finder looks for: is_target(cwd, word) for a word the command writes to (a redirect target, a
-# `cp` target, an interpreter argument), is_literal(cwd, text) for the whole text of a string literal in an inline
-# script that opens a file for writing.
-Targets = namedtuple("Targets", "is_target is_literal")
-
-
-def task_file_targets(names):
-    """Targets of the task files `names` (base names): a word ending in a name whose folder is unknown or below a
-    `tracker.toml`; a literal ending in a name that `literal_outside` does not place outside every repository."""
-    _, target_re = task_file_patterns(names)
-    return Targets(lambda cwd, word: bool(target_re.search(word)) and is_task_file_write(cwd, word),
-                   lambda cwd, text: bool(target_re.search(text)) and not literal_outside(text))
-
-
 def in_tracker_folder(cwd, word):
     """True when `word`, taken from `cwd`, is a tracker folder or lies in one (tasklib.tracker_folder_of); a path that
     cannot be known (`$X`, no cwd) is not."""
@@ -1159,20 +1038,17 @@ def in_tracker_folder(cwd, word):
     return path is not None and _tasklib().tracker_folder_of(path) is not None
 
 
-TRACKER_TARGETS = Targets(in_tracker_folder, in_tracker_folder)
-
-
-def script_writes(script, args, cwd, targets):
+def script_writes(script, args, cwd, is_target):
     """The target an interpreter script writes, or None: the script opens a file for writing and names a target as
     an argument of the interpreter (taken from `cwd`) or as a string literal whose whole text is the path. A mention
     inside longer text is data (W-98)."""
     if not SCRIPT_WRITE_RE.search(script):
         return None
     for word in args:
-        if targets.is_target(cwd, word):
+        if is_target(cwd, word):
             return word
     for m in STRING_LITERAL_RE.finditer(script):
-        if targets.is_literal(cwd, m.group(2)):
+        if is_target(cwd, m.group(2)):
             return m.group(2)
     return None
 
@@ -1186,25 +1062,15 @@ def cd_target(cwd, args, in_group):
     return resolve_dir(cwd, rest[0] if rest else "~")
 
 
-def writes_task_file(command, names, cwd=None):
-    """The task file name a shell command writes, or None (shell_write with task_file_targets). A task file below no
-    folder with a `tracker.toml` passes, one whose folder cannot be known (no `cwd`, `cd "$X"`, `cd -`) is a write.
-    Known gap besides shell_write's: a name built from parts in a script (`"TASKS" + ".md"`)."""
-    named_re, _ = task_file_patterns(names)
-    if named_re.search(command) is None:
-        return None
-    word = shell_write(command, task_file_targets(names), cwd)
-    return None if word is None else os.path.basename(word.split("=")[-1])
-
-
-def shell_write(command, targets, cwd=None):
-    """The word naming a Targets path a shell command writes, or None: a redirect or `tee` onto it, an in-place `sed`/
-    `perl`/`ruby`, `cp`/`install`/`dd` onto it, `mv` of it, `truncate`/`rm`, `git checkout`/`restore`/`stash` of it
-    (git_discards, `-C <dir>` respected), or an interpreter's inline script (`-c`, heredoc) that names it
-    (`script_writes`) and opens a file for writing. A heredoc fed to another program is data; a `sed`/`perl`/`ruby`
-    script is no path (without_script). Paths are taken from `cwd` as moved by `cd`. Known gaps: commands inside
-    `bash -c`/`eval` (only their redirects are seen), a `$(…)` inside double quotes, a script file run with the path
-    as argument, and programs not listed (`touch`, `ln`, `patch`, `git apply`, `awk -i inplace`)."""
+def shell_write(command, is_target, cwd=None):
+    """The word a shell command writes for which `is_target(cwd, word)` holds, or None: a redirect or `tee` onto it,
+    an in-place `sed`/`perl`/`ruby`, `cp`/`install`/`dd` onto it, `mv` of it, `truncate`/`rm`,
+    `git checkout`/`restore`/`stash` of it (git_discards, `-C <dir>` respected), or an interpreter's inline
+    script (`-c`, heredoc) that names it (`script_writes`) and opens a file for writing. A heredoc fed to another
+    program is data; a `sed`/`perl`/`ruby` script is no path (without_script). Paths are taken from `cwd` as moved
+    by `cd`. Known gaps: commands inside `bash -c`/`eval` (only their redirects are seen), a `$(…)` inside double
+    quotes, a script file run with the path as argument, and programs not listed (`touch`, `ln`, `patch`,
+    `git apply`, `awk -i inplace`)."""
     shell, bodies = split_heredocs(command)
     in_group = SUBSHELL_RE.search(QUOTED_RE.sub("", shell)) is not None
     bodies = iter(bodies)
@@ -1213,7 +1079,7 @@ def shell_write(command, targets, cwd=None):
         own_bodies = [next(bodies, "") for op, _ in redirects if op.startswith("<<")]
         for op, target in redirects:
             duplicates = op.endswith("&") and (target.isdigit() or target == "-")   # `2>&1`, `>&-`: no file
-            if ">" in op and not duplicates and targets.is_target(cwd, target):
+            if ">" in op and not duplicates and is_target(cwd, target):
                 return target
         words = strip_wrappers(words)
         if not words:
@@ -1227,21 +1093,21 @@ def shell_write(command, targets, cwd=None):
         in_place = os.path.basename(words[at]) in ("perl", "ruby") if at is not None else False
         if at is not None and not (in_place and any(IN_PLACE_FLAG_RE.match(w) for w in words[at + 1:])):
             script_args = words[at + 1:]
-            name = script_writes("\n".join(script_args + own_bodies), script_args, cwd, targets)
+            name = script_writes("\n".join(script_args + own_bodies), script_args, cwd, is_target)
             if name:
                 return name
         if program == "git":
-            written = git_discards(args, cwd, targets)
+            written = git_discards(args, cwd, is_target)
             if written:
                 return written
             continue
         if program in ("sed", "perl", "ruby"):
             args = without_script(args)
-        hits = [w for w in args if targets.is_target(cwd, w.split("=")[-1])]
+        hits = [w for w in args if is_target(cwd, w.split("=")[-1])]
         if not hits:
             continue
         name = hits[-1]
-        if program in ("cp", "install") and not targets.is_target(cwd, args[-1]):
+        if program in ("cp", "install") and not is_target(cwd, args[-1]):
             continue
         if program in REPLACES_OR_REMOVES or program == "tee":
             return name
@@ -1272,7 +1138,7 @@ def without_script(args):
     return out
 
 
-def git_discards(args, cwd, targets):
+def git_discards(args, cwd, is_target):
     """The target a `git <args>` call writes, or None: `checkout`/`restore`/`stash` of a target path (its
     uncommitted lines; `git restore --staged` only unstages), or, in a directory that is a target, those commands,
     `reset --hard` and `clean` on the whole checkout (the directory is returned). `-C <dir>` moves the directory."""
@@ -1289,31 +1155,24 @@ def git_discards(args, cwd, targets):
     unstage_only = sub == "restore" and "--staged" in sub_args and not {"--worktree", "-W"} & set(sub_args)
     discards = sub in DISCARDING_GIT and not unstage_only
     if discards:
-        hit = next((w for w in sub_args if targets.is_target(directory, w)), None)
+        hit = next((w for w in sub_args if is_target(directory, w)), None)
         if hit:
             return hit
     whole = discards or sub == "clean" or (sub == "reset" and "--hard" in sub_args)
-    return directory if whole and directory and targets.is_target(directory, ".") else None
+    return directory if whole and directory and is_target(directory, ".") else None
 
 
 def check_shell_write(event):
     """[Reason] of a shell command that writes into a tracker folder (any repository; the command or its cwd must
-    name `-tracker`, as the folder `<checkout>-tracker` does, before anything is parsed) or, else, a task file of the
-    guard's repository."""
+    name `-tracker`, as the folder `<checkout>-tracker` does, before anything is parsed)."""
     command = event.tool_input.get("command") if isinstance(event.tool_input, dict) else None
     if not isinstance(command, str) or not WRITE_HINT_RE.search(command):
         return []
     if TRACKER_HINT in command or TRACKER_HINT in (event.cwd or ""):
-        word = shell_write(command, TRACKER_TARGETS, event.cwd)
+        word = shell_write(command, in_tracker_folder, event.cwd)
         if word is not None:
             return tracker_refusal(event, f"A shell command writes {word.split('=')[-1]} in a tracker folder")
-    if not TASK_FILE_HINT_RE.search(command):
-        return []
-    name = writes_task_file(command, task_file_names(event.root), event.cwd)
-    if name is None:
-        return []
-    way = TASK_FILE_WAY_FORWARD.format(task=_tasklib().shown_path(TASK_SCRIPT, config_of(event.root).root))
-    return [Reason(event.root, f"A shell command writes the task file {name}. Use the edit tool for task files. {way}")]
+    return []
 
 
 TRACKER_WAY_FORWARD = ("Rule: agents change ticket state only through task.py, which locks the tracker folder and "
