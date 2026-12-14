@@ -10,7 +10,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-14, R2.1 in `docs/T-56_Review_Grilling.md`): "move with a notic" (a split on a page that became discard moves to the next page, with a notice).
   Decided (Andreas, 2026-12-14): "ok" — notice and action label computed at request time may rarely differ from the applied result; the click acts on the current state.
   Instruction: "wait for T-95 and merge both together" (Andreas, 2026-12-14; scope: once T-95 is reviewed, merge `andreas-t86-slice1` and `andreas-t56-57` into `andreas` in both repositories; push only after he sees the outgoing range; end: merged)
-  Merged into `andreas` (source `66817af`, fast-forward, `scripts/checks.sh` green); pushed to dev at source `06c803d` with T-93 round 2 ("push", Andreas, 2026-12-14, via the T-89–T-95 session).
+  Merged into `andreas` (source `66817af`, fast-forward, `scripts/checks.sh` green); source `andreas` pushed at `06c803d` with T-93 round 2 ("push", Andreas, 2026-12-14, via the T-89–T-95 session).
   Next: Andreas tests T-56 and T-57 on dev and accepts.
 - [ ] T-57 [status: reviewed docs/Review_T57.md 0e85a89 2026-12-14] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
 - [ ] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
@@ -102,7 +102,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-101 Logo as in the "paragraph82b" mockup artifact: navy "§" box with gold check badge, "82b" in gold (T-86) — done 2026-12-14 — mockup logo on dev, accepted ("i accept them")
   Decided (Andreas, 2026-12-14): "b" (switch to the artifact's logo instead of keeping the built one); for Thomas: branding change before prod.
   Source branch `andreas-t101` at `c9af9a9`; review (standards, spec): no findings beyond judgement calls (19 px word size kept as in the mockup).
-  Merged into source `andreas` (fast-forward) and pushed to dev ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
+  Merged into source `andreas` (fast-forward) and pushed `andreas` ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
 - [x] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — done 2026-12-14 — spec and tickets cut: docs/T-86_Redesign_Spec.md (grilled, ticketed), T-88 to T-100
   Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
   Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
