@@ -4,7 +4,7 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-94 [status: ready] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
+- [ ] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-93
 - [ ] T-95 [status: reviewed docs/Review_T95.md dd32e20 2026-12-14] [route: /implement-spec] "Nach Stapel" switch on both pages (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-90, T-92
