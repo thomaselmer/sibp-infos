@@ -32,3 +32,18 @@ Broken layout seen by Andreas ("are you kidding?"): the open menu lay under the 
 "Rückgängig" floated beside the chip; the plaque had never been looked at in a browser before the push. Wording
 decided: a confirmed border's chip reads "Bestätigt" and its menu "Bestätigung zurücknehmen" instead of
 "Ihre Trennung" / "Trennung: Vorschlag (Trennung)" (Andreas: "yes, build Bestätigt and Bestätigung zurücknehmen").
+
+## Border menu wording (2026-12-14)
+
+The reset entry "Trennung: Vorschlag (Trennung)" (kind name equal to the value, seen after a join) is replaced. Andreas
+asked for "short but informative texts", rejected word variants, liked the approach "choose a state, as in the
+classification menu" ("i like 1 best but still would like some symbols mixed in") and accepted ("yes"):
+
+- Icons the app already uses: ⤒ (join button icon) = together, ┃ (gold split line) = split, person icon = the user's;
+  new: ✦ marks the app's suggestion.
+- User's join where the app splits: chip "👤 ⤒ Zusammen"; menu "✓ ⤒ Zusammen" / "┃ Getrennt ✦ Vorschlag".
+- User's split where the app joins: chip "👤 ┃ Getrennt"; menu "✓ ┃ Getrennt" / "⤒ Zusammen ✦ Vorschlag".
+- Confirmed unsure split: chip "👤 ┃ Bestätigt"; menu "✓ ┃ Getrennt · bestätigt" / "↺ Bestätigung zurücknehmen".
+- Classification menu the same way: "Aktenseite ✦ Vorschlag" instead of "Aktenseite · Vorschlag"; the separate entry
+  "Einstufung: Vorschlag (X)" goes, choosing the marked entry restores the suggestion.
+- The strip's gap mark uses the chip's text as tooltip and accessible name.
