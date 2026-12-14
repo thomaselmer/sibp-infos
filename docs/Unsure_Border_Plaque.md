@@ -25,3 +25,10 @@ Sorted (Andreas 2026-12-14: "yes"): 12 fix now (1–8, 10, 11, 13, 14), 2 kept b
 Trennung" shows on closed rows too, as the other chips; 12 a — a confirmation is a user split and moves past a page
 that becomes irrelevant. Fact found: the border between a document and its first Beilage, and a batch start, are fixed
 and never unsure; the folded-Beilage badge applies only between two Beilagen of one document.
+
+## After the first look on dev (2026-12-14)
+
+Broken layout seen by Andreas ("are you kidding?"): the open menu lay under the next plaque, menu items wrapped,
+"Rückgängig" floated beside the chip; the plaque had never been looked at in a browser before the push. Wording
+decided: a confirmed border's chip reads "Bestätigt" and its menu "Bestätigung zurücknehmen" instead of
+"Ihre Trennung" / "Trennung: Vorschlag (Trennung)" (Andreas: "yes, build Bestätigt and Bestätigung zurücknehmen").
