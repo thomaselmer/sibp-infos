@@ -51,8 +51,8 @@ class FullCheckTest(SingleFileCase):
 
     def test_clean_file_with_both_deciders_passes(self):
         code, out = self.check(
-            "- [ ] T-1 A spec `docs/Spec.md` [status: accepted Andreas 2026-12-01]",
-            "- [ ] T-2 B spec `docs/Spec.md` [status: accepted Thomas 2026-12-01]",
+            "- [ ] T-1 A spec `docs/Spec.md` [status: accepted Andreas 91101c3 2026-12-01]",
+            "- [ ] T-2 B spec `docs/Spec.md` [status: accepted Thomas 91101c3 2026-12-01]",
             "- [ ] T-3 C " + OVERRIDE.format(who="Thomas"))
         self.assertEqual((code, out), (0, ""))
 

@@ -28,9 +28,11 @@ MATCHERS = {"guard": {CLAUDE: "Agent|Workflow|Bash", CODEX: "spawn_agent|Agent|B
             "session": {CLAUDE: "startup|resume", CODEX: "startup|resume"}}
 
 
-# What the repository install writes: hook commands start at the top level, and a guard entry is found by its marker
-# (it does not name the folder, so a moved folder still counts). The guard entry may sit in the shared or the personal
-# Claude Code settings file, or in the Codex config, of a checkout's top level.
+# What the repository install writes: hook commands find the repository from the session (committed install) or by
+# its absolute path (offered install), never from the shell's folder (`run_if_present`); a guard entry is found by its
+# marker (it does not name the folder, so a moved folder still counts). The guard entry may sit in the shared or the
+# personal Claude Code settings file, or in the Codex config, of a checkout's top level. TOP starts the hook commands
+# of older installs and the call a person adds to a pre-commit hook by hand (`install.py`).
 TOP = "$(git rev-parse --show-toplevel)"
 CLAUDE_SHARED_FILE, CLAUDE_PERSONAL_FILE = ".claude/settings.json", ".claude/settings.local.json"
 CLAUDE_SETTINGS_FILES = (CLAUDE_SHARED_FILE, CLAUDE_PERSONAL_FILE)
@@ -38,17 +40,46 @@ CODEX_CONFIG_FILE = ".codex/config.toml"
 
 
 def install_marker(script):
-    """Regex for a hook command of the repository install that runs <script> in some folder below the top level."""
-    return re.escape(f"{TOP}/") + r"([^\s'\"]*/)?" + re.escape(script)
+    """Regex for a hook command of the repository install that runs <script>: in some folder below the top level
+    (older installs), or in the shape `run_if_present` writes: below the repository the committed install looks up
+    (`$d`), or by the absolute path of the offered install. Only that shape counts, so a foreign hook that runs some
+    other `guard.py` is neither replaced nor taken for the install. The command must sit in the file as written: in
+    Codex TOML a literal string, which it always is, since the install refuses `'` in its paths (`toml_string`)."""
+    name = re.escape(script)
+    return (re.escape(f"{TOP}/") + r"([^\s'\"]*/)?" + name
+            + r'|\[ -n "\$d" \] && \[ -f "\$d/([^"]*/)?' + name + '"'
+            + r'|\[ -f "/[^"]*/' + name + r'" \] && exec ')
 
 
 GUARD_MARKER = install_marker("guard.py")  # also finds the command of an install before `--tool`
 
 
-def guard_command(folder, tool):
-    """The guard's hook command of the repository install in the settings file of `tool`: the tracker folder from the
-    top level, and `--tool <tool>`, so the guard knows the session's tool without inferring it."""
-    return f'python3 "{TOP}/{folder}/guard.py" --tool {tool}'
+def guard_command(folder, tool, top=None):
+    """The guard's hook command of the repository install in the settings file of `tool` (`run_if_present`): the
+    tracker folder <folder> in the session's repository, or below `top` (the offered install), and `--tool <tool>`,
+    so the guard knows the session's tool without inferring it."""
+    return run_if_present(f"{folder}/guard.py", f"--tool {tool}", "the command is not guarded", top)
+
+
+# The committed install's repository: the session's (Claude Code names it in CLAUDE_PROJECT_DIR; Codex runs hook
+# commands in the session's folder, developers.openai.com/codex/hooks), its superproject first, never the folder a
+# command moved the shell to. Two git calls: one call printing both lines would need a newline split in sh, and a
+# `| while read` loop would hand the guard git's output instead of the hook input.
+SESSION_TOPS = ('"$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-superproject-working-tree 2>/dev/null)" '
+                '"$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)"')
+
+
+def run_if_present(rel, args, if_missing, top=None):
+    """A hook command that runs `python3 <repository>/<rel> <args>`: the repository is `top` (the offered install
+    writes its absolute path; personal files, never committed) or, without it, the first of SESSION_TOPS that holds
+    <rel>. When none does, it says so on stderr (<if_missing>: what that means) and passes, since a hook that cannot
+    start its script would refuse every call. The script's own exit code and output are kept."""
+    if top:
+        script = f"{top}/{rel}"
+        return (f'[ -f "{script}" ] && exec python3 "{script}" {args}; '
+                f'echo "tracker hook: {script} not found; {if_missing}" >&2')
+    return (f'for d in {SESSION_TOPS}; do [ -n "$d" ] && [ -f "$d/{rel}" ] && exec python3 "$d/{rel}" {args}; done; '
+            f'echo "tracker hook: {rel} not found in the session repository; {if_missing}" >&2')
 
 
 class Failure(Exception):

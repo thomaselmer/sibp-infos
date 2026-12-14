@@ -4,6 +4,8 @@
 Reads the hook JSON on stdin and prints the deny JSON (`hookSpecificOutput.permissionDecision: "deny"`) or nothing.
 Both tools send `tool_name`, `tool_input` and `cwd` and accept the same deny JSON; they differ in the tool names
 (Claude Code: Agent, Workflow; Codex: spawn_agent, alias Agent), so one script serves both.
+Limit (W-91): Codex (app-server 0.175.0-0.177.0) sends a spawn as `collaborationspawn_agent` with `tool_input.message`
+encrypted, so the spawn check cannot read a `Ticket:` line there and protects Claude Code sessions only.
 A broken guard is noticed, not silent: an internal error or unreadable input is reported as a deny, except on the
 shell tool outside a recognised merge, where the command passes and the problem goes to stderr (the guard stays
 repairable). Usage: guard.py [--root <repository>] [--tool claude|codex] < hook.json
@@ -12,18 +14,41 @@ The installers write `--tool` with the tool whose settings file holds the hook; 
 session's tool is inferred from the hook input (session_tool).
 The repository (task files, ID prefixes, deciders, its name in messages) is described by `tracker.toml` at its root:
 `--root`, or else the nearest folder above this script that holds one.
-Cheap start: a shell command that does not mention `git ... merge` exits before subprocess or tasklib is imported.
+Cheap start: a shell command that mentions neither `git ... merge` nor a `.md` file exits before subprocess or tasklib
+is imported.
 
 Checks run per tool name (CHECKS); each takes the Event and returns a deny reason or None:
     spawn check   Agent / Workflow / spawn_agent: every `Ticket: [<project>] <letters>-<n>` line found in any
                   string of tool_input (any prefix; an ID the repository does not use has no entry) must name an entry
-                  that is `ready` or later with a grilled-or-later spec, or that carries a decider's override.
+                  that is `ready` or later with a grilled-or-later spec and whose `Blocked by` tickets are finished
+                  (done, `reviewed` or `accepted`: tasklib.blocker_finished), or that carries a decider's override.
     merge check   Bash (Claude Code and Codex, `tool_input.command`): a command running `git merge` (also behind
                   env/time/command/xargs, in groups, `bash -c`, by full path) is refused while any ticket in any
                   TASKS.md is `merged` on the branch it merges into or on a branch it merges in, and not yet
                   `reviewed`. The branch is that of the merge's working directory (cwd of the hook, moved by
                   `cd <dir>` and `git -C <dir>`; changed by `git switch|checkout <branch>` earlier in the command).
                   A directory or branch the guard cannot work out is refused.
+                  Coverage, per ticket: every non-merge commit a source brings in (`<target>..<source>`) whose
+                  subject names a ticket (`T-177: …`, `<project> T-177: …`, resolved like a `Ticket:` line in the
+                  merge's directory) with a `reviewed`/`accepted` marker naming a commit must be that commit or an
+                  ancestor of it; the commits beyond it are named in the refusal with the ticket. Commits naming no
+                  ticket, or a ticket without such a marker or with a marker commit unknown to the repository, pass;
+                  so does a ticket whose project another repository's guard judges (step aside: no lookup here) and a
+                  ticket found twice none of whose entries has such a marker.
+                  A `git merge` without a source is judged on the upstream of its branch (none: nothing to check); a
+                  branch created earlier in the command from the commit it starts from. A target the guard cannot work
+                  out, a ticket found twice with such a marker and a failing git call refuse the merge. Known gap: the
+                  guard runs before the command, so `git fetch … && git merge origin/x` is judged on `origin/x` as it
+                  was before the fetch. Git starts only for a `git merge`: `git symbolic-ref` for its branch, and only
+                  when some marker of a repository the subjects can be looked up in names a commit, `git rev-parse`
+                  for the upstream of a merge without a source, one `git cat-file --batch-check` for the target, the
+                  sources and every marker commit, one `git log` per source, one `git rev-list` per ticket with
+                  commits beyond its marker commit. No override.
+    task-file     Bash (`tool_input.command`): a command that writes a task file or its Done history (base names from
+    check         the config, plus `TASKS_Done.md`; matched by base name, wherever the path) is refused; the forms and
+                  known gaps: `writes_task_file`. Reading, staging and `git restore --staged` pass. Judged with the
+                  guard's own config only (T-173 retro: script rewrites emptied task files another session had work
+                  in). The refusal names `task.py close` and `task.py stage` as the way forward (W-87).
     step aside    A spawn (by its cwd) or merge (by its directory) inside another git repository whose top level has a
                   `tracker.toml` that loads as a valid config passes when the session's own checkout (the folder a
                   Claude Code session started in, `CLAUDE_PROJECT_DIR`, if it is a checkout's top level; a session
@@ -40,6 +65,7 @@ Checks run per tool name (CHECKS); each takes the Event and returns a deny reaso
                   named project, else in the project of the cwd. The guard's own repository and its worktrees, and
                   repositories without a valid config, are judged with the guard's own config.
 """
+import functools
 import importlib
 import json
 import os
@@ -59,9 +85,10 @@ TICKET_RE = re.compile(r"\bTicket:[ \t]*(?:(?P<project>[A-Za-z0-9][\w.-]*)[ \t]+
 
 def way_forward(root):
     w = wording(root)
-    return (f"Way forward: report this to {w.who}. The ticket needs [status: ready] or later and a spec whose "
-            f"header status is grilled or later, or {w.who} writes [override: {w.marker_name} <date> "
-            f"\"<their words>\"] into the entry. Agents never write an override themselves.")
+    return (f"Way forward: report this to {w.who}. The ticket needs [status: ready] or later, a spec whose header "
+            f"status is grilled or later and its blockers done, reviewed or accepted, or {w.who} writes "
+            f"[override: {w.marker_name} <date> \"<their words>\"] into the entry. Agents never write an override "
+            f"themselves.")
 
 
 Event = namedtuple("Event", "tool tool_input cwd root session")  # root: the repository root given by --root, or None
@@ -326,22 +353,68 @@ def searched(config, tid, project):
     return " or ".join(places) or f"any task file (no task file of {config.name} takes the prefix of {tid})"
 
 
-def judge_ticket(root, tid, project, parsed=None):
-    """Deny reason for spawning an implementer for ticket `tid`, or None when it may start. With a `project` (named
-    in the line or of the working directory) only that project is searched; with none, every project is.
-    `root` is the hook's repository root (see config_of); `parsed` caches the parsed TASKS.md files across the
-    tickets of one hook call."""
+Reason = namedtuple("Reason", "root text")  # a deny reason and the repository root whose config judged it
+# One ticket to look up: in the task files of `root`, in `project` (None: every project) or, with `of_cwd`, in the
+# project of the directory the TicketFinder works for, under that root's config.
+Lookup = namedtuple("Lookup", "root tid project of_cwd")
+
+
+def ticket_lookups(root, judge, tickets, session):
+    """[Lookup] of `tickets` [(named project or None, ID)] seen in a directory judged with `judge` (judging_root, not
+    STEP_ASIDE; `root` as in Event.root): without a project, in the project of the directory under `judge`'s config;
+    with one, under `judge` when the directory lies in another repository, else under the root that judges the
+    project's source repository (project_judging_root; left out when another guard judges there)."""
+    lookups = []
+    for named, tid in tickets:
+        if named is None:
+            lookups.append(Lookup(judge, tid, None, True))
+        elif judge != root:  # the directory is another repository's checkout: the project is looked up there
+            lookups.append(Lookup(judge, tid, named, False))
+        else:
+            other = project_judging_root(config_of(judge), root, named, session)
+            if other is not STEP_ASIDE:
+                lookups.append(Lookup(other, tid, named, False))
+    return lookups
+
+
+class TicketFinder:
+    """Finds the entries of Lookups made in the directory `cwd`: its project worked out once per root, each task file
+    parsed once (`parsed`: path -> TasksFile, may be shared with tasklib.merge_markers)."""
+
+    def __init__(self, cwd, parsed=None):
+        self.cwd = cwd
+        self.parsed = {} if parsed is None else parsed
+        self._cwd_projects = {}
+
+    def project(self, lookup):
+        """The project `lookup` is searched in (None: every project)."""
+        if not lookup.of_cwd:
+            return lookup.project
+        if lookup.root not in self._cwd_projects:
+            self._cwd_projects[lookup.root] = project_of_cwd(config_of(lookup.root), self.cwd)
+        return self._cwd_projects[lookup.root]
+
+    def find(self, lookup):
+        """(TasksFile, Entry) of `lookup`, or None. Raises tasklib.AmbiguousEntry."""
+        return _tasklib().find_entry(config_of(lookup.root), lookup.tid, self.project(lookup), self.parsed)
+
+
+def judge_ticket(finder, lookup):
+    """Deny reason for spawning an implementer for the ticket of `lookup`, or None when it may start. With a project
+    (named in the line or of the working directory) only that project is searched; with none, every project is."""
+    root, tid = lookup.root, lookup.tid
     tasklib = _tasklib()
     config = config_of(root)
-    found = tasklib.find_entry(config, tid, project, parsed)  # raises AmbiguousEntry
+    found = finder.find(lookup)  # raises AmbiguousEntry
     if found is None:
-        return (f"{tid}: no entry in {searched(config, tid, project)}. Rule: a spawned implementer needs a ticket "
-                f"entry. {way_forward(root)}")
+        return (f"{tid}: no entry in {searched(config, tid, finder.project(lookup))}. Rule: a spawned implementer "
+                f"needs a ticket entry. {way_forward(root)}")
     tf, entry = found
     if entry.override:
         return None
     where = os.path.relpath(tf.path, config.root)
-    rule = "Rule: an implementer is spawned only for a ticket that is ready or later with a grilled spec."
+    rule = ("Rule: an implementer is spawned only for a ticket that is ready or later with a grilled spec, whose "
+            "blockers are done, reviewed or accepted.")
 
     def refuse(msg):
         return f"{tid} ({where}): {msg}. {rule} {way_forward(root)}"
@@ -351,13 +424,10 @@ def judge_ticket(root, tid, project, parsed=None):
     if tasklib.status_rank(entry.status.word) < tasklib.status_rank("ready"):
         return refuse(f"status '{entry.status.word}', not ready")
     gate = tasklib.spec_gate(tf, entry)
-    return refuse(gate.reason) if gate else None
-
-
-Reason = namedtuple("Reason", "root text")  # a deny reason and the repository root whose config judged it
-# One ticket to look up: in the task files of `root`, in `project` (None: every project) or, with `of_cwd`, in the
-# project of the hook's working directory under that root's config.
-Lookup = namedtuple("Lookup", "root tid project of_cwd")
+    if gate:
+        return refuse(gate.reason)
+    blockers = tasklib.unfinished_blockers(tf, entry)
+    return refuse("; ".join(blockers)) if blockers else None
 
 
 def check_spawn(event):
@@ -376,28 +446,12 @@ def check_spawn(event):
     judge = judging_root(event.root, event.cwd, event.session)
     if judge is STEP_ASIDE:
         return []
-    lookups = []
-    for named, tid in tickets:
-        if named is None:
-            lookups.append(Lookup(judge, tid, None, True))
-        elif judge != event.root:  # the cwd is another repository's checkout: the project is looked up there
-            lookups.append(Lookup(judge, tid, named, False))
-        else:
-            other = project_judging_root(config_of(judge), event.root, named, event.session)
-            if other is not STEP_ASIDE:
-                lookups.append(Lookup(other, tid, named, False))
     tasklib = _tasklib()
-    cwd_projects = {}  # root -> project of the cwd under its config, worked out once
-    parsed = {}
+    finder = TicketFinder(event.cwd)
     reasons = []
-    for lookup in lookups:
-        project = lookup.project
-        if lookup.of_cwd:
-            if lookup.root not in cwd_projects:
-                cwd_projects[lookup.root] = project_of_cwd(config_of(lookup.root), event.cwd)
-            project = cwd_projects[lookup.root]
+    for lookup in ticket_lookups(event.root, judge, tickets, event.session):
         try:
-            reason = judge_ticket(lookup.root, lookup.tid, project, parsed)
+            reason = judge_ticket(finder, lookup)
         except tasklib.AmbiguousEntry as e:
             reason = (f"{e}. Rule: the ticket must be found in exactly one TASKS.md. Way forward: write the "
                       f"project into the line (`Ticket: <project> {lookup.tid}`) or spawn from the project's "
@@ -419,25 +473,71 @@ SHELLS = {"bash", "sh", "zsh", "dash", "ksh"}
 SWITCH_CREATE_OPTS = {"-b", "-B", "-c", "-C", "--orphan"}
 UNKNOWN, DETACHED = "\0unknown", "\0detached"  # markers for the branch after `git switch -` or `--detach`
 MERGE_WAY_FORWARD = ("Way forward: finish the review first (`/code-review`; write the review doc and set the "
-                     "ticket to [status: reviewed <review doc> <date>]), then merge. Report this to {who}; "
+                     "ticket to {shape}), then merge. Report this to {who}; "
                      "agents never mark a ticket reviewed without the review.")
+COVERAGE_WAY_FORWARD = ("Way forward: review the commits no review covered (`/code-review`), then set each ticket's "
+                        "marker to the reviewed commit and date ({shape}); an accepted ticket is accepted again by "
+                        "{who}. Then merge. Report this to {who}; there is no override for merges.")
 UNRESOLVED_WAY_FORWARD = ("Way forward: run the merge from the repository directory itself (start the command "
                           "there, `cd` to a literal path, no variables or `cd -`).")
+GIT_FAILED_WAY_FORWARD = "Way forward: report this to {who}; do not work around the guard."
+# A `git switch|checkout` earlier in the command: the branch it moves to (a name, DETACHED or UNKNOWN) and, for a branch
+# it creates, the revision that branch starts from (UNKNOWN when it cannot be known); None for an existing branch.
+Switch = namedtuple("Switch", "branch start")
 MergeCall = namedtuple("MergeCall", "directory switched sources")  # directory None: cannot be resolved
 
 
 def split_commands(command):
-    """A shell command as a list of simple commands, each a list of unquoted words. Splits on ; & | newline and
-    parentheses outside quotes; an unbalanced quote runs to the end (the merge is still seen)."""
-    commands, words, word, quote, i = [], [], None, None, 0
+    """A shell command as a list of simple commands, each a list of unquoted words (rules: `shell_segments`)."""
+    return [words for words, _ in shell_segments(command)]
+
+
+def closing_paren(command, at):
+    """The index of the `)` matching the `(` at `at` (quotes skipped), or len(command) when it is missing."""
+    depth, quote = 0, None
+    for j in range(at, len(command)):
+        c = command[j]
+        if quote:
+            quote = None if c == quote else quote
+        elif c in "'\"":
+            quote = c
+        elif c == "(":
+            depth += 1
+        elif c == ")":
+            depth -= 1
+            if depth == 0:
+                return j
+    return len(command)
+
+
+def shell_segments(command, keep_redirects=False):
+    """The simple commands of a shell command as (unquoted words, redirects). Splits on ; & | newline and parentheses
+    outside quotes; an unbalanced quote runs to the end (the merge is still seen; Bash refuses such a command, so it
+    writes nothing). Without `keep_redirects` redirects stay plain word characters and the list is empty. With it,
+    each unquoted `>`, `>>`, `>|`, `>&`, `&>`, `&>>` or `<` (with a leading fd number) and its target word go into
+    redirects as (operator, target), wherever they stand in a word; a `$(…)`, `<(…)` or `>(…)` stays in its word as
+    `$()`, `<()`, `>()` and its body is split into simple commands of its own."""
+    segments, words, redirects, word, quote, i, pending = [], [], [], None, None, 0, None
+    n = len(command)
 
     def end_word():
-        nonlocal word
+        nonlocal word, pending
         if word is not None:
-            words.append(word)
+            if pending:
+                redirects.append((pending, word))
+                pending = None
+            else:
+                words.append(word)
             word = None
 
-    while i < len(command):
+    def end_segment():
+        nonlocal words, redirects, pending
+        end_word()
+        if words or redirects:
+            segments.append((words, redirects))
+        words, redirects, pending = [], [], None
+
+    while i < n:
         c = command[i]
         i += 1
         if quote:
@@ -456,17 +556,32 @@ def split_commands(command):
             i += 1
         elif c in " \t":
             end_word()
+        elif keep_redirects and c in "$<>" and command[i:i + 1] == "(":
+            close = closing_paren(command, i)
+            segments.extend(shell_segments(command[i + 1:close], keep_redirects))
+            word = (word or "") + c + "()"
+            i = close + 1
+        elif keep_redirects and (c in "<>" or (c == "&" and command[i:i + 1] == ">")):
+            fd = word if word is not None and word.isdigit() else ""
+            if fd:
+                word = None
+            else:
+                end_word()
+            op = c
+            if c == "&":
+                op, i = op + ">", i + 1
+            if c == "<":
+                while command[i:i + 1] == "<":
+                    op, i = op + "<", i + 1
+            elif command[i:i + 1] == ">" or (op == ">" and command[i:i + 1] in ("|", "&")):
+                op, i = op + command[i], i + 1
+            pending = fd + op
         elif c in ";&|\n()":
-            end_word()
-            if words:
-                commands.append(words)
-                words = []
+            end_segment()
         else:
             word = (word or "") + c
-    end_word()
-    if words:
-        commands.append(words)
-    return commands
+    end_segment()
+    return segments
 
 
 def strip_wrappers(words):
@@ -485,9 +600,15 @@ def strip_wrappers(words):
     return words
 
 
+def unresolvable(word):
+    """True when `word` (a directory, branch or revision) cannot be known without running the shell: `-` (the previous
+    one) or a word with a variable or command substitution."""
+    return word == "-" or re.search(r"[$`]", word) is not None
+
+
 def resolve_dir(cwd, target):
     """`target` taken from `cwd`; None when it cannot be known without running the shell."""
-    if re.search(r"[$`]", target) or target == "-":
+    if unresolvable(target):
         return None
     target = os.path.expanduser(target)
     if target.startswith("~"):
@@ -518,28 +639,40 @@ def is_local_branch(directory, name):
     return _tasklib().git(directory, "show-ref", "--verify", "-q", "refs/heads/" + name).returncode == 0
 
 
-def switch_target(sub, args, directory):
-    """The branch a `git switch|checkout <args>` moves `directory` to (a name, DETACHED or UNKNOWN), or None when it
-    does not switch (for `checkout`: a file restore, or a name that is no local branch)."""
+def created_start(option, positional, previous):
+    """The revision a branch created by `option` (-c, -b, --orphan, …) starts from: the start-point argument (first of
+    `positional`), else the commit the `previous` Switch of the command left HEAD at, else "HEAD"; UNKNOWN for
+    `--orphan` (no commit) and for what cannot be known without running the shell."""
+    if option == "--orphan":
+        return UNKNOWN
+    if positional:
+        return UNKNOWN if unresolvable(positional[0]) else positional[0]
+    if previous is None:
+        return "HEAD"
+    at = previous.start or previous.branch
+    return UNKNOWN if at in (DETACHED, UNKNOWN) else at
+
+
+def switch_target(sub, args, directory, previous=None):
+    """The Switch of a `git switch|checkout <args>` in `directory` (`previous`: the Switch of the same directory earlier
+    in the command, or None), or None when it does not switch (for `checkout`: a file restore, or a name that is no
+    local branch)."""
     if sub == "checkout" and "--" in args:
         return None
     args = args[:args.index("--")] if "--" in args else args
     if "--detach" in args or "-d" in args:
-        return DETACHED
+        return Switch(DETACHED, None)
     for k, a in enumerate(args):
         if a in SWITCH_CREATE_OPTS and k + 1 < len(args):
-            return args[k + 1]
-    if "-" in args:
-        return UNKNOWN
-    names = [a for a in args if not a.startswith("-")]
-    if sub == "checkout" and len(names) != 1:
-        return None
-    if not names:
+            positional = [w for i, w in enumerate(args) if i not in (k, k + 1) and (w == "-" or not w.startswith("-"))]
+            return Switch(args[k + 1], created_start(a, positional, previous))
+    names = [a for a in args if a == "-" or not a.startswith("-")]
+    if not names or (sub == "checkout" and len(names) != 1):
         return None
     name = names[0]
-    if re.search(r"[$`]", name):
-        return UNKNOWN
-    return name if sub == "switch" or is_local_branch(directory, name) else None
+    if unresolvable(name):
+        return Switch(UNKNOWN, None)
+    return Switch(name, None) if sub == "switch" or is_local_branch(directory, name) else None
 
 
 def git_subcommand(words, cwd):
@@ -564,7 +697,7 @@ def scan_git(words, state, calls):
         if not MERGE_NON_MERGING & set(options):
             calls.append(MergeCall(here, state["switched"].get(here), tuple(sources)))
     elif sub in ("switch", "checkout") and here:
-        target = switch_target(sub, args, here)
+        target = switch_target(sub, args, here, state["switched"].get(here))
         if target:
             state["switched"][here] = target
 
@@ -590,8 +723,8 @@ def scan(command, state, calls, depth=0):
 
 
 def git_merge_calls(command, cwd):
-    """Every `git merge` in a shell command, in order, as MergeCall(directory, branch switched to earlier in the
-    command or None, merge sources). Quotes are honoured; a `git merge` inside `bash -c`/`sh -c`/`eval` strings is
+    """Every `git merge` in a shell command, in order, as MergeCall(directory, Switch earlier in the command or None,
+    merge sources). Quotes are honoured; a `git merge` inside `bash -c`/`sh -c`/`eval` strings is
     found, one inside `$( )` in double quotes is not."""
     calls = []
     scan(command, {"cwd": cwd, "switched": {}}, calls)
@@ -604,8 +737,191 @@ def current_branch(directory):
     return r.stdout.strip() or None if r.returncode == 0 else None
 
 
-# What a merge is judged with, per judging root: its config, {branch: merged entries} and the way-forward text.
-MergeJudge = namedtuple("MergeJudge", "config by_branch way_forward")
+# What a merge is judged with, per judging root: its config, {branch: merged entries}, the entries whose
+# `reviewed`/`accepted` marker names a commit, the deciders (`who`) of its refusals, and the task files parsed so far
+# (path -> TasksFile, one dict for every root of a hook call, shared with the ticket lookups of the coverage check).
+MergeJudge = namedtuple("MergeJudge", "config by_branch covering who parsed")
+# `<ID>:` or `<project> <ID>:` at the start of a commit subject (`T-177: …`, `finance-app T-177: …`, `workspace W-82:
+# …`): the ticket the commit belongs to, resolved like a `Ticket:` line.
+SUBJECT_TICKET_RE = re.compile(r"^(?:(?P<project>[A-Za-z0-9][\w.-]*)[ \t]+)?(?P<id>[A-Za-z]+-\d+):")
+# A ticket whose marker names a commit and the commits [(full hash, `<hash> <subject>`)] of a merge that name it.
+TicketCommits = namedtuple("TicketCommits", "tasks_file entry commits")
+# A ticket and its commits [`<hash> <subject>`] that are neither its marker commit nor an ancestor of it.
+Uncovered = namedtuple("Uncovered", "tasks_file entry lines")
+
+UNCOVERED_SHOWN = 10  # uncovered commits named per ticket in a refusal; the rest are counted
+
+
+def resolve_commits(directory, revisions):
+    """{revision: full commit hash} of the revisions that name a commit in the repository at `directory`, from one
+    `git cat-file --batch-check`; {} outside a repository."""
+    revisions = list(dict.fromkeys(r for r in revisions if r and "\n" not in r and "\0" not in r))
+    if not revisions:
+        return {}
+    r = _tasklib().git(directory, "cat-file", "--batch-check=%(objectname) %(objecttype)", text=True,
+                       input="".join(f"{rev}^{{commit}}\n" for rev in revisions))
+    if r.returncode != 0:
+        return {}
+    found = {}
+    for rev, line in zip(revisions, r.stdout.splitlines()):
+        sha, _, kind = line.partition(" ")
+        if kind == "commit":
+            found[rev] = sha
+    return found
+
+
+def coverage_target(switched, branch):
+    """The revision a merge on `branch` merges into, for the coverage check: after a `git switch|checkout` earlier in
+    the command (`switched`), the commit a branch it created starts from, or its branch (UNKNOWN after `--detach`);
+    else `branch`, or HEAD on a detached HEAD."""
+    if switched is None:
+        return branch or "HEAD"
+    if switched.start:
+        return switched.start
+    return UNKNOWN if switched.branch == DETACHED else switched.branch
+
+
+def uncovered_refusal(mj, source, into, uncovered):
+    """The refusal text of a merge of `source` into `into` that brings in commits of tickets beyond their marker
+    commits (`uncovered`: [Uncovered]); the way forward names the marker shape of each ticket's own word."""
+    parts, shapes = [], []
+    for u in uncovered:
+        e, root = u.entry, u.tasks_file.config.root
+        shown = "; ".join(f"`{line}`" for line in u.lines[:UNCOVERED_SHOWN])
+        more = f" and {len(u.lines) - UNCOVERED_SHOWN} more" if len(u.lines) > UNCOVERED_SHOWN else ""
+        parts.append(f"{e.id} ({os.path.relpath(u.tasks_file.path, root)}, {e.status.word} at {e.status.commit}): "
+                     f"{shown}{more}")
+        shapes.append(f"{e.id}: {_tasklib().rules(u.tasks_file.config).shapes[e.status.word]}")
+    count = sum(len(u.lines) for u in uncovered)
+    return (f"merging {source} into {into} brings in {count} commit(s) of reviewed or accepted tickets that their "
+            f"review did not cover: {' | '.join(parts)}. Rule: every commit that names a ticket with a reviewed or "
+            "accepted marker is the marker's commit or an ancestor of it. "
+            + COVERAGE_WAY_FORWARD.format(who=mj.who, shape="; ".join(shapes)))
+
+
+def git_failed_refusal(mj, directory, call, result, source):
+    return (f"`git {call}` failed in {directory} ({result.stderr.strip() or f'exit {result.returncode}'}), so the "
+            f"guard cannot tell which commits merging {source} brings in. Rule: a merge whose review coverage cannot "
+            f"be checked is refused. {GIT_FAILED_WAY_FORWARD.format(who=mj.who)}")
+
+
+AMBIGUOUS_SUBJECT = ("`{shown}` names {tid}, which is ambiguous: {where}. Rule: a commit that names a ticket is "
+                     "judged against that ticket's marker. Way forward: merge from the project's directory, or report "
+                     "this to {who}.")
+UNRESOLVED_TARGET = ("`git merge` into a commit the guard cannot work out (after `git switch --detach`, `--orphan`, "
+                     "a start point `-` or a variable, on a branch without commits, …) while a reviewed or accepted "
+                     "ticket's commit is known to the repository. Rule: a merge is judged against the commit it "
+                     "merges into. Way forward: switch to or create the branch in a command of its own, then merge.")
+
+
+def merge_sources(directory, call, into):
+    """(sources, {source: full hash} already known) of a merge: its sources, or else the upstream of `into` (none, or
+    a detached HEAD: no sources)."""
+    if call.sources:
+        return list(dict.fromkeys(call.sources)), {}
+    upstream = f"{into}@{{upstream}}" if into else None
+    r = _tasklib().git(directory, "rev-parse", "--verify", "-q", upstream, text=True) if upstream else None
+    if r is None or r.returncode != 0:
+        return [], {}
+    return [upstream], {upstream: r.stdout.strip()}
+
+
+def covering_roots(event, judge):
+    """The roots whose task files the commit subjects of a merge judged with `judge` can be looked up in (as
+    ticket_lookups does): `judge`, and when it is the guard's own root, the root that judges each project of its
+    `local_paths` table (none where another guard steps in). Reads the file system only: no git."""
+    roots = [judge]
+    if judge == event.root:
+        config = config_of(judge)
+        for name in dict.fromkeys(name for name, _ in local_path_rows(config)):
+            other = project_judging_root(config, event.root, name, event.session)
+            if other is not STEP_ASIDE and other not in roots:
+                roots.append(other)
+    return roots
+
+
+def coverage_reasons(event, judge, merge_judge, call, branch):
+    """[Reason] of the `git merge` `call` on `branch` (DETACHED on a detached HEAD), judged with `judge`
+    (`merge_judge(root)`: the MergeJudge of a root): every non-merge commit a source brings in (`<target>..<source>`)
+    whose subject names a ticket (SUBJECT_TICKET_RE, resolved like a `Ticket:` line in the merge's directory) with a
+    `reviewed`/`accepted` marker naming a commit must be that commit or an ancestor of it. Commits naming no ticket, a
+    ticket without such a marker or with a marker commit unknown to the repository, a ticket found twice none of
+    whose entries has such a marker, and a ticket another repository's guard judges (no lookup) pass. No sources: the
+    upstream of the branch (none: nothing to check). A target that names no commit, a ticket found twice with such a
+    marker, or a failing git call refuses the merge. Starts git only when some marker of a root the subjects can be
+    looked up in (covering_roots) names a commit: then `git rev-parse` for the upstream of a merge without a source,
+    one `git cat-file --batch-check` for the target, the sources and every marker commit, one `git log` per source
+    and one `git rev-list` per ticket with commits beyond its marker commit."""
+    mj = merge_judge(judge)
+    covering = [e for root in covering_roots(event, judge) for _, e in merge_judge(root).covering]
+    if not covering:
+        return []
+    tasklib, directory = _tasklib(), call.directory
+    into = branch if branch != DETACHED else None
+    target = coverage_target(call.switched, branch)
+    sources, known = merge_sources(directory, call, into)
+    known.update(resolve_commits(directory, [target, *(s for s in sources if s not in known),
+                                             *(e.status.commit for e in covering)]))
+    sources = [s for s in sources if s in known]  # git merge refuses a source that names no commit
+    if not sources or not any(e.status.commit in known for e in covering):
+        return []
+    if target not in known:
+        return [Reason(judge, UNRESOLVED_TARGET)]
+    exclude = "^" + known[target]
+    finder, found, reasons = TicketFinder(directory, mj.parsed), {}, []
+    for source in sources:
+        r = tasklib.git(directory, "log", "--no-merges", "--format=%H %h %s", known[source], exclude, text=True)
+        if r.returncode != 0:
+            reasons.append(Reason(judge, git_failed_refusal(mj, directory, "log", r, source)))
+            continue
+        by_ticket = {}  # (tasks file path, ID) -> TicketCommits
+        for line in r.stdout.splitlines():
+            sha, _, shown = line.partition(" ")
+            m = SUBJECT_TICKET_RE.match(shown.partition(" ")[2])
+            if not m:
+                continue
+            key = (m.group("project"), m.group("id"))
+            if key not in found:
+                lookups = ticket_lookups(event.root, judge, [key], event.session)
+                try:
+                    found[key] = finder.find(lookups[0]) if lookups else None  # no lookup: another guard judges
+                except tasklib.AmbiguousEntry as e:
+                    found[key] = None
+                    if any(entry.status and entry.status.commit for _, entry in e.found):
+                        reasons.append(Reason(judge, AMBIGUOUS_SUBJECT.format(shown=shown, tid=e.ticket_id,
+                                                                              where=e.where, who=mj.who)))
+            if found[key] is None:
+                continue
+            tf, entry = found[key]
+            if entry.status and entry.status.commit:
+                by_ticket.setdefault((tf.path, entry.id), TicketCommits(tf, entry, [])).commits.append((sha, shown))
+        uncovered, failed = ticket_coverage(directory, known, exclude, by_ticket.values())
+        if failed is not None:
+            reasons.append(Reason(judge, git_failed_refusal(mj, directory, "rev-list", failed, source)))
+        elif uncovered:
+            reasons.append(Reason(judge, uncovered_refusal(mj, source, into or "HEAD", uncovered)))
+    return reasons
+
+
+def ticket_coverage(directory, known, exclude, tickets):
+    """([Uncovered], failed git result or None) of `tickets` [TicketCommits]: the commits of each ticket that are
+    neither its marker commit nor an ancestor of it (`exclude`: `^<target>`). `known`: {revision: full hash} with
+    every marker commit the repository knows, resolved once per merge (coverage_reasons); a marker commit missing
+    there leaves its ticket out."""
+    uncovered = []
+    for t in tickets:
+        marker = known.get(t.entry.status.commit)
+        candidates = [sha for sha, _ in t.commits if sha != marker]
+        if marker is None or not candidates:
+            continue
+        r = _tasklib().git(directory, "rev-list", *candidates, "^" + marker, exclude, text=True)
+        if r.returncode != 0:
+            return [], r
+        beyond = set(r.stdout.split())
+        lines = [line for sha, line in t.commits if sha in beyond]
+        if lines:
+            uncovered.append(Uncovered(t.tasks_file, t.entry, lines))
+    return uncovered, None
 
 
 def check_merge(event):
@@ -614,7 +930,15 @@ def check_merge(event):
     if not isinstance(command, str) or not MERGE_HINT_RE.search(command):
         return []
     reasons = []
-    merge_judges = {}  # root -> MergeJudge, parsed once per hook call and only when needed
+    merge_judges, parsed = {}, {}  # root -> MergeJudge, parsed once per hook call and only when needed
+
+    def merge_judge(root):
+        if root not in merge_judges:
+            config = config_of(root)
+            markers = _tasklib().merge_markers(config, parsed)
+            merge_judges[root] = MergeJudge(config, markers.merged, markers.covering, wording(root).who, parsed)
+        return merge_judges[root]
+
     for call in dict.fromkeys(git_merge_calls(command, event.cwd)):
         if call.directory is None:
             reasons.append(Reason(event.root, "`git merge` in a directory the guard cannot work out (a `cd` or "
@@ -624,7 +948,7 @@ def check_merge(event):
         judge = judging_root(event.root, call.directory, event.session)
         if judge is STEP_ASIDE:
             continue
-        branch = call.switched or current_branch(call.directory)
+        branch = call.switched.branch if call.switched else current_branch(call.directory)
         if branch == UNKNOWN:
             reasons.append(Reason(judge, "`git merge` after a `git switch`/`git checkout` to a branch the guard "
                                   "cannot work out (`-`, a variable, …). Rule: a merge is judged on the branch it "
@@ -632,24 +956,121 @@ def check_merge(event):
             continue
         targets = [(branch, "into")] if branch and branch != DETACHED else []
         targets += [(s.removeprefix("origin/"), "from") for s in call.sources]
-        if judge not in merge_judges:
-            config = config_of(judge)
-            merge_judges[judge] = MergeJudge(config, _tasklib().merged_map(config),
-                                             MERGE_WAY_FORWARD.format(who=wording(judge).who))
-        mj = merge_judges[judge]
+        mj = merge_judge(judge)
+        reasons += coverage_reasons(event, judge, merge_judge, call, branch)
+        shape = _tasklib().rules(mj.config).shapes["reviewed"]
         for name, direction in targets:
             for path, entry in mj.by_branch.get(name, []):
                 what = (f"so `git merge` on {name} is refused" if direction == "into"
                         else f"so merging {name} is refused")
                 reasons.append(Reason(judge, f"{entry.id} ({os.path.relpath(path, mj.config.root)}): merged into "
                                       f"{name} but not reviewed, {what}. Rule: every merge into a branch is reviewed "
-                                      f"before the next one. {mj.way_forward}"))
+                                      f"before the next one. "
+                                      f"{MERGE_WAY_FORWARD.format(who=mj.who, shape=shape)}"))
     return list(dict.fromkeys(reasons))
+
+
+# Cheap pre-check: a command naming no Markdown file, or with no write token, writes no task file.
+TASK_FILE_HINT_RE = re.compile(r"\.md\b")
+WRITE_HINT_RE = re.compile(r">|\btee\b|\s-\w*i|--in-place|\b(?:cp|mv|rm|install|truncate|dd|git)\b|open\(|"
+                           r"write_text\(|writeFileSync\(")
+HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
+IN_PLACE_FLAG_RE = re.compile(r"^(?:-\w*i|--in-place)")
+INTERPRETER_RE = re.compile(r"(?:^|[\s;|&(])(?:python3?|node|ruby|perl)\b")
+SCRIPT_WRITE_RE = re.compile(r"""open\([^)]*,\s*['"](?:[wax]|r\+)|\.write_text\(|writeFileSync\(""")
+REPLACES_OR_REMOVES = {"cp", "mv", "truncate", "install", "rm"}
+DISCARDING_GIT = {"checkout", "restore", "stash"}  # git subcommands that reset a named file's uncommitted lines
+TASK_FILE_WAY_FORWARD = ("Rule: change a task file with small exact edits of the file-edit tool, re-read just before; "
+                         "other sessions may hold uncommitted work in it, and a shell or script write loses it. "
+                         "Way forward: make the change with the edit tool; to close a task (done line, keep-10 move) "
+                         "run `{task} close <id> \"<outcome>\"`; to stage only your own entries run "
+                         "`{task} stage <id>...` (W-87).")
+TASK_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "task.py")
+
+
+def task_file_names(root):
+    """Base names of the repository's task files and their Done history (`TASKS.md`, `TASKS_Done.md`, …)."""
+    config = config_of(root)
+    return frozenset({os.path.basename(row.pattern) for row in config.task_files} | {_tasklib().DONE_HISTORY})
+
+
+@functools.lru_cache(maxsize=None)
+def task_file_patterns(names):
+    """(any mention, a word ending in one of `names`) for the task file base names `names`."""
+    name_re = "|".join(re.escape(n) for n in sorted(names))
+    return re.compile(rf"(?<![\w.-])(?:{name_re})\b"), re.compile(rf"(?:^|/|=)(?:{name_re})$")
+
+
+def split_heredocs(command):
+    """(the command with heredoc bodies taken out, the bodies joined): a body is data, not shell."""
+    shell, bodies, lines = [], [], iter(command.split("\n"))
+    for line in lines:
+        shell.append(line)
+        for _, tag in HEREDOC_RE.findall(line):
+            for body in lines:
+                if body.strip() == tag:
+                    break
+                bodies.append(body)
+    return "\n".join(shell), "\n".join(bodies)
+
+
+def writes_task_file(command, names):
+    """The task file name a shell command writes, or None: a redirect or `tee` onto it, an in-place `sed`/`perl`/
+    `ruby`, `cp`/`install`/`dd` onto it, `mv` of it, `truncate`/`rm`, `git checkout`/`restore`/`stash` of it (its
+    uncommitted lines; `git restore --staged` only unstages and passes), or an interpreter's inline script (`-c`,
+    heredoc) naming it and opening a file for writing. A heredoc fed to another program is data. Known gaps: commands
+    inside `bash -c`/`eval` (only their redirects are seen), a `$(…)` inside double quotes, a script file run with the
+    task file as argument."""
+    named_re, target_re = task_file_patterns(names)
+    named = named_re.search(command)
+    if named is None:
+        return None
+    shell, bodies = split_heredocs(command)
+    if INTERPRETER_RE.search(shell) and SCRIPT_WRITE_RE.search(command):
+        return named.group(0)
+    for words, redirects in shell_segments(shell, keep_redirects=True):
+        for op, target in redirects:
+            if ">" in op and target_re.search(target):
+                return os.path.basename(target)
+        words = strip_wrappers(words)
+        if not words:
+            continue
+        program, args = os.path.basename(words[0]), words[1:]
+        hits = [w for w in args if target_re.search(w)]
+        if not hits:
+            continue
+        name = os.path.basename(hits[-1].split("=")[-1])
+        if program in ("cp", "install") and not target_re.search(args[-1]):
+            continue
+        if program in REPLACES_OR_REMOVES or program == "tee":
+            return name
+        if program == "dd" and any(w.startswith("of=") for w in hits):
+            return name
+        if program in ("sed", "perl", "ruby") and any(IN_PLACE_FLAG_RE.match(w) for w in args):
+            return name
+        if program == "git":
+            sub = next((w for w in args if not w.startswith("-")), None)
+            unstage_only = sub == "restore" and "--staged" in args and not {"--worktree", "-W"} & set(args)
+            if sub in DISCARDING_GIT and not unstage_only:
+                return name
+    return None
+
+
+def check_task_file_write(event):
+    """[Reason] of a shell command that writes a task file of the guard's repository."""
+    command = event.tool_input.get("command") if isinstance(event.tool_input, dict) else None
+    if not isinstance(command, str) or not TASK_FILE_HINT_RE.search(command) or not WRITE_HINT_RE.search(command):
+        return []
+    name = writes_task_file(command, task_file_names(event.root))
+    if name is None:
+        return []
+    way = TASK_FILE_WAY_FORWARD.format(task=_tasklib().shown_path(TASK_SCRIPT, config_of(event.root).root))
+    return [Reason(event.root, f"A shell command writes the task file {name}. Use the edit tool for task files. {way}")]
 
 
 SPAWN_TOOLS = ("Agent", "Workflow", "spawn_agent")
 CHECKS = {tool: [check_spawn] for tool in SPAWN_TOOLS}
-CHECKS["Bash"] = [check_merge]
+CHECKS["Bash"] = [check_merge, check_task_file_write]
 
 
 def refusal(root, reasons):

@@ -2,13 +2,14 @@
 
 Run from the tracker folder: python3 -m unittest discover -s tests
 """
+import json
 import os
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import (FOLDER, WORKSPACE_CONFIG, InstallFixture, claude_spawn, codex_spawn, git,  # noqa: E402
+from helpers import (FOLDER, WORKSPACE_CONFIG, InstallFixture, claude_spawn, codex_spawn, git, hookfiles,  # noqa: E402
                      run_guard, tasks, write_config, write_file)
 
 
@@ -69,6 +70,36 @@ class OfferedInstallTest(InstallFixture):
             self.assertEqual(global_guard(spawn(self.root), self.root), "")
             self.assertIn("T-1", global_guard(spawn(wt), wt))
             self.assertIn("T-1", global_guard(codex_spawn({"message": "Ticket: p T-1"}, self.root), None))
+
+    def test_an_entry_of_an_install_before_absolute_paths_is_replaced_not_duplicated(self):
+        old = f'python3 "$(git rev-parse --show-toplevel)/{FOLDER}/guard.py" --tool claude'
+        write_file(self.root, ".claude/settings.local.json", json.dumps({"hooks": {"PreToolUse": [
+            {"matcher": "Agent|Workflow|Bash", "hooks": [{"type": "command", "command": old}]}]}}))
+        r = self.install()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        groups = json.loads(self.read(".claude/settings.local.json"))["hooks"]["PreToolUse"]
+        commands = [h["command"] for g in groups for h in g["hooks"]]
+        self.assertEqual(commands, [f'[ -f "{self.root}/{FOLDER}/guard.py" ] && exec python3 '
+                                    f'"{self.root}/{FOLDER}/guard.py" --tool claude; echo "tracker hook: '
+                                    f'{self.root}/{FOLDER}/guard.py not found; the command is not guarded" >&2'])
+
+    def test_the_offered_guard_entry_counts_as_installed_and_a_foreign_guard_does_not(self):
+        self.assertEqual(self.install().returncode, 0)
+        self.assertTrue(hookfiles.guard_installed(self.root))
+        foreign = os.path.join(os.path.dirname(self.root), "foreign")
+        command = 'python3 "/opt/x/guard.py" --tool claude'
+        write_file(foreign, ".claude/settings.local.json", json.dumps({"hooks": {"PreToolUse": [
+            {"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}]}}))
+        self.assertFalse(hookfiles.guard_installed(foreign))
+
+    def test_a_repository_path_that_would_break_the_absolute_command_is_refused(self):
+        odd = os.path.join(os.path.dirname(self.root), "a$b")
+        os.rename(self.root, odd)
+        self.root = odd
+        r = self.install()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("$", r.stderr)
+        self.assertFalse(os.path.exists(self.path(".claude/settings.local.json")))
 
     def test_a_commit_in_a_new_worktree_runs_the_check(self):
         self.install()

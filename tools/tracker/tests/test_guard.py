@@ -103,10 +103,44 @@ class GuardTest(GuardCase):
 
     def test_later_statuses_pass(self):
         self.project("p", self.ticket("T-1", "[status: merged 91101c3 feature/x 2026-11-30]"),
-                     self.ticket("T-2", "[status: reviewed docs/reviews/T-2_Review.md 2026-11-30]"),
-                     self.ticket("T-3", "[status: accepted Andreas 2026-11-30]"))
+                     self.ticket("T-2", "[status: reviewed docs/reviews/T-2_Review.md abc1234 2026-11-30]"),
+                     self.ticket("T-3", "[status: accepted Andreas abc1234 2026-11-30]"))
         for tid in ("T-1", "T-2", "T-3"):
             self.assertAllowed(self.guard(claude_spawn(f"Ticket: {tid}", self.elsewhere)))
+
+    # --- blockers (W-68) ---------------------------------------------------------------------------------------
+
+    def test_ticket_whose_blocker_is_reviewed_accepted_or_done_passes(self):
+        self.project("p", self.ticket("T-1", "[status: reviewed docs/reviews/T-1_Review.md abc1234 2026-11-30]"),
+                     self.ticket("T-2", "[status: accepted Andreas abc1234 2026-11-30]"),
+                     self.ticket("T-5", "[status: ready]") + " \u2014 Blocked by: T-1, T-2, T-3, T-4")
+        with open(os.path.join(self.root, "projects/p/TASKS.md"), "a") as f:
+            f.write("## Done\n- [x] T-3 Old \u2014 done 2026-11-01 \u2014 ok\n")
+        self.write("projects/p/TASKS_Done.md", "# Done\n\n- [x] T-4 Older \u2014 done 2026-10-01 \u2014 ok\n")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-5", self.elsewhere)))
+
+    def test_ticket_whose_blocker_is_only_merged_is_refused_naming_blocker_and_status(self):
+        self.project("p", self.ticket("T-1", "[status: merged 91101c3 feature/x 2026-11-30]"),
+                     self.ticket("T-2", "[status: ready]") + " \u2014 Blocked by: T-1")
+        reason = self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)), "T-2", "T-1", "'merged'",
+                                   "reviewed")
+        self.assertIn("override", reason)
+
+    def test_ticket_whose_blocker_is_an_open_plain_task_is_refused(self):
+        self.project("p", "- [ ] T-1 Plain fix", self.ticket("T-2", "[status: ready]") + " \u2014 Blocked by: T-1")
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)), "T-2", "T-1", "open")
+
+    def test_ticket_with_a_missing_or_invalid_blocker_is_refused(self):
+        for item, word in (("T-9", "does not exist"), ("`T-9`", "not an ID"), ("T-2", "itself")):
+            with self.subTest(item=item):
+                self.project("p", self.ticket("T-2", "[status: ready]") + f" \u2014 Blocked by: {item}")
+                self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)), "T-2", word)
+
+    def test_override_lets_a_ticket_with_an_unfinished_blocker_pass(self):
+        self.project("p", self.ticket("T-1", "[status: new]"),
+                     self.ticket("T-2", "[status: ready]", ' [override: Andreas 2026-11-30 "go"]')
+                     + " \u2014 Blocked by: T-1")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)))
 
     def test_override_in_the_entry_lets_a_plain_task_pass(self):
         self.project("p", '- [ ] T-1 Plain fix [override: Andreas 2026-11-30 "spawn it anyway"]')
@@ -317,7 +351,7 @@ class MergeGuardTest(GuardCase):
         git(self.other, "commit", "-q", "--allow-empty", "-m", "init")
 
     def merged(self, tid, branch="feature/x", state="merged"):
-        ev = f"merged abc1234 {branch} 2026-12-01" if state == "merged" else "reviewed docs/r.md 2026-12-01"
+        ev = f"merged abc1234 {branch} 2026-12-01" if state == "merged" else "reviewed docs/r.md abc1234 2026-12-01"
         return self.ticket(tid, f"[status: {ev}]")
 
     def test_merge_is_refused_while_a_ticket_merged_on_the_branch_is_not_reviewed(self):
@@ -459,6 +493,246 @@ class MergeGuardTest(GuardCase):
             self.assertDeniedInBothShapes(cmd, self.other, "T-1", "w-47")
         self.assertAllowedInBothShapes("git merge w-48", self.other)
         self.assertAllowedInBothShapes("git merge -m w-47 topic", self.other)  # w-47 is the message here
+
+    # --- coverage: reviewed or accepted ticket work comes in only with commits a review covered -------------------
+
+    def commit(self, branch, message):
+        """A new empty commit `message` on `branch` of self.repo, created from the current HEAD when missing; the
+        current branch is restored. Returns the commit's full hash."""
+        repo = self.repo
+        back = git(repo, "symbolic-ref", "--short", "HEAD").stdout.strip()
+        if git(repo, "show-ref", "--verify", "-q", "refs/heads/" + branch, check=False).returncode:
+            git(repo, "branch", branch)
+        git(repo, "switch", "-q", branch)
+        git(repo, "commit", "-q", "--allow-empty", "-m", message)
+        sha = git(repo, "rev-parse", "HEAD").stdout.strip()
+        git(repo, "switch", "-q", back)
+        return sha
+
+    def marked(self, tid, commit, word="reviewed"):
+        """`tid` with a `reviewed` (or `accepted`) marker on `commit` (shortened as people write it)."""
+        evidence = "docs/r.md" if word == "reviewed" else "Andreas"
+        ev = f"{word} {evidence} {commit[:10]} 2026-12-09"
+        return self.ticket(tid, f"[status: {ev}]")
+
+    def test_a_late_commit_of_a_reviewed_ticket_is_refused_naming_it_and_the_ticket(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        extra = self.commit("topic", "T-1: Unreviewed fix")
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertDeniedInBothShapes("git merge topic", self.repo, "T-1", extra[:7], "Unreviewed fix")
+
+    def test_a_late_commit_is_refused_although_a_later_tickets_review_sits_on_top(self):
+        first = self.commit("w-1", "T-1: Work")
+        late = self.commit("w-1", "T-1: Late fix after the review")
+        later = self.commit("w-1", "T-2: Work merged into the integration branch")
+        self.project("p", self.marked("T-1", first), self.marked("T-2", later))
+        reason = self.assertDenied(self.guard(bash_event("git merge w-1", self.repo)), "T-1", late[:7],
+                                   "Late fix after the review")
+        self.assertNotIn(later[:7], reason)
+
+    def test_a_merge_whose_tip_is_the_reviewed_commit_passes(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertAllowedInBothShapes("git merge topic", self.repo)
+        self.assertAllowedInBothShapes("git merge --no-ff -m 'T-1' topic", self.repo)
+
+    def test_an_integration_branch_with_two_reviewed_tickets_each_covered_passes(self):
+        first = self.commit("w-1", "T-1: Work")
+        later = self.commit("w-1", "T-2: Work merged into the integration branch")
+        self.project("p", self.marked("T-1", first), self.marked("T-2", later))
+        git(self.other, "switch", "-q", "-c", "unrelated")  # the second repository plays no part
+        self.assertAllowedInBothShapes("git merge w-1", self.repo)
+
+    def test_plain_commits_mixed_with_covered_ticket_work_pass(self):
+        self.commit("dev", "Plain refactor")
+        reviewed = self.commit("dev", "T-1: Work")
+        self.commit("dev", "Update the README")
+        self.commit("dev", "fix: T-1: mentioned, not named first")
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertAllowedInBothShapes("git merge dev", self.repo)
+
+    def test_a_ticket_branch_merged_straight_into_dev_with_a_late_commit_is_refused(self):
+        git(self.repo, "branch", "dev")
+        accepted = self.commit("t-1", "T-1: Work")
+        extra = self.commit("t-1", "T-1: Late change")
+        self.project("p", self.marked("T-1", accepted, word="accepted"))
+        reason = self.assertDenied(self.guard(bash_event("git switch dev && git merge --no-ff t-1", self.repo)),
+                                   "T-1", "accepted", extra[:7], "Late change", "/code-review",
+                                   "[status: accepted Andreas <commit> <date>]")
+        self.assertIn("no override", reason)
+        self.assertNotIn("[status: reviewed", reason)
+
+    def test_a_commit_naming_a_ticket_without_a_commit_carrying_marker_passes(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.commit("topic", "T-2: Work of a ready ticket")
+        self.commit("topic", "T-3: Work of a merged ticket")
+        self.commit("topic", "T-9: Work of a ticket without an entry")
+        self.project("p", self.marked("T-1", reviewed), self.ticket("T-2", "[status: ready]"),
+                     self.merged("T-3", branch="elsewhere"))
+        self.assertAllowedInBothShapes("git merge topic", self.repo)
+
+    def test_merge_commits_are_skipped(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.commit("side", "Plain side work")
+        git(self.repo, "switch", "-q", "topic")
+        git(self.repo, "merge", "-q", "--no-ff", "-m", "T-1: Merge side", "side")
+        git(self.repo, "switch", "-q", "feature/x")
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertAllowedInBothShapes("git merge topic", self.repo)
+
+    def test_the_ticket_a_subject_names_is_resolved_like_a_ticket_line(self):
+        reviewed = self.commit("topic", "p T-1: Work")
+        self.commit("topic", "q T-1: Work of the other project's ticket")
+        self.project("p", self.marked("T-1", reviewed))
+        self.project("q", self.ticket("T-1", "[status: ready]"))
+        self.assertAllowedInBothShapes("git merge topic", self.repo)
+        extra = self.commit("topic", "p T-1: Late fix")
+        self.assertDeniedInBothShapes("git merge topic", self.repo, "T-1", extra[:7], "projects/p/TASKS.md")
+
+    def test_a_workspace_ticket_named_in_a_subject_is_covered_too(self):
+        reviewed = self.commit("topic", "workspace W-2: Work")
+        extra = self.commit("topic", "workspace W-2: Late fix")
+        self.write("TASKS.md", "# Tasks\n\n## Open\n" + self.marked("W-2", reviewed) + "\n")
+        self.assertDeniedInBothShapes("git merge topic", self.repo, "W-2", extra[:7])
+
+    def test_a_subject_naming_a_ticket_found_in_two_projects_is_refused_as_ambiguous(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.project("p", self.marked("T-1", reviewed))
+        self.project("q", self.marked("T-1", reviewed))
+        reason = self.assertDenied(self.guard(bash_event("git merge topic", self.repo)),
+                                   "T-1: Work` names T-1, which is ambiguous: projects/p/TASKS.md:4, "
+                                   "projects/q/TASKS.md:4.", "project's directory")
+        self.assertNotIn("names T-1 is ambiguous", reason)
+        self.assertDeniedInBothShapes("git merge topic", self.repo, "which is ambiguous")
+
+    def test_a_subject_naming_a_ticket_found_twice_without_a_commit_carrying_marker_passes(self):
+        self.commit("topic", "T-1: Work")
+        reviewed = self.commit("topic", "T-2: Work")
+        self.project("p", self.ticket("T-1", "[status: ready]"), self.marked("T-2", reviewed))
+        self.project("q", self.merged("T-1", branch="elsewhere"))
+        self.assertAllowedInBothShapes("git merge topic", self.repo)
+
+    def test_a_ticket_judged_through_another_repositorys_config_is_covered_too(self):
+        reviewed = self.commit("topic", "q T-1: Work")
+        extra = self.commit("topic", "q T-1: Late fix")
+        write_config(self.other, OWN_CONFIG)
+        write_file(self.other, "TASKS.md", "# Tasks\n\n## Open\n" + self.marked("T-1", reviewed) + "\n")
+        self.write("local-paths.md", f"| Item | Path |\n|---|---|\n| q (main) | `{self.other}` |\n")
+        self.assertDeniedInBothShapes("git merge topic", self.repo, "T-1", extra[:7], "Late fix")
+
+    def test_a_merge_that_brings_in_no_ticket_work_passes(self):
+        reviewed = self.commit("w-1", "T-1: Work")
+        git(self.repo, "merge", "-q", "w-1")  # T-1's work is already on feature/x
+        self.commit("plain", "plain task work")
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertAllowedInBothShapes("git merge plain", self.repo)
+        self.assertAllowedInBothShapes("git merge w-1", self.repo)
+
+    def test_a_marker_commit_unknown_to_the_repository_leaves_its_ticket_out_of_scope(self):
+        self.commit("topic", "T-1: Work")
+        reviewed = self.commit("topic", "T-2: Work")
+        self.commit("topic", "T-1: More work of a ticket reviewed in another repository")
+        self.project("p", self.marked("T-1", "1234567abc"), self.marked("T-2", reviewed))
+        self.assertAllowedInBothShapes("git merge topic", self.repo)
+
+    def test_a_merge_with_a_diverged_target_is_judged_against_the_target(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.commit("feature/x", "work on the target since")
+        git(self.repo, "reset", "-q", "--hard", "feature/x")
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertAllowedInBothShapes("git merge --no-ff topic", self.repo)
+        extra = self.commit("topic", "T-1: Unreviewed fix")
+        self.assertDeniedInBothShapes("git merge --no-ff topic", self.repo, "T-1", extra[:7])
+        self.assertDeniedInBothShapes(f"git -C {self.repo} merge origin/none topic", self.other, "T-1", extra[:7])
+
+    def test_coverage_is_judged_on_the_branch_switched_to_and_for_each_source(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.commit("topic", "T-1: Unreviewed fix")
+        git(self.repo, "branch", "dev", "topic")  # dev already holds everything of topic
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertAllowedInBothShapes("git switch dev && git merge topic", self.repo)
+        self.assertDeniedInBothShapes("git merge plain-missing topic", self.repo, "T-1", "T-1: Unreviewed fix")
+
+    def test_merged_and_not_reviewed_is_still_refused_beside_covered_work(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.project("p", self.marked("T-1", reviewed), self.merged("T-2", branch="topic"))
+        self.assertDeniedInBothShapes("git merge topic", self.repo, "T-2", "not reviewed")
+
+    def test_a_fast_forward_merge_with_uncovered_commits_is_refused(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        extra = self.commit("topic", "T-1: Unreviewed fix")
+        self.project("p", self.marked("T-1", reviewed))
+        self.assertDeniedInBothShapes("git merge --ff-only topic", self.repo, "T-1", extra[:7], "T-1: Unreviewed fix")
+
+    def test_a_branch_created_in_the_command_is_judged_from_the_commit_it_starts_from(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        extra = self.commit("topic", "T-1: Unreviewed fix")
+        self.project("p", self.marked("T-1", reviewed))
+        for cmd in ("git switch -c new topic && git merge topic", "git checkout -b new topic && git merge topic",
+                    "git switch topic && git switch -c new && git merge topic"):
+            self.assertAllowedInBothShapes(cmd, self.repo)
+        for cmd in ("git switch -c new && git merge topic", "git checkout -b new && git merge topic",
+                    "git switch topic && git checkout -b new feature/x && git merge topic"):
+            self.assertDeniedInBothShapes(cmd, self.repo, "T-1", extra[:7])
+
+    def test_a_merge_into_a_commit_the_guard_cannot_work_out_is_refused(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.commit("topic", "T-1: Unreviewed fix")
+        self.project("p", self.marked("T-1", reviewed))
+        for cmd in ("git switch --detach && git merge topic", 'git switch -c new "$X" && git merge topic',
+                    "git switch --orphan new && git merge topic",
+                    "git switch topic && git switch -c new - && git merge topic"):
+            self.assertDeniedInBothShapes(cmd, self.repo, "cannot work out", "in a command of its own")
+
+    def test_a_merge_without_a_source_judges_the_upstream_of_the_branch(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        extra = self.commit("topic", "T-1: Unreviewed fix")
+        self.project("p", self.marked("T-1", reviewed))
+        git(self.repo, "branch", "--set-upstream-to=topic")
+        self.assertDeniedInBothShapes("git merge", self.repo, "T-1", extra[:7])
+        self.assertDeniedInBothShapes("git merge --no-edit", self.repo, "T-1", extra[:7])
+        git(self.repo, "branch", "--unset-upstream")
+        self.assertAllowedInBothShapes("git merge", self.repo)
+
+    def test_a_failing_git_call_in_the_coverage_check_refuses_the_merge(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.commit("topic", "T-1: Unreviewed fix")
+        self.project("p", self.marked("T-1", reviewed))
+        real = subprocess.run(["sh", "-c", "command -v git"], capture_output=True, text=True).stdout.strip()
+        for failing in ("rev-list", "log"):
+            with self.subTest(failing=failing):
+                bin_dir = os.path.join(self._tmp.name, "bin-" + failing)
+                write_file(bin_dir, "git", f'#!/bin/sh\ncase " $* " in *" {failing} "*) echo "boom" >&2; exit 128;; '
+                                           f'esac\nexec "{real}" "$@"\n')
+                os.chmod(os.path.join(bin_dir, "git"), 0o755)
+                env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+                env["PATH"] = bin_dir + os.pathsep + env["PATH"]
+                r = subprocess.run([sys.executable, GUARD, "--root", self.root], capture_output=True, text=True,
+                                   input=json.dumps(bash_event("git merge topic", self.repo)), env=env, timeout=30)
+                self.assertDenied(r.stdout, f"`git {failing}`", "boom")
+
+    def test_shell_commands_that_do_not_merge_start_no_git(self):
+        reviewed = self.commit("topic", "T-1: Work")
+        self.commit("topic", "T-1: Unreviewed fix")
+        self.project("p", self.marked("T-1", reviewed))
+        bin_dir = os.path.join(self._tmp.name, "bin")
+        log = os.path.join(self._tmp.name, "git.log")
+        real = subprocess.run(["sh", "-c", "command -v git"], capture_output=True, text=True).stdout.strip()
+        write_file(bin_dir, "git", f'#!/bin/sh\necho "$@" >> "{log}"\nexec "{real}" "$@"\n')
+        os.chmod(os.path.join(bin_dir, "git"), 0o755)
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        env["PATH"] = bin_dir + os.pathsep + env["PATH"]
+
+        def run(command):
+            r = subprocess.run([sys.executable, GUARD, "--root", self.root], capture_output=True, text=True,
+                               input=json.dumps(bash_event(command, self.repo)), env=env, timeout=30)
+            return r.stdout
+
+        for cmd in ("git status", "ls -l", "git log --oneline", "git commit -m 'merge notes'", "git merge-base a b"):
+            self.assertEqual(run(cmd), "")
+        self.assertFalse(os.path.exists(log), "a command that does not merge started git")
+        self.assertIn("T-1", run("git merge topic"))  # the wrapper itself works
+        self.assertTrue(os.path.exists(log))
 
     # --- step aside: a repository with its own config and its own guard installed is judged by that guard ----------
 
@@ -771,6 +1045,70 @@ class MergeGuardTest(GuardCase):
         event = bash_event("x", self.repo)
         event["tool_input"] = {}
         self.assertAllowed(self.guard(event))
+
+
+class TaskFileWriteGuardTest(GuardCase):
+    """Task-file check: a shell command that writes a task file or its Done history is refused (T-173 retro)."""
+
+    def assertWriteRefused(self, command):
+        self.assertDenied(self.guard(bash_event(command, self.root)), "edit tool", "uncommitted", "task.py close",
+                          "task.py stage")
+
+    def test_task_script_commands_pass_even_when_their_text_names_a_task_file(self):
+        for command in ('python3 scripts/tracker/task.py close W-1 "rewrote the cp step in TASKS.md"',
+                        'python3 scripts/tracker/task.py close W-1 "x" --also W-2 "moved to TASKS_Done.md"',
+                        'scripts/tracker/task.py stage W-1 && git commit -m "W-1: TASKS.md > Done"'):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.root)))
+
+    def test_separators_inside_quotes_do_not_hide_a_write(self):
+        for command in ("sed -i 's/a;b/c/' TASKS.md", "sed -i 's/a/&x/' TASKS.md", "sed -i 's/a|b/c/' TASKS.md",
+                        "sed -i \"s/a/b\\n;c/\" projects/p/TASKS.md && sed -n '/W/p' TASKS.md",
+                        "echo 'a;b' >> TASKS.md", "echo \"x|y\" >| TASKS_Done.md"):
+            with self.subTest(command=command):
+                self.assertWriteRefused(command)
+
+    def test_substitutions_and_every_redirect_form_are_seen(self):
+        for command in ("sed -i s/x/$(date)/ TASKS.md", "cp a.md $(pwd)/TASKS.md", "tee >(cat) TASKS.md",
+                        "echo hi >& TASKS.md", "echo hi &> TASKS.md", "echo hi &>> projects/p/TASKS_Done.md",
+                        "sed -i 's/a/b/' TASKS.md>/dev/null", "echo x > \"TASKS.md\"", "echo x 2>>TASKS.md",
+                        "x=$(echo y > TASKS.md)"):
+            with self.subTest(command=command):
+                self.assertWriteRefused(command)
+
+    def test_a_quoted_task_file_command_is_no_write(self):
+        for command in ("echo 'sed -i s/a/b/ TASKS.md' > notes.md", "git commit -m 'TASKS.md; sed -i x TASKS.md'",
+                        "git commit -m 'fix > TASKS.md'", "echo '>>' TASKS.md", "cat TASKS.md 2>&1 | head",
+                        "grep x TASKS.md > /tmp/out.md", "wc -l < TASKS.md > /tmp/n.md"):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.root)))
+
+    def test_script_writing_a_task_file_is_refused(self):
+        self.assertWriteRefused('python3 - <<\'EOF\'\nP = "projects/p/TASKS.md"\nopen(P, "w").write(text)\nEOF')
+        self.assertWriteRefused("python3 -c 'import pathlib; pathlib.Path(\"TASKS.md\").write_text(\"\")'")
+
+    def test_shell_writes_to_a_task_file_or_its_done_history_are_refused(self):
+        for command in ("sed -i 's/a/b/' TASKS.md", "perl -pi -e 's/a/b/' projects/p/TASKS.md",
+                        "echo x >> projects/p/TASKS_Done.md", "printf x > TASKS.md",
+                        "git diff | tee TASKS.md", "cp /tmp/x projects/p/TASKS.md", "mv new.md TASKS_Done.md",
+                        "cd projects/p && truncate -s 0 TASKS.md", "sed --in-place 's/a/b/' TASKS.md",
+                        "echo x >| TASKS.md", "dd if=/dev/null of=projects/p/TASKS.md", "mv TASKS.md /tmp/old.md",
+                        "git checkout -- TASKS.md", "git restore projects/p/TASKS_Done.md",
+                        "git stash push -- TASKS.md"):
+            with self.subTest(command=command):
+                self.assertWriteRefused(command)
+
+    def test_reading_staging_and_other_files_pass(self):
+        for command in ("grep -n W-1 TASKS.md", "sed -n 1,5p TASKS.md", "cat TASKS.md | head > /tmp/x",
+                        "git show HEAD:TASKS.md > /tmp/head.md", "git add TASKS.md", "sed -i 's/a/b/' README.md",
+                        "echo x >> notes.md", 'python3 - <<\'EOF\'\nP = "TASKS.md"\n'
+                        'blob = run("git", "show", "HEAD:" + P)\nrun("git", "hash-object", "-w", "--stdin")\nEOF',
+                        "git restore --staged TASKS.md", 'git commit -m "Close W-1 in TASKS.md > Done"',
+                        'git add TASKS.md && python3 -c "import sys; sys.stdout.write(1)"',
+                        "cat > docs/how.md <<'E'\nRun: echo x > TASKS.md, then sed -i on TASKS.md\nE",
+                        "git log -p -- TASKS.md"):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.root)))
 
 
 if __name__ == "__main__":

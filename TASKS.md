@@ -9,11 +9,11 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Grilling rounds 1–3 answered (Andreas, 2026-12-14; verbatim with questions in `docs/T-86_Grilling.md`); round 4 open. Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
   For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
   Next: continue the grilling in a new session from `docs/T-86_Grilling.md` (lookup in the domain documents first).
-- [ ] T-55 [status: reviewed docs/Review_T55_T58.md 2026-12-08] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
+- [ ] T-55 [status: reviewed docs/Review_T55_T58.md 757e287 2026-12-08] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
   Instruction: "merge and push, i try it on dev" (Andreas, 2026-12-08; scope: merge `andreas-t55-58` into `andreas` in both repositories and push; acceptance after his dev test; end: pushed)
   Found 2026-12-14: that push never left (source `origin/andreas` still `239a075`). Instruction: "push t55 and t58 to dev" (Andreas, 2026-12-14; scope: push `andreas` in both repositories after `scripts/checks.sh`; end: pushed)
-- [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md 2026-12-08] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
+- [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
 - [ ] T-21 Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
   Next: T-53 and T-54 pushed (source `fa7a518`, `4b5a137`); Andreas tries the documents view on dev; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod; full note in `docs/TASKS_Details.md`
@@ -27,6 +27,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: architecture for the processing unit complete; ADRs 0002–0006 accepted (2026-12-07), 0007 waits for T-44, 0008 for the discussion of encryption; golden dataset format when Andreas says it is ready; full note in `docs/TASKS_Details.md`
 - [ ] T-1 Data model for the clean start — `docs/Data_Model.html` (v32), no open questions for the scope up to key info extraction; deviations from the concept wait for Thomas — started 2026-11-16
   Next: settle the deviations from the concept with Thomas; also pricing (D19) and plan names (D16) for the tiers
+- [ ] T-85 Copy the tracker from ai-workspace W-97 into `tools/tracker/` (hook finds `guard.py` from the repository it was installed for, not the cwd: source submodule, other repo, no repo; passes when none is found); Andreas reruns the install — started 2026-12-14
+  Andreas 2026-12-14: "i accept w97, ok". Copied at ai-workspace `aec06f9` (brings W-87, W-89, W-96 too); `compare.py` clean, copy's tests pass.
+  Its checker wants the reviewed commit: T-55 `757e287`, T-58 `fcee9ef` added (Andreas 2026-12-14: "yes"). Next: Andreas merges `andreas-t85`, runs `python3 tools/tracker/install.py .` in the main checkout.
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -34,7 +37,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
-- [ ] T-85 Copy the tracker from ai-workspace W-97 into `tools/tracker/` (hook finds `guard.py` from the repository it was installed for, not the cwd: source submodule, other repo, no repo; passes when none is found); Andreas reruns the install; after ai-workspace W-97
 - [ ] T-82 `scripts/checks.sh` runs side by side: each run gets a compose project and ports of its own instead of the fixed `p82b-ci` on 15432, 16379, 13900, which a second run tears down at its start (T-71 retro follow-up, 2026-12-08); keep the deploy workflow and `readme.md` in step
   Instruction: "yes register it as a task" (Andreas, 2026-12-08; scope: register T-82 only, not build it; end: registered)
 - [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md`

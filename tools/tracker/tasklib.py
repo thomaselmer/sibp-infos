@@ -1,7 +1,7 @@
 """Shared parser for task trackers (`TASKS.md`), their markers and spec headers.
 
-The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py` and `install.py` import
-it (Python 3.11+ standard library only).
+The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py`, `install.py` and
+`task.py` import it (Python 3.11+ standard library only).
 Everything specific to a repository comes from `tracker.toml` at its root (see "Config" below).
 
 Interface:
@@ -26,8 +26,11 @@ Interface:
         TasksFile(path, entries: [Entry], config)
         Entry(id "<prefix><n>" or "", done bool, title str, section str, line int,
               lines [(line no, text)], status Status|None, override Override|None, issues [(line no, message)],
-              legacy str|None)   legacy: first old-style marker, "ready-for-agent" or a bare status word ("merged")
+              legacy str|None, route str|None, bad_route str|None)
+            route: the valid `[route: ...]` value; bad_route: the value of an invalid one (an issue too);
+            legacy: first old-style marker, "ready-for-agent" or a bare status word ("merged")
         Status(word in STATUS_ORDER, evidence [tokens, backticks stripped], line)
+            .branch: branch of a `merged` marker; .commit: commit of a `reviewed`/`accepted` marker, else None
         Override(date "YYYY-MM-DD", words str, line)
     find_entry(root, ticket_id, project=None, parsed=None) -> (TasksFile, Entry) | None   raises AmbiguousEntry
         `parsed`: dict path -> TasksFile that keeps each file parsed once across lookups.
@@ -40,7 +43,9 @@ Interface:
         or later; None when grilled. Used by every gate.
         SpecGate(kind SPEC_MISSING|SPEC_NOT_FOUND|SPEC_NOT_GRILLED, reason str)
     status_rank(word) -> int, NO_RANK            position in STATUS_ORDER; rank of "no status yet" (-1)
-    merged_map(root) -> {branch: [(path, entry)]}   entries `merged` on each branch, from one parse of every task file
+    merge_markers(root, parsed=None) -> MergeMarkers(merged {branch: [(path, entry)]}, covering [(path, entry)])
+        from one parse of every task file: entries `merged` on each branch, entries whose `reviewed`/`accepted` names
+        a commit; `parsed` as in find_entry
     staged_tasks_files(root) -> [rel path]       staged task files; check_staged(root) -> [Problem]
         the pre-commit check (errors of the staged files plus the rules that need `HEAD`)
     spec_status(path, read=read_file, *, config) -> Spec
@@ -54,7 +59,11 @@ Interface:
     blocked_by_items(entry) -> [(line no, item)]   the items of the entry's `Blocked by:` lists
     blocking_edge_problems(tasks_file, history, first) -> [Problem]   the blocking-edge errors of check_file: an item
         that is no ID of the file (typo, other prefix, backticks, ";"), a task blocked by itself, a blocker that is
-        done (in the file or in the Done history) or missing, an entry under In progress whose blocker is open
+        done (in the file or in the Done history) or missing, an entry under In progress whose blocker is not finished
+    is_done(entry) -> bool                     `[x]` or under Done
+    blocker_finished(entry, blocker) -> bool   done, or `reviewed` or later when `entry` is a spec ticket (W-68)
+    unfinished_blockers(tasks_file, entry, read) -> [message]   the `Blocked by` items that keep `entry` from starting
+        (open and not finished, missing, no ID, itself), for the spawn guard
 
 Config (`tracker.toml` at the repository root, outside this folder):
     name = "<repository name in messages>"
@@ -81,6 +90,7 @@ import functools
 import os
 import re
 import subprocess
+from collections import namedtuple
 from dataclasses import dataclass, field
 from typing import Optional
 
@@ -294,8 +304,8 @@ def _rules_for(prefixes, deciders):
         words = f"the words of {who}"
     shapes = {word: shape for word, (shape, _) in STATUS_RULES.items()}
     validators = {word: valid for word, (_, valid) in STATUS_RULES.items()}
-    shapes["accepted"] = f"[status: accepted {marker_name} <date>]"
-    validators["accepted"] = lambda ev: len(ev) == 2 and ev[0] in deciders and _is_date(ev[1])
+    shapes["accepted"] = f"[status: accepted {marker_name} <commit> <date>]"
+    validators["accepted"] = lambda ev: bool(ev) and ev[0] in deciders and _commit_and_date(ev[1:])
     return Rules(
         id_re=re.compile(rf"^(?P<id>(?:{ids})\d+)\b"),
         override_re=re.compile(rf'^override:\s*(?:{names})\s+(\S+)\s+"([^"]*\S[^"]*)"\s*$'),
@@ -318,6 +328,8 @@ class Entry:
     lines: list = field(default_factory=list)  # [(line number, text)], title line first
     status: Optional["Status"] = None
     override: Optional["Override"] = None
+    route: Optional[str] = None  # the valid `[route: ...]` value, else None
+    bad_route: Optional[str] = None  # the value of an invalid `[route: ...]` marker (also in issues), else None
     issues: list = field(default_factory=list)  # [(line number, message)] found while parsing markers
     legacy: Optional[str] = None  # old-style marker: "ready-for-agent", "merged", … (first one); None
 
@@ -331,7 +343,19 @@ class Status:
     @property
     def branch(self):
         """The branch of a `merged <commit> <branch> <date>` status, else None."""
-        return self.evidence[1] if self.word == "merged" and len(self.evidence) >= 2 else None
+        return self._field("branch")
+
+    @property
+    def commit(self):
+        """The commit a `reviewed` or `accepted` marker covers; None for other words and for the commit-less
+        shape of before W-76 (valid only in Done entries, see check_file)."""
+        return self._field("commit")
+
+    def _field(self, name):
+        """The evidence token that EVIDENCE_LAYOUT places under `name` for this word, else None."""
+        needs, fields = EVIDENCE_LAYOUT.get(self.word, (0, {}))
+        at = fields.get(name)
+        return self.evidence[at] if at is not None and len(self.evidence) >= needs else None
 
 
 @dataclass
@@ -397,6 +421,24 @@ def _brackets(text):
             yield m.group(1).strip()
 
 
+# Where each word's marker holds the commit and branch: word -> (evidence tokens needed, {field: position}).
+# `reviewed` and `accepted` need three tokens because their commit-less shape of before W-76 has two (valid only in
+# Done entries, see check_file).
+EVIDENCE_LAYOUT = {
+    "merged": (2, {"branch": 1}),
+    "reviewed": (3, {"commit": 1}),
+    "accepted": (3, {"commit": 1}),
+}
+# The words whose marker names the commit it covers (Status.commit). Their commit-less shape `... <date>]` still
+# parses, so Done entries stay valid; check_file refuses it on every other entry.
+COMMIT_WORDS = tuple(word for word, (_, fields) in EVIDENCE_LAYOUT.items() if "commit" in fields)
+
+
+def _commit_and_date(ev):
+    """`<commit> <date>`, or the commit-less `<date>` of before W-76."""
+    return (len(ev) == 2 and bool(COMMIT_RE.match(ev[0])) and _is_date(ev[1])) or (len(ev) == 1 and _is_date(ev[0]))
+
+
 # The status words that name no decider, in STATUS_ORDER: (marker shape, evidence validator). `accepted` names a
 # decider of the config, so its shape and validator are made with the Rules (see _rules_for).
 STATUS_RULES = {
@@ -404,10 +446,13 @@ STATUS_RULES = {
     "ready": ("[status: ready]", lambda ev: not ev),
     "merged": ("[status: merged <commit> <branch> <date>]",
                lambda ev: len(ev) == 3 and bool(COMMIT_RE.match(ev[0])) and _is_date(ev[2])),
-    "reviewed": ("[status: reviewed <review doc> <date>]",
-                 lambda ev: len(ev) == 2 and ev[0].endswith(".md") and _is_date(ev[1])),
+    "reviewed": ("[status: reviewed <review doc> <commit> <date>]",
+                 lambda ev: bool(ev) and ev[0].endswith(".md") and _commit_and_date(ev[1:])),
 }
 LEGACY_READY = "ready-for-agent"
+# The values of the `[route: ...]` marker a claimed spec ticket carries (W-77).
+ROUTES = ("/implement-spec", "/implement")
+ROUTE_SHAPES = " or ".join(f"[route: {r}]" for r in ROUTES)
 
 
 def _parse_markers(e, marker_rules, repo):
@@ -425,6 +470,13 @@ def _parse_markers(e, marker_rules, repo):
                     e.issues.append((no, f"wrong evidence for '{word}': write {marker_rules.shapes[word]}{where}"))
                 else:
                     statuses.append(Status(word, ev, no))
+            elif head == "route":
+                value = inner.split(":", 1)[1].strip().strip("`")
+                if value in ROUTES:
+                    e.route = value
+                else:
+                    e.bad_route = value
+                    e.issues.append((no, f"unknown route '{value}': write {ROUTE_SHAPES}"))
             elif head == "override":
                 m = marker_rules.override_re.match(inner)
                 if m and _is_date(m.group(1)):
@@ -471,10 +523,11 @@ def read_file(path):
         return None
 
 
-def git(directory, *args, text=False):
-    """Run `git -C directory <args>`; the completed process (bytes output, or str with `text`). Never raises on a
-    non-zero exit; raises OSError when git cannot be started. The one git runner of this folder."""
-    return subprocess.run(["git", "-C", directory, *args], capture_output=True, text=text)
+def git(directory, *args, text=False, input=None):
+    """Run `git -C directory <args>` (with `input` on stdin); the completed process (bytes output, or str with
+    `text`). Never raises on a non-zero exit; raises OSError when git cannot be started. The one git runner of this
+    folder."""
+    return subprocess.run(["git", "-C", directory, *args], capture_output=True, text=text, input=input)
 
 
 def git_reader(root, ref=None):
@@ -540,7 +593,12 @@ def spec_for(tf, entry, read=read_file):
 
 
 class AmbiguousEntry(Exception):
-    """More than one entry carries the ticket ID in the searched scope."""
+    """More than one entry carries the ticket ID in the searched scope: `ticket_id`, `where` (`<file>:<line>, …`
+    relative to the repository root) and `found` [(TasksFile, Entry)] of every candidate."""
+
+    def __init__(self, ticket_id, where, found):
+        super().__init__(f"{ticket_id} is ambiguous: {where}")
+        self.ticket_id, self.where, self.found = ticket_id, where, found
 
 
 def find_entry(root, ticket_id, project=None, parsed=None):
@@ -566,7 +624,7 @@ def find_entry(root, ticket_id, project=None, parsed=None):
             found += [(tf, e) for e in tf.entries if e.id == ticket_id]
     if len(found) > 1:
         where = ", ".join(f"{os.path.relpath(tf.path, config.root)}:{e.line}" for tf, e in found)
-        raise AmbiguousEntry(f"{ticket_id} is ambiguous: {where}")
+        raise AmbiguousEntry(ticket_id, where, found)
     return found[0] if found else None
 
 
@@ -577,16 +635,26 @@ def tasks_files(root):
     return [p for p in dict.fromkeys(found) if os.path.isfile(p)]
 
 
-def merged_map(root):
-    """{branch: [(tasks file, entry)]} for every ticket whose status is `merged` (not yet reviewed), from one
-    parse of every task file. `root` is a repository root or its Config."""
+MergeMarkers = namedtuple("MergeMarkers", "merged covering")
+
+
+def merge_markers(root, parsed=None):
+    """What the merge guard judges by, from one parse of every task file (`root`: a repository root or its Config):
+    MergeMarkers(merged {branch: [(tasks file, entry)]} of the tickets `merged` (not yet reviewed) on each branch,
+    covering [(tasks file, entry)] of the tickets whose `reviewed`/`accepted` marker names a commit). `parsed`: an
+    optional dict path -> TasksFile, filled as in find_entry, so later lookups do not parse a file again."""
     config = load_config(root)
-    found = {}
+    parsed = {} if parsed is None else parsed
+    merged, covering = {}, []
     for path in tasks_files(config):
-        for entry in parse_tasks(path, config=config).entries:
+        if path not in parsed:
+            parsed[path] = parse_tasks(path, config=config)
+        for entry in parsed[path].entries:
             if entry.status and entry.status.branch:
-                found.setdefault(entry.status.branch, []).append((path, entry))
-    return found
+                merged.setdefault(entry.status.branch, []).append((path, entry))
+            elif entry.status and entry.status.commit:
+                covering.append((path, entry))
+    return MergeMarkers(merged, covering)
 
 
 @dataclass
@@ -615,12 +683,16 @@ def spec_gate(tf, entry, read=read_file):
     spec = spec_for(tf, entry, read)
     base = os.path.dirname(tf.path)
     if spec is None:
-        return SpecGate(SPEC_MISSING, "names no spec (entry or ticket doc)")
+        return SpecGate(SPEC_MISSING, "names no spec in the entry or its ticket doc; name one with (spec "
+                                      "`docs/<file>.md`) in the entry or a `Spec:` line in the ticket doc")
     if not spec.found:
         return SpecGate(SPEC_NOT_FOUND, f"spec file {os.path.relpath(spec.path, base)} not found")
     if not spec.grilled:
-        return SpecGate(SPEC_NOT_GRILLED, f"spec {os.path.relpath(spec.path, base)} is not grilled "
-                                          f"(Status: {spec.word or 'missing'})")
+        passing = f"`Status: grilled (<where>, {' or '.join(tf.config.deciders) or '<decider>'} <YYYY-MM-DD>)`"
+        status = (f"Status: {spec.word}, evidence missing" if spec.word in GRILLED_WORDS
+                  else f"Status: {spec.word or 'missing'}")
+        return SpecGate(SPEC_NOT_GRILLED, f"spec {os.path.relpath(spec.path, base)} is not grilled; it passes "
+                                          f"with {passing}, one decider and one date ({status})")
     return None
 
 
@@ -641,59 +713,104 @@ def blocked_by_items(entry):
     return found
 
 
-def _is_done(entry):
+def is_done(entry):
     return entry.done or entry.section == DONE_SECTION
 
 
-def _not_an_id_problem(e, item):
-    return (f"{e.id}: {BLOCKED_BY} item '{item}' is not an ID of this task file; list only IDs of this file, "
-            f"separated by commas, or move the note out of {BLOCKED_BY}")
+FINISHED_FOR_SPEC = "reviewed"   # a spec ticket's blocker counts as finished from this status on (W-68)
 
 
-def _self_problem(e, bid):
-    return f"{e.id} is {BLOCKED_BY} itself; remove {bid} from {BLOCKED_BY}" if bid == e.id else None
+def blocker_finished(entry, blocker):
+    """Whether `blocker` (an entry of the same task file) counts as finished for `entry`: it is done, or `entry` is a
+    spec ticket (has a status marker) and the blocker's status is `reviewed` or later (W-68). A blocker found only in
+    the Done history is done; a missing one is never finished: both are the caller's to tell apart (_blocker_edges)."""
+    if is_done(blocker):
+        return True
+    return (entry.status is not None and blocker.status is not None
+            and status_rank(blocker.status.word) >= status_rank(FINISHED_FOR_SPEC))
 
 
-def _gone_problem(e, bid, blocker, history):
-    """The blocker is missing or done (`blocker`: its entry in the file, None when only in the history)."""
-    if blocker is None and bid not in history:
-        state = "does not exist"
-    elif blocker is None or _is_done(blocker):
-        state = "is done" + (f" (in {DONE_HISTORY})" if blocker is None else "")
-    else:
-        return None
-    return f"{e.id}: {BLOCKED_BY} {bid}, which {state}; remove {bid} from {BLOCKED_BY}"
+def _open_state(entry, blocker):
+    """Why an open blocker is not finished for `entry`."""
+    if blocker.status is None:
+        return f"which is still open (line {blocker.line})"
+    if entry.status is None:
+        return (f"which is still open at status '{blocker.status.word}' (line {blocker.line}; a plain task needs its "
+                f"blocker in Done)")
+    return (f"which is at status '{blocker.status.word}' (line {blocker.line}; a spec ticket needs its blocker "
+            f"{FINISHED_FOR_SPEC} or later, or done)")
 
 
-def _claimed_problem(e, bid, blocker):
-    """An entry under In progress whose blocker is still open."""
-    if e.section != IN_PROGRESS or blocker is None or _is_done(blocker):
-        return None
-    return (f"{e.id} is under {IN_PROGRESS} but {BLOCKED_BY} {bid}, which is still open (line {blocker.line}); "
-            f"finish {bid} first or move {e.id} back to Open")
+BlockerEdge = namedtuple("BlockerEdge", "line bid kind message")  # bid: None for an item that is no ID
+
+
+def _blocker_edges(tf, entry, history, first):
+    """A BlockerEdge for every `Blocked by` item of `entry` except an open blocker that is finished. Kinds: 'not-id'
+    (no ID of this file), 'self', 'missing', 'done' (finished, but to be removed from the list) and 'open' (open and
+    not finished: blocker_finished)."""
+    id_re = rules(tf.config).id_re
+    found = []
+    for no, item in blocked_by_items(entry):
+        m = id_re.match(item)
+        if not m or m.end() != len(item):
+            found.append(BlockerEdge(no, None, "not-id",
+                          f"{entry.id}: {BLOCKED_BY} item '{item}' is not an ID of this task file; list only IDs of "
+                          f"this file, separated by commas, or move the note out of {BLOCKED_BY}"))
+            continue
+        bid = m.group("id")
+        blocker = first.get(bid)
+        if bid == entry.id:
+            found.append(BlockerEdge(no, bid, "self",
+                                     f"{entry.id} is {BLOCKED_BY} itself; remove {bid} from {BLOCKED_BY}"))
+        elif blocker is None and bid not in history:
+            found.append(BlockerEdge(no, bid, "missing",
+                          f"{entry.id}: {BLOCKED_BY} {bid}, which does not exist; remove {bid} from {BLOCKED_BY}"))
+        elif blocker is None or is_done(blocker):
+            where = f" (in {DONE_HISTORY})" if blocker is None else ""
+            found.append(BlockerEdge(no, bid, "done",
+                          f"{entry.id}: {BLOCKED_BY} {bid}, which is done{where}; remove {bid} from {BLOCKED_BY}"))
+        elif not blocker_finished(entry, blocker):
+            found.append(BlockerEdge(no, bid, "open", f"{BLOCKED_BY} {bid}, {_open_state(entry, blocker)}"))
+    return found
 
 
 def blocking_edge_problems(tf, history, first):
     """Errors for the `Blocked by` edges of the open entries of a task file (`history`: IDs of its Done history,
     `first`: ID -> first entry of the file): an item that is no ID of the file, a task blocked by itself, a blocker
-    that is done or does not exist, and an entry under In progress whose blocker is open."""
-    id_re = rules(tf.config).id_re
+    that is done or does not exist, and an entry under In progress whose blocker is not finished (blocker_finished)."""
     problems = []
     for e in tf.entries:
-        if not e.id or _is_done(e):
+        if not e.id or is_done(e):
             continue
-        for no, item in blocked_by_items(e):
-            m = id_re.match(item)
-            if not m or m.end() != len(item):
-                message = _not_an_id_problem(e, item)
-            else:
-                bid = m.group("id")
-                blocker = first.get(bid)
-                message = (_self_problem(e, bid) or _gone_problem(e, bid, blocker, history)
-                           or _claimed_problem(e, bid, blocker))
-            if message:
-                problems.append(Problem(tf.path, no, "error", message))
+        for edge in _blocker_edges(tf, e, history, first):
+            message = edge.message
+            if edge.kind == "open":
+                if e.section != IN_PROGRESS:
+                    continue
+                message = (f"{e.id} is under {IN_PROGRESS} but {message}; finish {edge.bid} first or move {e.id} "
+                           f"back to Open")
+            problems.append(Problem(tf.path, edge.line, "error", message))
     return problems
+
+
+def unfinished_blockers(tf, entry, read=read_file):
+    """Messages for every `Blocked by` item of `entry` that keeps it from starting: an open blocker that is not
+    finished (blocker_finished), a missing blocker, an item that is no ID of the file, the entry itself. A done
+    blocker counts as finished (the checker asks to remove it). For the spawn guard (W-68)."""
+    if not blocked_by_items(entry):
+        return []   # the common case: no Done history to read
+    history = history_ids(tf.path, read, config=tf.config)
+    return [edge.message for edge in _blocker_edges(tf, entry, history, _first_by_id(tf.entries))
+            if edge.kind != "done"]
+
+
+def _first_by_id(entries):
+    """ID -> its first entry, in file order."""
+    found = {}
+    for e in entries:
+        if e.id:
+            found.setdefault(e.id, e)
+    return found
 
 
 def check_file(tf, read=read_file):
@@ -703,7 +820,7 @@ def check_file(tf, read=read_file):
         problems.append(Problem(tf.path, line, severity, message, group))
 
     first_seen = {}         # ID -> line of its first entry
-    first = {}              # ID -> its first entry
+    first = _first_by_id(tf.entries)
     history = history_ids(tf.path, read, config=tf.config)
     done_seen = 0
     for e in tf.entries:
@@ -713,8 +830,6 @@ def check_file(tf, read=read_file):
             add(e.line, f"duplicate ID {e.id} (also in {DONE_HISTORY} line {history[e.id]})")
         elif e.id:
             first_seen[e.id] = e.line
-        if e.id:
-            first.setdefault(e.id, e)
         if e.section == DONE_SECTION:
             done_seen += 1
             if done_seen == MAX_DONE + 1:
@@ -725,6 +840,9 @@ def check_file(tf, read=read_file):
                 add(no, f"line has {len(text)} characters (limit {MAX_LINE}); move long material into a linked doc")
         for no, message in e.issues:
             add(no, f"{e.id}: {message}")
+        if e.status and e.status.word in COMMIT_WORDS and e.status.commit is None and not is_done(e):
+            add(e.status.line, f"{e.id}: '{e.status.word}' marker names no commit: write "
+                               f"{rules(tf.config).shapes[e.status.word]} with the commit the review covered")
         if e.status and status_rank(e.status.word) >= status_rank("ready"):
             gate = spec_gate(tf, e, read)
             if gate:
@@ -732,6 +850,9 @@ def check_file(tf, read=read_file):
                 add(e.line, f"{e.id}: status '{e.status.word}' but {gate.reason}"
                             f"{'; awaiting review' if not_grilled else ''}", "warning",
                     group=gate.reason if not_grilled else None)
+        if e.section == IN_PROGRESS and e.status is not None and e.route is None and e.bad_route is None:
+            add(e.line, f"{e.id}: under {IN_PROGRESS} with a status marker but no route marker: write "
+                        f"{ROUTE_SHAPES}", "warning")
         if e.done and e.section != DONE_SECTION:
             add(e.line, f"{e.id or 'entry'} is [x] outside Done (section {e.section or 'none'})")
     problems += blocking_edge_problems(tf, history, first)
@@ -788,19 +909,9 @@ def staged_tasks_files(root):
     return list(found)
 
 
-# Words an existing entry may switch over to from no valid marker (legacy marker, none, malformed): the markers
-# of the old style mean "ready" and "merged"; any other word is a real move from nothing.
-SWITCH_OVER_WORDS = ("ready", "merged")
-
-
 def _first_entries(path, text, config):
     """id -> first entry of a TASKS.md text (None text: nothing)."""
-    found = {}
-    if text is not None:
-        for e in parse_tasks(path, text, config=config).entries:
-            if e.id and e.id not in found:
-                found[e.id] = e
-    return found
+    return _first_by_id(parse_tasks(path, text, config=config).entries) if text is not None else {}
 
 
 def _move_problems(path, tf, old, staged):
@@ -825,12 +936,7 @@ def _move_problems(path, tf, old, staged):
                     f"(override needs {words})")
             continue
         new_i = status_rank(e.status.word)
-        if had:
-            old_i = status_rank(prev.status.word)
-        elif prev is not None and e.status.word in SWITCH_OVER_WORDS:
-            continue  # switch-over: no valid marker becomes `ready` or `merged`
-        else:
-            old_i = NO_RANK
+        old_i = status_rank(prev.status.word) if had else NO_RANK
         if new_i < old_i:
             err(e.status.line, f"{e.id}: status moves backward from '{prev.status.word}' to '{e.status.word}'; "
                                f"statuses only move forward (override needs {words})")

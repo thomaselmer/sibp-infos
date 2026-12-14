@@ -3,7 +3,7 @@
 A throw-away global guard repository `g` (its guard as `scripts/skills.sh install-hooks` writes it at user level) and
 a repository `r` with its own config, installed by its own `install.py` (offered mode, throw-away HOME), and a fresh
 worktree `wt` of it. A session runs the global guard and, when its start folder's Claude Code settings hold one,
-that checkout's guard, each through the shell in the session's folder as Claude Code does.
+that checkout's guard, each through `sh` in the session's folder as Claude Code does.
 Run from the tracker folder: python3 -m unittest discover -s tests
 """
 import json
@@ -15,8 +15,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import (FOLDER, TRACKER, WORKSPACE_CONFIG, claude_spawn, git, hookfiles, tasks,  # noqa: E402
-                     write_config, write_file)
+from helpers import (FOLDER, TRACKER, WORKSPACE_CONFIG, InstallFixture, claude_spawn, codex_spawn, git,  # noqa: E402
+                     hookfiles, tasks, write_config, write_file)
 
 GRILLED = "Status: grilled (docs/S.md, Thomas 2026-12-01)\n"
 R_CONFIG = ('install_mode = "offered"\nname = "own"\ndeciders = ["Thomas"]\n\n[[tasks]]\npath = "TASKS.md"\n'
@@ -79,15 +79,16 @@ class InstalledGuardTest(unittest.TestCase):
                 commands += [h["command"] for grp in groups for h in grp["hooks"] if "guard.py" in h["command"]]
         return commands
 
-    def judgements(self, start, event, project_dir=True):
+    def judgements(self, start, event, project_dir=True, cwd=None):
         """How many guards of the session started in `start` refuse `event`; with `project_dir`, Claude Code's
-        `CLAUDE_PROJECT_DIR` is `start`, else it is not set."""
+        `CLAUDE_PROJECT_DIR` is `start`, else it is not set. `cwd`: the shell's folder when a command moved it
+        (default: `start`)."""
         env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
         if project_dir:
             env["CLAUDE_PROJECT_DIR"] = start
         count = 0
         for command in self.session_guards(start):
-            done = subprocess.run(["bash", "-c", command], cwd=start, input=json.dumps(event), capture_output=True,
+            done = subprocess.run(["sh", "-c", command], cwd=cwd or start, input=json.dumps(event), capture_output=True,
                                   text=True, env=env, timeout=30)
             self.assertEqual(done.returncode, 0, (command, done.stderr))
             count += '"deny"' in done.stdout
@@ -101,6 +102,8 @@ class InstalledGuardTest(unittest.TestCase):
             ("(a) wt session, merge in r", self.wt, bash(f"git -C {self.r} merge side", self.wt), 1),
             ("(b) r session, merge in wt", self.r, bash(f"git -C {self.wt} merge main", self.r), 1),
             ("(c) workspace session, project ticket", self.g, claude_spawn("Ticket: p T-1", self.g), 1),
+            ("the global guard's own repository, a shell write to a task file", self.g,
+             bash("sed -i 's/a/b/' projects/p/TASKS.md", self.g), 1),
         ]
 
     def test_the_installed_session_guard_is_installed_in_r_only(self):
@@ -117,6 +120,91 @@ class InstalledGuardTest(unittest.TestCase):
         for name, start, event, _ in self.cases():
             with self.subTest(name):
                 self.assertGreaterEqual(self.judgements(start, event, project_dir=False), 1)
+
+    def test_the_installed_guard_judges_after_the_shell_moved_to_another_repository(self):
+        other = os.path.join(os.path.dirname(self.r), "other")
+        os.makedirs(other)
+        git(other, "init", "-q")
+        self.assertEqual(self.judgements(self.r, claude_spawn("Ticket: T-1", self.r), cwd=other), 1)
+
+    def test_without_its_guard_py_the_installed_command_lets_the_call_through_and_says_so(self):
+        os.rename(os.path.join(self.r, FOLDER, "guard.py"), os.path.join(self.r, FOLDER, "moved.py"))
+        command = self.session_guards(self.r)[1]
+        done = subprocess.run(["sh", "-c", command], cwd=self.r, capture_output=True, text=True, timeout=30,
+                              input=json.dumps(claude_spawn("Ticket: T-1", self.r)))
+        self.assertEqual((done.returncode, done.stdout), (0, ""))
+        self.assertIn("guard.py not found", done.stderr)
+
+
+class CommittedInstallLookupTest(InstallFixture):
+    """The committed install's guard command finds the repository from the session, never from the shell's folder:
+    `CLAUDE_PROJECT_DIR` when set, else the shell's repository, its superproject first."""
+
+    def setUp(self):
+        super().setUp()
+        write_file(self.root, "TASKS.md", tasks("- [ ] W-2 Ticket [status: new]"))
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "init")
+        r = self.install()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        base = os.path.dirname(self.root)
+        self.other, self.nowhere = os.path.join(base, "other"), os.path.join(base, "nowhere")
+        os.makedirs(self.other)
+        os.makedirs(self.nowhere)
+        git(self.other, "init", "-q")
+        write_file(self.other, "f", "x")
+        git(self.other, "add", "f")
+        git(self.other, "commit", "-q", "-m", "init")
+        git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", "-q", self.other, "sub")
+
+    def command(self, tool):
+        if tool == hookfiles.CLAUDE:
+            groups = json.loads(self.read(".claude/settings.json"))["hooks"]["PreToolUse"]
+        else:
+            try:
+                import tomllib
+            except ImportError:  # Python before 3.11
+                self.skipTest("tomllib (Python 3.11+) not available; TOML not parsed")
+            groups = tomllib.loads(self.read(".codex/config.toml"))["hooks"]["PreToolUse"]
+        return next(h["command"] for g in groups for h in g["hooks"] if "guard.py" in h["command"])
+
+    def run_hook(self, tool, event, cwd, project_dir=None):
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        if project_dir:
+            env["CLAUDE_PROJECT_DIR"] = project_dir
+        return subprocess.run(["sh", "-c", self.command(tool)], cwd=cwd, input=json.dumps(event), env=env,
+                              capture_output=True, text=True, timeout=30)
+
+    def test_claude_code_judges_from_the_project_dir_wherever_the_shell_is(self):
+        for cwd in (self.other, self.nowhere, os.path.join(self.root, "sub")):
+            with self.subTest(cwd):
+                done = self.run_hook("claude", claude_spawn("Ticket: W-2", cwd), cwd, project_dir=self.root)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertIn('"deny"', done.stdout)
+
+    def test_codex_in_a_submodule_judges_with_the_superprojects_guard(self):
+        sub = os.path.join(self.root, "sub")
+        done = self.run_hook("codex", codex_spawn({"message": "Ticket: W-2"}, sub), sub)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertIn('"deny"', done.stdout)
+
+    def test_the_session_start_check_runs_from_the_project_dir_and_passes_without_a_repository(self):
+        groups = json.loads(self.read(".claude/settings.json"))["hooks"]["SessionStart"]
+        command = next(h["command"] for g in groups for h in g["hooks"] if "check_tasks.py" in h["command"])
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        found = subprocess.run(["sh", "-c", command], cwd=self.nowhere, env={**env, "CLAUDE_PROJECT_DIR": self.root},
+                               capture_output=True, text=True, timeout=30)
+        self.assertEqual(found.returncode, 0, found.stderr)
+        self.assertNotIn("not found", found.stderr)
+        missing = subprocess.run(["sh", "-c", command], cwd=self.nowhere, env=env, capture_output=True, text=True,
+                                 timeout=30)
+        self.assertEqual(missing.returncode, 0, missing.stderr)
+        self.assertIn("check_tasks.py not found", missing.stderr)
+
+    def test_outside_any_repository_the_call_passes_and_says_so(self):
+        done = self.run_hook("codex", codex_spawn({"message": "Ticket: W-2"}, self.nowhere), self.nowhere)
+        self.assertEqual((done.returncode, done.stdout), (0, ""))
+        self.assertIn("not found", done.stderr)
 
 
 if __name__ == "__main__":

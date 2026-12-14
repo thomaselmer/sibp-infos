@@ -23,8 +23,17 @@ except ImportError:  # Python before 3.11
 
 CHECK_CMD = f'''python3 "{TOP}/{FOLDER}/check_tasks.py"'''
 # The guard command the install writes per tool; GUARD_CMD is that of installs before the `--tool` argument.
-NEW_GUARD_CMD = {"claude": f'python3 "{TOP}/{FOLDER}/guard.py" --tool claude',
-                 "codex": f'python3 "{TOP}/{FOLDER}/guard.py" --tool codex'}
+NEW_GUARD_CMD = {tool: 'for d in "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-superproject-working-tree '
+                       '2>/dev/null)" "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)"; '
+                       f'do [ -n "$d" ] && [ -f "$d/{FOLDER}/guard.py" ] && exec python3 "$d/{FOLDER}/guard.py" '
+                       f'--tool {tool}; done; echo "tracker hook: {FOLDER}/guard.py not found in the session '
+                       'repository; the command is not guarded" >&2'
+                 for tool in ("claude", "codex")}
+NEW_CHECK_CMD = ('for d in "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-superproject-working-tree '
+                 '2>/dev/null)" "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)"; '
+                 f'do [ -n "$d" ] && [ -f "$d/{FOLDER}/check_tasks.py" ] && exec python3 "$d/{FOLDER}/check_tasks.py" '
+                 f'--group-specs --warnings; done; echo "tracker hook: {FOLDER}/check_tasks.py not found in the '
+                 'session repository; task lists not checked" >&2')
 MINE = ("[[hooks.PreToolUse]]\nmatcher = \"Edit\"\n[[hooks.PreToolUse.hooks]]\ntype = \"command\"\n"
         "command = 'echo mine'\n\n")
 
@@ -176,7 +185,7 @@ class InstallTest(InstallFixture):
         toml = self.read(".codex/config.toml")
         self.assertIn('model = "x"', toml)
         self.assertIn("echo mine", toml)
-        self.assertEqual(toml.count("guard.py"), 1)
+        self.assertEqual(self.guard_commands()[1], [NEW_GUARD_CMD["codex"]])
 
     def guard_commands(self):
         """(Claude Code, Codex) guard commands of the repository's settings files."""
@@ -197,6 +206,14 @@ class InstallTest(InstallFixture):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(".claude/settings.json: guard updated", r.stdout)
         self.assertEqual(self.guard_commands(), ([NEW_GUARD_CMD["claude"]], [NEW_GUARD_CMD["codex"]]))
+
+    def test_an_old_session_start_check_is_replaced_not_duplicated(self):
+        old = f'{CHECK_CMD} --group-specs --warnings'
+        write_file(self.root, ".claude/settings.json", json.dumps({"hooks": {"SessionStart": [
+            {"matcher": "startup|resume", "hooks": [{"type": "command", "command": old}]}]}}))
+        self.assertEqual(self.install().returncode, 0)
+        groups = json.loads(self.read(".claude/settings.json"))["hooks"]["SessionStart"]
+        self.assertEqual([h["command"] for g in groups for h in g["hooks"]], [NEW_CHECK_CMD])
 
     def test_a_changed_command_is_updated_not_duplicated(self):
         old = f'python3 "$(git rev-parse --show-toplevel)/old/{FOLDER}/guard.py"'

@@ -1,5 +1,5 @@
 """Helpers shared by the tracker test modules (test_check_tasks.py, test_compare.py, test_guard.py, test_install.py,
-test_install_offered.py, test_installed_guard.py, test_pre_commit.py, test_single_file_layout.py)."""
+test_install_offered.py, test_installed_guard.py, test_pre_commit.py, test_single_file_layout.py, test_task.py)."""
 import json
 import os
 import shutil
@@ -7,6 +7,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+
+# W-86: a run with GIT_DIR or GIT_INDEX_FILE set (a git hook, a linked worktree) would make every test repository
+# the real one; clear every GIT_* variable before any test runs git.
+for _key in [k for k in os.environ if k.startswith("GIT_")]:
+    del os.environ[_key]
 
 TRACKER = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, TRACKER)

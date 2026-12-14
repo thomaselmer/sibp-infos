@@ -17,8 +17,10 @@ Offered mode writes only personal or git-ignored files and leaves `core.hooksPat
                                   duplicated); never committed and shared by every worktree, so `git status` stays
                                   clean
 Codex runs a new or changed hook only after it is trusted once in `/hooks`; the command prints that step.
-Hook commands name this folder relative to the repository top level (`$(git rev-parse --show-toplevel)/<folder>/...`),
-so the committed files work in every clone; this folder must therefore lie inside the repository. The guard's command
+Committed hook commands name this folder relative to the session's repository (`CLAUDE_PROJECT_DIR`, else the
+shell's repository, its superproject first), so the committed files work in every clone; offered ones name its
+absolute path. Neither follows a command that moved the shell to another folder; a hook whose script is not found
+says so on stderr and lets the call through. This folder must lie inside the repository. The guard's command
 names the tool of its settings file (`--tool claude` or `--tool codex`); an entry of an older install without it is
 replaced, not duplicated.
 Exit codes: 0 done (also when the pre-commit hook was left alone); 1 could not install, nothing written for a
@@ -30,8 +32,8 @@ import sys
 
 import tasklib
 from hookfiles import (CLAUDE, CLAUDE_PERSONAL_FILE, CLAUDE_SHARED_FILE, CODEX, CODEX_CONFIG_FILE, GUARD_MARKER,
-                       MATCHERS, TOP, Failure, guard_command, install_marker, install_pre_commit, read, updated_text,
-                       write_atomic, write_if_changed)
+                       MATCHERS, TOP, Failure, guard_command, install_marker, install_pre_commit, read, run_if_present,
+                       updated_text, write_atomic, write_if_changed)
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 HOOKS_DIR = ".githooks"
@@ -56,11 +58,16 @@ def folder_in(top):
     rel = os.path.relpath(HERE, top).replace(os.sep, "/")
     if rel == ".." or rel.startswith("../"):
         raise Failure(f"the tracker folder {HERE} must lie inside the repository {top}; copy it there first")
-    bad = sorted(set(re.findall(UNSAFE, rel)))
-    if bad:
-        raise Failure(f"the tracker folder path '{rel}' contains the character(s) {' '.join(bad)}, which would break "
-                      "the hook commands; move the folder to a path without them")
+    refuse_unsafe(rel, "tracker folder path", "folder")
     return rel
+
+
+def refuse_unsafe(path, what, thing):
+    """Refuses a <path> written into the hook commands that holds a character which would break them."""
+    bad = sorted(set(re.findall(UNSAFE, path)))
+    if bad:
+        raise Failure(f"the {what} '{path}' contains the character(s) {' '.join(bad)}, which would break the hook "
+                      f"commands; move the {thing} to a path without them")
 
 
 def default_pre_commit(top):
@@ -127,13 +134,18 @@ def install(repository, out=print):
     offered = mode == tasklib.OFFERED
     claude_file, pre_commit_path = MODES[mode]
     rel = folder_in(top)
-    check_cmd = f'python3 "{TOP}/{rel}/check_tasks.py" --group-specs --warnings'  # the session-start report
+    anchor = top if offered else None  # the offered install writes the absolute path into its commands
+    if anchor:
+        refuse_unsafe(anchor, "repository path", "repository")
+    # the session-start report
+    check_cmd = run_if_present(f"{rel}/check_tasks.py", "--group-specs --warnings", "task lists not checked", anchor)
     check_marker = install_marker("check_tasks.py")
 
     def labelled_entries(tool):
         """(label, hook entry) pairs: each label travels with its entry."""
         return [("session-start check", ("SessionStart", MATCHERS["session"][tool], check_marker, check_cmd, COMMENT)),
-                ("guard", ("PreToolUse", MATCHERS["guard"][tool], GUARD_MARKER, guard_command(rel, tool), COMMENT))]
+                ("guard", ("PreToolUse", MATCHERS["guard"][tool], GUARD_MARKER, guard_command(rel, tool, anchor),
+                           COMMENT))]
 
     # compute both settings files first: one that cannot be read stops the command before anything is written
     planned = []

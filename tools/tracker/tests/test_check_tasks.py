@@ -122,11 +122,36 @@ class CheckTasksTest(unittest.TestCase):
             self.ticket(1, "[status: new]"),
             self.ticket(2, "[status: ready]"),
             self.ticket(3, "[status: merged 91101c3 feature/t-1-x 2026-11-30]"),
-            self.ticket(4, "[status: reviewed `docs/reviews/T-4_Review.md` 2026-11-30]"),
-            self.ticket(5, "[status: reviewed docs/reviews/T-5_Review.md 2026-11-30]"),
-            self.ticket(6, "[status: accepted Andreas 2026-11-30]"),
+            self.ticket(4, "[status: reviewed `docs/reviews/T-4_Review.md` 91101c3 2026-11-30]"),
+            self.ticket(5, "[status: reviewed docs/reviews/T-5_Review.md 91101c3d4e5f 2026-11-30]"),
+            self.ticket(6, "[status: accepted Andreas 91101c3 2026-11-30]"),
         ])
         self.assertEqual(self.ws.check()[1], "")
+
+    def test_reviewed_and_accepted_markers_expose_their_commit(self):
+        tf = tasklib.parse_tasks("TASKS.md", config=CONFIG, text=(
+            "## Open\n- [ ] W-1 A [status: reviewed docs/R.md 91101c3 2026-11-30]\n"
+            "- [ ] W-2 B [status: accepted Andreas abcdef0123 2026-11-30]\n"
+            "- [ ] W-3 C [status: merged 91101c3 feat 2026-11-30]\n"
+            "## Done\n- [x] W-4 D [status: reviewed docs/R.md 2026-11-30]\n"))
+        self.assertEqual([e.status.commit for e in tf.entries], ["91101c3", "abcdef0123", None, None])
+
+    def test_reviewed_or_accepted_without_a_commit_outside_done_is_an_error_naming_the_shape(self):
+        self.ws.tasks("projects/p/TASKS.md", in_progress=[self.ticket(1, "[status: accepted Andreas 2026-11-30]")],
+                      open_=[self.ticket(2, "[status: reviewed docs/R.md 2026-11-30]")])
+        out = self.ws.check()[1]
+        self.assertProblem(out, "projects/p/TASKS.md:4", "error", "T-1",
+                           "[status: accepted Andreas <commit> <date>]")
+        self.assertProblem(out, "projects/p/TASKS.md:8", "error", "T-2",
+                           "[status: reviewed <review doc> <commit> <date>]")
+
+    def test_reviewed_or_accepted_without_a_commit_in_done_is_not_checked(self):
+        self.ws.tasks("projects/p/TASKS.md", done=[
+            "- [x] T-1 A \u2014 done 2026-11-30 [status: accepted Andreas 2026-11-30]",
+            "- [x] T-2 B \u2014 done 2026-11-30 [status: reviewed docs/R.md 2026-11-30]"])
+        code, out, _ = self.ws.check()
+        self.assertEqual(code, 0)
+        self.assertNotIn("error", out)
 
     def test_unknown_status_word_is_an_error(self):
         self.ws.tasks("projects/p/TASKS.md", open_=[self.ticket(1, "[status: done]")])
@@ -136,7 +161,8 @@ class CheckTasksTest(unittest.TestCase):
         bad = ["[status: new 2026-11-30]", "[status: ready now]", "[status: merged 91101c3 2026-11-30]",
                "[status: merged xyz feature/a 2026-11-30]", "[status: merged 91101c3 feature/a 2026-13-01]",
                "[status: reviewed 2026-11-30]", "[status: accepted 2026-11-30]",
-               "[status: accepted Bob 2026-11-30]"]
+               "[status: accepted Bob 2026-11-30]", "[status: reviewed docs/R.md xyz 2026-11-30]",
+               "[status: accepted Andreas 91101c3 feat 2026-11-30]"]
         self.ws.tasks("projects/p/TASKS.md", open_=[self.ticket(i + 1, m) for i, m in enumerate(bad)])
         out = self.ws.check()[1]
         for i in range(len(bad)):
@@ -235,6 +261,60 @@ class CheckTasksTest(unittest.TestCase):
         self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "no spec")
         self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "no spec")
 
+    def test_spec_problems_name_the_form_that_passes(self):
+        self.ws.write("projects/p/docs/S.md", "# Spec\n\nStatus: grilled (rounds 1–6, Andreas 2026-12-09 and 2026-12-10)\n")
+        self.ws.write("projects/p/docs/S2.md", "# Spec\n\nStatus: draft\n")
+        self.ws.tasks("projects/p/TASKS.md", open_=[
+            "- [ ] T-1 Evidence off [status: ready], spec `docs/S.md`",
+            "- [ ] T-2 Draft [status: ready], spec `docs/S2.md`",
+            "- [ ] T-3 None [status: ready]",
+        ])
+        out = self.ws.check()[1]
+        self.assertProblem(out, "projects/p/TASKS.md:7", "warning", "not grilled", "evidence missing",
+                           "`Status: grilled (<where>, Andreas <YYYY-MM-DD>)`")
+        self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "not grilled", "(Status: draft)",
+                           "`Status: grilled (<where>, Andreas <YYYY-MM-DD>)`")
+        self.assertProblem(out, "projects/p/TASKS.md:9", "warning", "no spec", "(spec `docs/<file>.md`)")
+
+    def test_both_route_values_are_valid(self):
+        self.ws.tasks("projects/p/TASKS.md", in_progress=[
+            "- [ ] T-1 A [status: new] [route: /implement-spec]",
+            "- [ ] T-2 B [status: new] [route: /implement]"])
+        self.assertEqual(self.ws.check(), (0, "", ""))
+        self.assertEqual(run_check(self.ws.root, "--warnings").stdout, "")
+
+    def test_unknown_route_value_is_an_error_naming_both_forms(self):
+        self.ws.tasks("projects/p/TASKS.md", in_progress=[
+            "- [ ] T-1 A [status: new] [route: /grill]", "- [ ] T-2 B [status: new] [route: ]"])
+        out = self.ws.check()[1]
+        for line in (4, 5):
+            self.assertProblem(out, f"projects/p/TASKS.md:{line}", "error", "route",
+                               "[route: /implement-spec]", "[route: /implement]")
+
+    def test_in_progress_status_entry_without_route_is_a_warning_only(self):
+        self.ws.tasks("projects/p/TASKS.md", in_progress=["- [ ] T-1 A [status: new]"],
+                      open_=["- [ ] T-2 B [status: new]"])
+        code, out, _ = self.ws.check()
+        self.assertEqual(code, 0)
+        self.assertProblem(out, "projects/p/TASKS.md:4", "warning", "T-1", "route")
+        self.assertNotIn("TASKS.md:8:", out)  # open entries are not claimed yet
+        self.assertEqual(run_check(self.ws.root, "--pre-commit").returncode, 0)
+
+    def test_invalid_route_on_in_progress_status_entry_gets_only_the_error(self):
+        self.ws.tasks("projects/p/TASKS.md", in_progress=["- [ ] T-1 A [status: new] [route: /grill]"])
+        out = self.ws.check()[1]
+        self.assertProblem(out, "projects/p/TASKS.md:4", "error", "unknown route")
+        self.assertNotIn("no route marker", out)
+
+    def test_backticked_route_value_is_accepted(self):
+        self.ws.tasks("projects/p/TASKS.md", in_progress=["- [ ] T-1 A [status: new] [route: `/implement`]"])
+        self.assertEqual(self.ws.check(), (0, "", ""))
+        self.assertEqual(run_check(self.ws.root, "--warnings").stdout, "")
+
+    def test_plain_task_and_spec_tracker_in_progress_get_no_route_warning(self):
+        self.ws.tasks("projects/p/TASKS.md", in_progress=["- [ ] T-1 Plain", "- [ ] T-2 Tracker spec `docs/S.md`"])
+        self.assertEqual(self.ws.check(), (0, "", ""))
+
 
 class ConfigTest(unittest.TestCase):
     """What comes from the repository's tracker.toml: task files, ID prefixes, deciders, where the root is."""
@@ -264,15 +344,15 @@ class ConfigTest(unittest.TestCase):
         write_config(self.ws.root, 'name = "x"\ndeciders = ["Thomas"]\n[[tasks]]\npath = "TASKS.md"\nprefix = "T-"\n')
         self.ws.write("docs/S.md", "# S\n\nStatus: grilled (docs/D.md, Thomas 2026-11-30)\n")
         self.ws.tasks("TASKS.md", open_=[
-            "- [ ] T-1 A [status: accepted Thomas 2026-11-30] spec `docs/S.md`",
+            "- [ ] T-1 A [status: accepted Thomas 91101c3 2026-11-30] spec `docs/S.md`",
             '- [ ] T-2 B [status: new] [override: Thomas 2026-11-30 "go"]',
-            "- [ ] T-3 C [status: accepted Andreas 2026-11-30] spec `docs/S.md`",
+            "- [ ] T-3 C [status: accepted Andreas 91101c3 2026-11-30] spec `docs/S.md`",
             '- [ ] T-4 D [status: new] [override: Andreas 2026-11-30 "go"]'])
         out = self.ws.check()[1]
         self.assertNotIn("TASKS.md:7:", out)
         self.assertNotIn("TASKS.md:8:", out)
         self.assertIn("TASKS.md:9: error: T-3: wrong evidence for 'accepted': "
-                      "write [status: accepted Thomas <date>]", out)
+                      "write [status: accepted Thomas <commit> <date>]", out)
         self.assertIn("TASKS.md:10: error: T-4: override must read [override: Thomas <date>", out)
 
     def test_a_missing_config_is_reported_and_fails(self):
@@ -397,8 +477,8 @@ class ParserInterfaceTest(unittest.TestCase):
         marker_rules = tasklib.rules(CONFIG)
         self.assertEqual(set(marker_rules.validators), set(tasklib.STATUS_ORDER))
         self.assertEqual(set(marker_rules.shapes), set(tasklib.STATUS_ORDER))
-        self.assertTrue(marker_rules.validators["accepted"](["Andreas", "2026-11-30"]))
-        self.assertFalse(marker_rules.validators["accepted"](["Thomas", "2026-11-30"]))
+        self.assertTrue(marker_rules.validators["accepted"](["Andreas", "91101c3", "2026-11-30"]))
+        self.assertFalse(marker_rules.validators["accepted"](["Thomas", "91101c3", "2026-11-30"]))
 
     def test_find_entry_is_scoped_to_a_project_and_refuses_ambiguity(self):
         with tempfile.TemporaryDirectory() as root:
@@ -470,6 +550,36 @@ class BlockingEdgeTest(unittest.TestCase):
                       in_progress=["- [ ] T-2 Next \u2014 started 2026-12-01 \u2014 Blocked by: T-1"])
         [line] = self.errors()
         for word in ("T-2", "In progress", "T-1", "open"):
+            self.assertIn(word, line)
+
+    REVIEWED = "[status: reviewed docs/reviews/T-1_Review.md abc1234 2026-12-01]"
+    ACCEPTED = "[status: accepted Andreas abc1234 2026-12-01]"
+    MERGED = "[status: merged abc1234 feature/t-1-x 2026-12-01]"
+    CLAIMED = "- [ ] T-2 Next [status: ready] [route: /implement-spec] \u2014 started 2026-12-01 \u2014 Blocked by: T-1"
+
+    def test_in_progress_spec_ticket_with_reviewed_or_accepted_blocker_is_fine(self):
+        for marker in (self.REVIEWED, self.ACCEPTED):
+            with self.subTest(marker=marker):
+                self.ws.tasks("projects/p/TASKS.md", open_=[f"- [ ] T-1 First {marker}"], in_progress=[self.CLAIMED])
+                self.assertEqual(self.errors(), [])
+
+    def test_in_progress_spec_ticket_with_merged_blocker_is_an_error_naming_its_status(self):
+        self.ws.tasks("projects/p/TASKS.md", open_=[f"- [ ] T-1 First {self.MERGED}"], in_progress=[self.CLAIMED])
+        [line] = self.errors()
+        for word in ("T-2", "In progress", "T-1", "'merged'", "reviewed"):
+            self.assertIn(word, line)
+
+    def test_in_progress_spec_ticket_with_plain_open_blocker_is_an_error(self):
+        self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 First"], in_progress=[self.CLAIMED])
+        [line] = self.errors()
+        for word in ("T-2", "T-1", "open"):
+            self.assertIn(word, line)
+
+    def test_in_progress_plain_task_with_reviewed_blocker_is_an_error(self):
+        self.ws.tasks("projects/p/TASKS.md", open_=[f"- [ ] T-1 First {self.REVIEWED}"],
+                      in_progress=["- [ ] T-2 Next \u2014 started 2026-12-01 \u2014 Blocked by: T-1"])
+        [line] = self.errors()
+        for word in ("T-2", "T-1", "'reviewed'", "plain task"):
             self.assertIn(word, line)
 
     def test_only_the_blocked_by_form_is_an_edge(self):
