@@ -1,7 +1,5 @@
 # T-86: Redesign of the upload page and the "Dokumente" view
 
-Status: ticketed — grilled (docs/T-86_Grilling.md, Andreas 2026-12-14)
-
 Spec for T-86. Decisions with Andreas's verbatim answers: `docs/T-86_Grilling.md` (rounds 1–15 and the prototype
 feedback). Prototype (throwaway, made-up data): private design canvas "T-86 prototype: Upload und Dokumente",
 https://claude.ai/artifact/Q3eTPFLVbMjXzJXAKTH9Sh, version `1797250032-d092`. Written against the source branch
