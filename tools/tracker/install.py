@@ -4,7 +4,8 @@
 Usage: install.py <repository>
 The mode is `install_mode` in the repository's `tracker.toml`: "committed" (default) or "offered".
 Committed mode writes (idempotent, other entries are kept):
-    .claude/settings.json   PreToolUse guard (Agent|Workflow|Bash) and SessionStart check (`--group-specs --warnings`)
+    .claude/settings.json   PreToolUse guard (Agent|Workflow|Bash|Edit|Write|NotebookEdit) and SessionStart check
+                            (`--group-specs --warnings`)
     .codex/config.toml      the same two hooks for Codex
     .githooks/pre-commit    the pre-commit check (a hook it did not write is left alone, with a message)
 and sets `core.hooksPath` to `.githooks` for this clone, unless it is set to something else or the clone already
@@ -19,10 +20,11 @@ Offered mode writes only personal or git-ignored files and leaves `core.hooksPat
 Codex runs a new or changed hook only after it is trusted once in `/hooks`; the command prints that step.
 Committed hook commands name this folder relative to the session's repository (`CLAUDE_PROJECT_DIR`, else the
 shell's repository, its superproject first), so the committed files work in every clone; offered ones name its
-absolute path. Neither follows a command that moved the shell to another folder; a hook whose script is not found
-says so on stderr and lets the call through. This folder must lie inside the repository. The guard's command
-names the tool of its settings file (`--tool claude` or `--tool codex`); an entry of an older install without it is
-replaced, not duplicated.
+absolute path. Neither follows a command that moved the shell to another folder. Every hook first runs the copy in
+the repository's tracker folder (its worktree on branch `tracker`, W-114) with `--root <repository>`, when that
+folder holds the script; a hook whose script is found in neither place says so on stderr and lets the call through.
+This folder must lie inside the repository. The guard's command names the tool of its settings file (`--tool claude`
+or `--tool codex`); an entry of an older install without it is replaced, not duplicated.
 Exit codes: 0 done (also when the pre-commit hook was left alone); 1 could not install, nothing written for a
 settings file that cannot be read; 2 wrong usage.
 """

@@ -1,4 +1,5 @@
-"""The guards run exactly as the installers write their hook commands: no `--root`, `--tool` from the settings file.
+"""The guards run exactly as the installers write their hook commands: `--tool` from the settings file, `--root` only
+for a tracker folder's copy (none here; test_tracker_hooks.py).
 
 A throw-away global guard repository `g` (its guard as `scripts/skills.sh install-hooks` writes it at user level) and
 a repository `r` with its own config, installed by its own `install.py` (offered mode, throw-away HOME), and a fresh
@@ -61,7 +62,7 @@ class InstalledGuardTest(unittest.TestCase):
         self.assertEqual(done.returncode, 0, done.stderr)
         git(self.r, "worktree", "add", "-q", "-b", "side", self.wt)
         # the user-level guard command of `scripts/skills.sh install-hooks`
-        self.global_guard = f"python3 '{self.g}/{FOLDER}/guard.py' --tool claude"
+        self.global_guard = hookfiles.guard_command(FOLDER, hookfiles.CLAUDE, self.g)
 
     @staticmethod
     def vendor(repo):
@@ -109,7 +110,6 @@ class InstalledGuardTest(unittest.TestCase):
     def test_the_installed_session_guard_is_installed_in_r_only(self):
         self.assertEqual(len(self.session_guards(self.r)), 2)
         self.assertEqual(len(self.session_guards(self.wt)), 1)
-        self.assertNotIn("--root", " ".join(self.session_guards(self.r)))
 
     def test_exactly_one_guard_judges_with_the_sessions_project_dir(self):
         for name, start, event, expected in self.cases():

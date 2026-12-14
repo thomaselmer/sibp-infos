@@ -14,7 +14,7 @@ This file states the rules for agents completely. Decisions with background are 
 | `docs/` | Project documents: `Architecture.md` (software architecture), `Data_Model.md` (data model), `Job_Graph.md` (how the scheduling core links jobs); final result only; the matching `.html` (`Architecture.html`, `Data_Model.html`) shows the history of versions and changes and is published as an artifact; `Job_Graph.html` shows the same diagrams as `Job_Graph.md`, published as an artifact; `docs/agents/` maps the agent skills onto this repository |
 | `ideas/` | Ideas `I-<n>` that need further thought before they become a task |
 | `GLOSSARY.md` | Terms of the domain and the processing, each mapped to its concept term |
-| `TASKS.md` | Open work |
+| `TASKS.md` | Open work, on the branch `tracker` in `../paragraph_82b-tracker` (see "Tasks") |
 | `the-real-and-final-paragraph82b/` | Application sources (submodule) |
 
 ## Concept area `infos/`
@@ -98,22 +98,31 @@ This file states the rules for agents completely. Decisions with background are 
 ## Tasks
 Tasks are tracked in `TASKS.md` (sections In progress, Blocked, Open, Done). Open concept questions stay in
 `infos/` under its own rules.
+
+**Where tickets live.** `TASKS.md`, `TASKS_Done.md`, `tracker.toml` and `tools/tracker/` lie on the branch `tracker`,
+checked out once in `../paragraph_82b-tracker` beside the main checkout (`<checkout>-tracker`); working branches hold
+none of them. Every worktree reads that one folder. Change tickets only with
+`python3 ../paragraph_82b-tracker/tools/tracker/task.py <command>` (`task.py --help`); each change is committed
+there and pushed at once. Never edit, stage or commit in the tracker folder yourself; when `task.py` names
+uncommitted hand edits there, stop and tell Andreas or Thomas. Specs keep no status line: the spec's status is a
+`[spec: …]` marker in its tracker entry, and its tickets name that entry with `Spec: T-<n>`.
 1. **Start.** Clarify the goal and how to tell it is done; ask if unclear. Add the task to **In progress**:
-   `- [ ] T-<n> <title> — started <YYYY-MM-DD>` (IDs sequential, never reused).
-2. **Blocked** on an answer → move it to **Blocked** with the exact question.
-3. **Pause.** Leave it in **In progress** with one indented `Next:` line. Entries stay short; longer material goes
-   into a document in `docs/` linked from the entry.
-4. **Finish.** See below, then the Done line `- [x] T-<n> <title> — done <YYYY-MM-DD> — <one-line outcome>`.
-   Keep the last 10 Done entries.
+   `task.py add T- "<title>"`, then `task.py claim <id>` (`- [ ] T-<n> <title> — started <YYYY-MM-DD>`; IDs
+   sequential, never reused).
+2. **Blocked** on an answer → `task.py line <id> "<the exact question>"`, `task.py move <id> Blocked`.
+3. **Pause.** Leave it in **In progress** with one indented `Next:` line (`task.py line <id> "Next: …"`). Entries
+   stay short; longer material goes into a document in `docs/` linked from the entry.
+4. **Finish.** See below, then `task.py close <id> "<one-line outcome>"` (the Done line
+   `- [x] T-<n> <title> — done <YYYY-MM-DD> — <one-line outcome>`; it keeps the last 10 Done entries).
 
 Core rules of the tracker (full text, status markers and what the checker and guards refuse:
 `docs/agents/issue-tracker.md`):
 - **Claim:** move the entry to **In progress**, drop its done blockers from `Blocked by`; no open blocker.
-- **Close:** clear the ID from every `Blocked by` in the same commit as the Done line.
+- **Close:** `task.py close` clears the ID from every `Blocked by` in the same commit as the Done line.
 - **Parent:** a parent entry does not repeat the state of its children.
 - **Edges** only as `Blocked by: T-<n>`; no `TASKS.md` line over 300 characters.
 - **Status:** a ticket cut from a spec carries one marker `[status: new|ready|merged|reviewed|accepted ...]`,
-  forward only; `ready` or later needs a grilled spec. Only Andreas or Thomas accept a ticket or write an
+  forward only (`task.py status`); `ready` or later needs a grilled spec entry. Only Andreas or Thomas accept a ticket or write an
   override, in their own words. A ticket is started only when it is `ready` or later; otherwise report to them.
 - **Merge:** no `git merge` while a merged ticket on the branch is not `reviewed`.
 
@@ -153,7 +162,8 @@ the task entry.
 
 ### Issue tracker
 
-Tasks in `TASKS.md` are the issue tracker; no GitHub issues or pull requests. See `docs/agents/issue-tracker.md`.
+Tasks in `TASKS.md` on the branch `tracker` are the issue tracker; no GitHub issues or pull requests. See
+`docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

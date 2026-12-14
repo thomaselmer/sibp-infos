@@ -11,10 +11,11 @@ cannot be read or found); 2 wrong usage.
 Lines (a path is relative to the copy's folder, or to the workspace root for the rules file):
     copy differs: <path> (changed|missing|extra)    the copy differs from the workspace folder at the recorded commit
     workspace changed since <commit>: <path>        a file of the workspace folder changed between the commit and HEAD
-    rules changed since <commit>: <file> (<section>)  the rules section changed between the commit and HEAD
+    rules changed since <commit>: <file> (<section>)  the rules section changed between the commit (the rules commit
+                                                      when SOURCE.md names one) and HEAD
 
 `<copy>/SOURCE.md` (and `SOURCE.md` at the top of the workspace folder; neither is compared) records where the copy
-came from. All four fields are required:
+came from. The first four fields are required:
 
     | Field | Value |
     |---|---|
@@ -22,6 +23,7 @@ came from. All four fields are required:
     | Commit | `<commit hash of the workspace the copy was taken from>` |
     | Rules | `<file in the workspace repository holding the tracker rules>` |
     | Rules section | `<heading text of the section, without the #'s; backticks inside it are fine>` |
+    | Rules commit | `<commit of the working branch the rules were taken at>` |   (optional; see below)
 
     ## Kept differences
     - `<path>` — <why the difference stays>
@@ -31,6 +33,11 @@ reported, so a newer workspace version is not missed; a kept rules file still re
 
 Workspace changes are measured up to the `HEAD` of the workspace checkout, i.e. whatever branch it is on; the
 session-start caller assumes the main checkout is on its main branch.
+
+Tooling on the tracker branch (W-114): when the workspace has a tracker folder (its worktree on branch `tracker`,
+tasklib.tracker_folder) holding the origin folder, `Commit` is a commit of the tracker branch and the folder's changes
+are measured up to the tracker folder's `HEAD`. The rules file stays on the working branch: `Rules commit` names the
+working-branch commit the rules section is compared from (without it: `Commit`), up to the checkout's `HEAD`.
 
 Limits: files are compared byte for byte (a symlink by its link text, like git); end-of-line filters in the copy's
 repository are not undone, both repositories commit LF.
@@ -45,7 +52,7 @@ from dataclasses import dataclass, field
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
-import tasklib  # noqa: E402  (git, git_reader, COMMIT_RE)
+import tasklib  # noqa: E402  (git, git_reader, COMMIT_RE, tracker_folder)
 
 SOURCE = "SOURCE.md"
 SKIP_DIRS = {"__pycache__", ".git"}
@@ -55,6 +62,7 @@ HEADING_RE = re.compile(r"^(?P<level>#{1,6}) +(?P<name>.+?)\s*$")
 KEPT_RE = re.compile(r"^-\s+`(?P<path>[^`]+)`")
 LINK_MODE = "120000"  # git's mode of a symlink; its blob holds the link text
 REQUIRED_FIELDS = ("origin", "commit", "rules", "rules section")
+RULES_COMMIT = "rules commit"  # optional
 
 
 class Failure(Exception):
@@ -69,6 +77,11 @@ class Source:
     rules: str           # rules file in the workspace repository
     rules_section: str   # heading text of the rules section
     kept: set = field(default_factory=set)
+    rules_commit: str = ""  # working-branch commit the rules are compared from; empty: `commit`
+
+    @property
+    def rules_base(self):
+        return self.rules_commit or self.commit
 
     def relative(self, path):
         """`path` (relative to the workspace repository) relative to the origin folder."""
@@ -107,9 +120,11 @@ def read_source(copy):
     for key in REQUIRED_FIELDS:
         if key not in fields:
             raise Failure(f"{SOURCE} has no '{key.capitalize()}' field")
-    if not tasklib.COMMIT_RE.match(fields["commit"]):
-        raise Failure(f"{SOURCE}: '{fields['commit']}' is not a commit hash")
-    return Source(fields["origin"].strip("/"), fields["commit"], fields["rules"], fields["rules section"], kept)
+    for key in ("commit", RULES_COMMIT):
+        if key in fields and not tasklib.COMMIT_RE.match(fields[key]):
+            raise Failure(f"{SOURCE}: '{fields[key]}' is not a commit hash")
+    return Source(fields["origin"].strip("/"), fields["commit"], fields["rules"], fields["rules section"], kept,
+                  fields.get(RULES_COMMIT, ""))
 
 
 def blob_sha(data):
@@ -197,7 +212,9 @@ def rules_section_at(top, source, revision):
     """The rules section at `revision`; raises Failure when the file or the heading is not found."""
     text = tasklib.git_reader(top, revision)(os.path.join(top, source.rules))
     if text is None:
-        raise Failure(f"rules file '{source.rules}' not found at {revision[:8]}")
+        hint = "" if source.rules_commit else (f"; with the tooling on the tracker branch, name the working-branch "
+                                               f"commit in a 'Rules commit' field of {SOURCE}")
+        raise Failure(f"rules file '{source.rules}' not found at {revision[:8]}{hint}")
     found = section(text, source.rules_section)
     if found is None:
         raise Failure(f"rules section '{source.rules_section}' not found in {source.rules} at {revision[:8]}")
@@ -206,18 +223,21 @@ def rules_section_at(top, source, revision):
 
 def rules_lines(top, source):
     """The line for a changed rules section (none when it is the same)."""
-    before = rules_section_at(top, source, source.commit)
+    before = rules_section_at(top, source, source.rules_base)
     if before == rules_section_at(top, source, "HEAD"):
         return []
-    return [f"rules changed since {source.commit[:8]}: {source.rules} ({source.rules_section})"]
+    return [f"rules changed since {source.rules_base[:8]}: {source.rules} ({source.rules_section})"]
 
 
 def compare(workspace, copy):
     """All difference lines for the copy; raises Failure when the comparison cannot run."""
     source = read_source(copy)
     top = git(workspace, "rev-parse", "--show-toplevel").strip()
-    git(top, "cat-file", "-e", source.commit + "^{commit}")
-    return copy_lines(top, copy, source) + workspace_lines(top, source) + rules_lines(top, source)
+    for commit in dict.fromkeys((source.commit, source.rules_base)):
+        git(top, "cat-file", "-e", commit + "^{commit}")
+    tracker = tasklib.tracker_folder(top)
+    tools_top = tracker if tracker and os.path.isdir(os.path.join(tracker, source.origin)) else top
+    return copy_lines(top, copy, source) + workspace_lines(tools_top, source) + rules_lines(top, source)
 
 
 def main(argv):

@@ -13,6 +13,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from helpers import (FOLDER, GUARD_COMMAND as GUARD_CMD, InstallFixture, claude_spawn,  # noqa: E402
                      codex_spawn, git, run_guard, tasks, write_config, write_file)
+import hookfiles  # noqa: E402
 from hookfiles import TOP  # noqa: E402
 
 
@@ -22,18 +23,10 @@ except ImportError:  # Python before 3.11
     tomllib = None
 
 CHECK_CMD = f'''python3 "{TOP}/{FOLDER}/check_tasks.py"'''
-# The guard command the install writes per tool; GUARD_CMD is that of installs before the `--tool` argument.
-NEW_GUARD_CMD = {tool: 'for d in "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-superproject-working-tree '
-                       '2>/dev/null)" "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)"; '
-                       f'do [ -n "$d" ] && [ -f "$d/{FOLDER}/guard.py" ] && exec python3 "$d/{FOLDER}/guard.py" '
-                       f'--tool {tool}; done; echo "tracker hook: {FOLDER}/guard.py not found in the session '
-                       'repository; the command is not guarded" >&2'
-                 for tool in ("claude", "codex")}
-NEW_CHECK_CMD = ('for d in "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-superproject-working-tree '
-                 '2>/dev/null)" "$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)"; '
-                 f'do [ -n "$d" ] && [ -f "$d/{FOLDER}/check_tasks.py" ] && exec python3 "$d/{FOLDER}/check_tasks.py" '
-                 f'--group-specs --warnings; done; echo "tracker hook: {FOLDER}/check_tasks.py not found in the '
-                 'session repository; task lists not checked" >&2')
+# The commands the install writes (their behaviour: test_tracker_hooks.py); GUARD_CMD is the guard command of
+# installs before the `--tool` argument.
+NEW_GUARD_CMD = {tool: hookfiles.guard_command(FOLDER, tool) for tool in ("claude", "codex")}
+NEW_CHECK_CMD = hookfiles.run_if_present(f"{FOLDER}/check_tasks.py", "--group-specs --warnings", "task lists not checked")
 MINE = ("[[hooks.PreToolUse]]\nmatcher = \"Edit\"\n[[hooks.PreToolUse.hooks]]\ntype = \"command\"\n"
         "command = 'echo mine'\n\n")
 
@@ -58,7 +51,7 @@ class InstallTest(InstallFixture):
         self.assertEqual(r.returncode, 0, r.stderr)
         hooks = json.loads(self.read(".claude/settings.json"))["hooks"]
         guard = hooks["PreToolUse"][0]
-        self.assertEqual(guard["matcher"], "Agent|Workflow|Bash")
+        self.assertEqual(guard["matcher"], "Agent|Workflow|Bash|Edit|Write|NotebookEdit")
         self.assertIn(f"{FOLDER}/guard.py", guard["hooks"][0]["command"])
         start = hooks["SessionStart"][0]
         self.assertEqual(start["matcher"], "startup|resume")
@@ -222,7 +215,7 @@ class InstallTest(InstallFixture):
         self.install()
         groups = json.loads(self.read(".claude/settings.json"))["hooks"]["PreToolUse"]
         self.assertEqual(len(groups), 1)
-        self.assertEqual(groups[0]["matcher"], "Agent|Workflow|Bash")
+        self.assertEqual(groups[0]["matcher"], "Agent|Workflow|Bash|Edit|Write|NotebookEdit")
         self.assertNotIn("old/", groups[0]["hooks"][0]["command"])
 
     def test_a_moved_folder_replaces_its_entries_and_its_pre_commit_hook(self):

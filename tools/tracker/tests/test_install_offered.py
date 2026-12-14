@@ -79,9 +79,7 @@ class OfferedInstallTest(InstallFixture):
         self.assertEqual(r.returncode, 0, r.stderr)
         groups = json.loads(self.read(".claude/settings.local.json"))["hooks"]["PreToolUse"]
         commands = [h["command"] for g in groups for h in g["hooks"]]
-        self.assertEqual(commands, [f'[ -f "{self.root}/{FOLDER}/guard.py" ] && exec python3 '
-                                    f'"{self.root}/{FOLDER}/guard.py" --tool claude; echo "tracker hook: '
-                                    f'{self.root}/{FOLDER}/guard.py not found; the command is not guarded" >&2'])
+        self.assertEqual(commands, [hookfiles.guard_command(FOLDER, hookfiles.CLAUDE, self.root)])
 
     def test_the_offered_guard_entry_counts_as_installed_and_a_foreign_guard_does_not(self):
         self.assertEqual(self.install().returncode, 0)

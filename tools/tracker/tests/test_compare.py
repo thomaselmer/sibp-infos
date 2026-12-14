@@ -9,16 +9,17 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import TRACKER, git, write_file  # noqa: E402
+from helpers import TRACKER, add_tracker, git, write_file  # noqa: E402
 
 COMPARE = os.path.join(TRACKER, "compare.py")
 RULES = "## Issue tracker\n\nrule one\n\n## Other\n\nunrelated\n"
 REAL_HEADING = "Issue tracker = `TASKS.md`"  # the shape of the real heading in docs/agents.md: backticks inside
 
 
-def source_md(commit, kept=(), section="Issue tracker", rules_rows=True, origin="tools/t"):
+def source_md(commit, kept=(), section="Issue tracker", rules_rows=True, origin="tools/t", rules_commit=None):
     kept_lines = "".join(f"- `{k}` — on purpose\n" for k in kept)
     rules = f"| Rules | `docs/rules.md` |\n| Rules section | `{section}` |\n" if rules_rows else ""
+    rules += f"| Rules commit | `{rules_commit}` |\n" if rules_commit else ""
     return (f"# Source\n\n| Field | Value |\n|---|---|\n| Origin | `{origin}` |\n| Commit | `{commit}` |\n"
             f"{rules}\n## Kept differences\n\n{kept_lines}")
 
@@ -226,6 +227,60 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(self.f.git("status", "--porcelain").stdout, before)
         with open(os.path.join(self.f.copy, "a.py")) as f:
             self.assertEqual(f.read(), "changed\n")
+
+
+class TrackerBranchTest(unittest.TestCase):
+    """The workspace keeps the origin folder on its `tracker` branch, checked out in a tracker folder, and the rules
+    file on its working branch (W-114): the copy is compared with the tracker branch, the rules with the checkout."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.f = Fixture(os.path.realpath(tmp.name))
+        self.f.git("rm", "-q", "-r", "tools")
+        self.f.commit("tooling moved to the tracker branch")
+        self.tracker = add_tracker(self.f.ws, self.f.ws + "-tracker")
+        for rel, text in (("tools/t/a.py", "a\n"), ("tools/t/sub/b.py", "b\n")):
+            write_file(self.tracker, rel, text)
+        self.sha = self.commit_tracker("tooling")
+        self.rules_sha = self.f.git("rev-parse", "HEAD").stdout.strip()
+        self.f.write_source(self.sha, rules_commit=self.rules_sha)
+
+    def commit_tracker(self, msg):
+        git(self.tracker, "add", "-A")
+        git(self.tracker, "commit", "-q", "-m", msg)
+        return git(self.tracker, "rev-parse", "HEAD").stdout.strip()
+
+    def test_silent_when_the_copy_equals_the_tracker_branch(self):
+        self.assertEqual(self.f.lines(), (0, []))
+
+    def test_copy_differs_from_the_tracker_branch(self):
+        write_file(self.f.copy, "a.py", "changed\n")
+        self.assertEqual(self.f.lines(), (0, ["copy differs: a.py (changed)"]))
+
+    def test_workspace_changed_on_the_tracker_branch(self):
+        write_file(self.tracker, "tools/t/a.py", "newer\n")
+        self.commit_tracker("second")
+        self.assertEqual(self.f.lines(), (0, [f"workspace changed since {self.sha[:8]}: a.py"]))
+
+    def test_rules_changed_on_the_working_branch(self):
+        write_file(self.f.ws, "docs/rules.md", RULES.replace("rule one", "rule two"))
+        self.f.commit("second")
+        self.assertEqual(self.f.lines(),
+                         (0, [f"rules changed since {self.rules_sha[:8]}: docs/rules.md (Issue tracker)"]))
+
+    def test_without_a_rules_commit_the_rules_file_is_not_found_at_the_tracker_commit(self):
+        self.f.write_source(self.sha)
+        code, lines = self.f.lines()
+        self.assertEqual(code, 1)
+        self.assertIn("rules file 'docs/rules.md' not found", lines[0])
+        self.assertIn("Rules commit", lines[0])
+
+    def test_cannot_run_with_an_unknown_rules_commit(self):
+        self.f.write_source(self.sha, rules_commit="0" * 40)
+        code, lines = self.f.lines()
+        self.assertEqual(code, 1)
+        self.assertTrue(lines[0].startswith("compare: cannot run: "), lines)
 
 
 if __name__ == "__main__":

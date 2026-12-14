@@ -11,18 +11,30 @@ Interface:
     find_config(root, start) -> Config           load_config(root), or with root None of find_root(start);
         ConfigError also when there is none ("… pass --root")
         Config(root, name, deciders (names), task_files (TaskFileRow(pattern, prefix), ...), local_paths|None,
-        install_mode)
+        install_mode, docs_root|None (set by tracker_config))
+        Config.in_tracker (moved by tracker_config), Config.docs_top (the checkout's root),
+        Config.docs_folder(folder) (where documents named in a task file in `folder` are read), Config.shown(path) (relative to the checkout the config was found in)
         Config.prefixes, Config.rows_for(ticket_id) -> [TaskFileRow]
     rules(config) -> Rules                       ID pattern, status shapes and evidence validators, override and
         grilled patterns and decider wording of a config (IDs carry its prefixes, markers name its deciders)
     shown_path(path, root) -> str                path relative to root when inside it, else absolute (messages)
-    git(directory, *args, text=False) -> CompletedProcess   the one git runner (`git -C directory <args>`)
+    git(directory, *args, text=False, network=False, timeout=NETWORK_WAIT) -> CompletedProcess   the one git runner
+        (`git -C directory <args>`); `network`: a fetch or push that never prompts (no terminal, no stdin) and gives
+        up after `timeout` seconds (return code TIMED_OUT)
     git_lines(root, *args) -> [str]              the NUL-separated output of a git command run with `-z`; [] on
         failure
     git_folders(top) -> (git folder, common git folder)|None   read from `top/.git` without running git; the two
         differ in a linked worktree
     worktree_configs(config) -> [Config]         the config moved to the same folder in every other checkout of its
         repository (main checkout and linked worktrees, read from the common git folder; no git run; W-106)
+    tracker_folder(top) -> folder|None           the checkout of the repository at `top` whose branch is `tracker`
+        (W-107), read from the git folders' HEAD files without running git
+    tracker_folder_of(path) -> folder|None       the tracker folder `path` is or lies in, for a repository one of whose
+        checkouts holds `tracker.toml` at its top level (W-113); no git run
+    tracker_config(config) -> Config             the config moved into the tracker folder, where the task files and
+        their Done histories are read (`docs_root`: the checkout where documents named in entries are read); the
+        config itself when the repository has no tracker folder or the config already lies in it
+    TRACKER_BRANCH, TRACKER_HEAD                 the branch name `tracker` and its line in a `HEAD` file
     COMMIT_RE                                    a commit hash (7 to 40 hex digits)
     Every function below that takes `root` accepts a repository root (its `tracker.toml` is read) or a Config.
     tasks_files(root) -> [path]                  the config's task files that exist, in config order
@@ -30,7 +42,10 @@ Interface:
         TasksFile(path, entries: [Entry], config)
         Entry(id "<prefix><n>" or "", done bool, title str, section str, line int,
               lines [(line no, text)], status Status|None, override Override|None, issues [(line no, message)],
-              legacy str|None, route str|None, bad_route str|None)
+              legacy str|None, route str|None, bad_route str|None, spec SpecMarker|None, spec_ref str|None)
+            spec: the valid `[spec: <word> <evidence>]` of a spec's entry; spec_ref: the ID of a `Spec: <ID>` line
+            (the entry of the ticket's spec; W-112)
+        SpecMarker(word in SPEC_WORDS, evidence str, line), .passes_gate
             route: the valid `[route: ...]` value; bad_route: the value of an invalid one (an issue too);
             legacy: first old-style marker, "ready-for-agent" or a bare status word ("merged")
         Status(word in STATUS_ORDER, evidence [tokens, backticks stripped], line)
@@ -44,6 +59,7 @@ Interface:
     read_file(path) -> text|None                 default reader (working tree)
     git_reader(root, ref=None) -> reader         reads the index (ref None) or commit `ref` of a git repository
     spec_for(tasks_file, entry, read=read_file) -> Spec | None
+    spec_entry(tasks_file, spec_id, read=read_file) -> Entry | None   the spec entry a ticket names (W-112)
     spec_gate(tasks_file, entry, read=read_file) -> SpecGate | None   why the entry's spec does not allow `ready`
         or later; None when grilled. Used by every gate.
         SpecGate(kind SPEC_MISSING|SPEC_NOT_FOUND|SPEC_NOT_GRILLED, reason str)
@@ -52,7 +68,12 @@ Interface:
         from one parse of every task file: entries `merged` on each branch, entries whose `reviewed`/`accepted` names
         a commit; `parsed` as in find_entry
     staged_tasks_files(root) -> [rel path]       staged task files; check_staged(root) -> [Problem]
-        the pre-commit check (errors of the staged files plus the rules that need `HEAD`)
+        the pre-commit check (errors of the staged files plus the rules that need `HEAD`; with a tracker folder, a
+        task file or Done history added outside it, W-113)
+    added_on_working_branch(checkout) -> [Problem]|None   that W-113 refusal alone, with the tracker config's
+        patterns; also for a working branch without a `tracker.toml` (None: nothing judged)
+    check_change(path, old, new, read, *, config) -> [Problem]   the problems that refuse changing one task file from
+        text `old` to `new` (errors of the full check, move rules); check_staged and `task.py` apply it
     spec_status(path, read=read_file, *, config) -> Spec
         Spec(path, found bool, word str|None, evidence str|None, passes_gate bool)
     check_file(tasks_file, read=read_file) -> [Problem]   rules of one file in line order (no comparison with HEAD)
@@ -68,6 +89,7 @@ Interface:
         done (in the file or in the Done history) or missing, an entry under In progress whose blocker is not finished
     is_done(entry) -> bool                     `[x]` or under Done
     blocker_finished(entry, blocker) -> bool   done, or `reviewed` or later when `entry` is a spec ticket (W-68)
+    done_blockers(tasks_file, entry, read) -> {id}   the `Blocked by` items of `entry` that are done (to take out)
     unfinished_blockers(tasks_file, entry, read, copies) ->
         [message]   the `Blocked by` items that keep `entry` from starting
         (open and not finished, missing, no ID, itself), for the spawn guard
@@ -86,16 +108,24 @@ Config (`tracker.toml` at the repository root, outside this folder):
 Only valid markers become `status` / `override`; malformed ones land in `issues` (legacy markers also set
 `legacy`). Markers inside backtick spans and markdown link text (`[text](url)`) are ignored.
 
+Spec entries (W-112): an entry with a `Spec: <ID>` line is gated by the `[spec: …]` marker of that entry (same task
+file, else its Done history); none of its documents is opened. Marker shapes:
+`[spec: new]`, `[spec: grilled (<where>, <decider> <date>)]`, `[spec: specced|ticketed — grilled (…)]`,
+`[spec: diagnosed (<where>, <decider> <date>)]` (W-104). Entries without `Spec: <ID>` keep the document path below
+until the migration gives every ticket one (W-115, W-116).
+
 Spec resolution (spec_for): a backticked path after the word "spec" in the entry wins; otherwise the backticked
 `.md` docs of the entry are tried in order (title line first, then indented lines), and the first one whose
 `Spec:` line, or failing that `Parent:` line, names a backticked path gives the spec. Paths are relative to the
-task file's folder, falling back to the ticket doc's folder. A reader passed as `read` is used for every doc, so a
+task file's folder (for a config of tracker_config: the same folder in `docs_root`), falling back to the ticket doc's
+folder. A reader passed as `read` is used for every doc, so a
 staged or committed task file is judged against the same version of its docs.
 """
 import datetime
 import functools
 import os
 import re
+import signal
 import subprocess
 from collections import namedtuple
 from dataclasses import dataclass, field, replace
@@ -177,6 +207,31 @@ class Config:
     task_files: tuple               # (TaskFileRow, ...) in config order
     local_paths: Optional[str] = None  # optional table `| item | `path` |` mapping folders outside to a project
     install_mode: str = COMMITTED     # how install.py writes the hooks: "committed" (default) or "offered"
+    docs_root: Optional[str] = None   # tracker_config: the checkout's folder of `root`, where documents named in
+                                      # entries (ticket docs, specs) are read; None: in `root` itself
+
+    @property
+    def in_tracker(self):
+        """True for a config tracker_config moved into the repository's tracker folder."""
+        return self.docs_root is not None
+
+    def docs_folder(self, folder):
+        """Where the documents named in a task file in `folder` are read: the same folder in `docs_root` for a config
+        moved into the tracker, else `folder`."""
+        if not self.in_tracker:
+            return folder
+        return os.path.normpath(os.path.join(self.docs_root, os.path.relpath(folder, self.root)))
+
+    @property
+    def docs_top(self):
+        """The folder of `tracker.toml` in the checkout the config was found in: where documents are read, also for
+        a config moved into the tracker folder (W-112)."""
+        return self.docs_root or self.root
+
+    def shown(self, path):
+        """A path for messages, relative to the checkout the config was found in (a tracker file as
+        `../<checkout>-tracker/…`)."""
+        return os.path.relpath(path, self.docs_top)
 
     @property
     def prefixes(self):
@@ -230,18 +285,30 @@ def git_folders(top):
         return gitdir, gitdir
 
 
-def _worktree_tops(top):
-    """The top-level folders of every checkout of the repository whose top level is `top`: `top` first, then the
-    main checkout and the linked worktrees named in the common git folder (`worktrees/<name>/gitdir`), each once and
-    only when its folder exists. Read without running git. A submodule's own main checkout is not found (its common
-    git folder lies in the superproject's `.git/modules/`), unless it is `top`."""
-    tops = [os.path.realpath(top)]
+def main_checkout(top):
+    """The main checkout of the repository whose top level is `top` (the folder holding its common `.git` folder), or
+    None: outside a readable repository, or a submodule (its common git folder lies in the superproject). No git
+    run. Twin: `scripts/tracker_tooling.py` of ai-workspace, which must find the tooling before importing it."""
+    folders = git_folders(top)
+    if folders is None or os.path.basename(folders[1]) != ".git":
+        return None
+    return os.path.dirname(folders[1])
+
+
+def _checkouts(top):
+    """[(top-level folder, git folder)] of every checkout of the repository whose top level is `top`: `top` first,
+    then the main checkout and the linked worktrees named in the common git folder (`worktrees/<name>/gitdir`), each
+    once and only when its folder exists. Read without running git. A submodule's own main checkout is not found (its
+    common git folder lies in the superproject's `.git/modules/`), unless it is `top`. `top` outside a readable
+    repository: only `top`, with git folder None."""
+    top = os.path.realpath(top)
     folders = git_folders(top)
     if folders is None:
-        return tops
+        return [(top, None)]
+    found = [(top, folders[0])]
     common = folders[1]
     if os.path.basename(common) == ".git":
-        tops.append(os.path.dirname(common))
+        found.append((os.path.dirname(common), common))
     listed = os.path.join(common, "worktrees")
     try:
         names = sorted(os.listdir(listed))
@@ -253,27 +320,95 @@ def _worktree_tops(top):
                 dot_git = f.read().strip()
         except (OSError, UnicodeDecodeError):
             continue
-        tops.append(os.path.dirname(os.path.realpath(os.path.join(listed, name, dot_git))))
-    return [t for t in dict.fromkeys(tops) if os.path.isdir(t)]
+        found.append((os.path.dirname(os.path.realpath(os.path.join(listed, name, dot_git))),
+                      os.path.join(listed, name)))
+    seen, out = set(), []
+    for checkout, gitdir in found:
+        if checkout not in seen and os.path.isdir(checkout):
+            seen.add(checkout)
+            out.append((checkout, gitdir))
+    return out
+
+
+TRACKER_BRANCH = "tracker"   # the branch that holds a repository's ticket state (W-107, ADR-global-0033)
+TRACKER_HEAD = f"ref: refs/heads/{TRACKER_BRANCH}"
+
+
+def tracker_folder(top):
+    """The top-level folder of the checkout of the repository at `top` (any of its checkouts) whose branch is
+    `tracker`, or None: each checkout's `HEAD` file in its git folder is read, no git run. A folder that no longer
+    exists is skipped (_checkouts)."""
+    for checkout, gitdir in _checkouts(top):
+        if gitdir is None:
+            continue
+        try:
+            with open(os.path.join(gitdir, "HEAD"), encoding="utf-8") as f:
+                head = f.readline().strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        if head == TRACKER_HEAD:
+            return checkout
+    return None
+
+
+def tracker_folder_of(path):
+    """The tracker folder (tracker_folder) that `path` is or lies in, or None: the top level of the checkout holding
+    `path` (which need not exist yet) when its branch is `tracker` and one checkout of the repository holds
+    `tracker.toml` at its top level
+    (another repository's branch named `tracker` is not a tracker). No git run (W-113)."""
+    real = os.path.realpath(path)
+    top = find_up(real, ".git", os.path.exists)
+    if top is None or tracker_folder(top) != top:
+        return None
+    return top if any(os.path.isfile(os.path.join(c, CONFIG_FILE)) for c, _ in _checkouts(top)) else None
+
+
+def _same_folder(config):
+    """(real root, its top level) of `config`: the folder that holds `tracker.toml` and the top level of the checkout
+    holding it; top None outside a repository."""
+    root = os.path.realpath(config.root)
+    return root, find_up(root, ".git", os.path.exists)
+
+
+def _moved(config, root, top, checkout):
+    """The folder of `root` (relative to its top level `top`) in another `checkout`, or None when it is `root` itself
+    or does not exist there."""
+    folder = os.path.normpath(os.path.join(checkout, os.path.relpath(root, top)))
+    return folder if folder != root and os.path.isdir(folder) else None
+
+
+def tracker_config(config):
+    """The config moved into the tracker folder (tracker_folder) of the repository holding `config.root`: its root
+    the same folder (relative to the top level) in the tracker checkout, so the task files and their Done histories
+    are read there, and `docs_root` the original root (real path), where documents named in entries are read (specs
+    and ticket docs stay on the working branches). A config found in the tracker folder itself keeps its root and
+    reads documents in the main checkout's same folder (W-115). The config itself when there is no tracker folder,
+    the folder does not exist in it, or `config` was moved already."""
+    if config.in_tracker:
+        return config
+    root, top = _same_folder(config)
+    tracker = tracker_folder(top) if top else None
+    if tracker is not None and tracker == top:
+        # found in the tracker folder itself (its tooling run from elsewhere, W-115): documents are read in the
+        # same folder of the main checkout, else in the tracker folder
+        main = main_checkout(top)
+        docs = _moved(config, root, top, main) if main else None
+        return replace(config, root=root, docs_root=docs or root)
+    folder = _moved(config, root, top, tracker) if tracker else None
+    return config if folder is None else replace(config, root=folder, docs_root=root)
 
 
 def worktree_configs(config):
     """The Config of the same folder (`tracker.toml` relative to the checkout's top level) in every other checkout of
-    the repository holding `config.root` (_worktree_tops), where that folder exists; [] outside a repository. Each
+    the repository holding `config.root` (_checkouts), where that folder exists; [] outside a repository. Each
     worktree has its own copy of the task files: a ticket's state can differ between them (W-106). Only the root
     moves: the copies are read with this config (its task files, prefixes and deciders), not the other worktree's
     own `tracker.toml`."""
-    root = os.path.realpath(config.root)
-    top = find_up(root, ".git", os.path.exists)
+    root, top = _same_folder(config)
     if top is None:
         return []
-    rel = os.path.relpath(root, top)
-    found = []
-    for other in _worktree_tops(top)[1:]:
-        folder = os.path.normpath(os.path.join(other, rel))
-        if folder != root and os.path.isdir(folder):
-            found.append(replace(config, root=folder))
-    return found
+    folders = (_moved(config, root, top, checkout) for checkout, _ in _checkouts(top)[1:])
+    return [replace(config, root=folder) for folder in folders if folder is not None]
 
 
 def find_root(start):
@@ -342,6 +477,7 @@ class Rules:
     override_re: re.Pattern
     grilled_re: re.Pattern
     diagnosed_re: re.Pattern
+    spec_ref_re: re.Pattern         # `Spec: <ID>`: the entry of the spec a ticket names (W-112)
     shapes: dict                    # status word -> marker shape, for every word of STATUS_ORDER
     validators: dict                # status word -> (evidence -> bool), for every word of STATUS_ORDER
     marker_name: str                # "Andreas", "<Andreas|Thomas>", "<decider>"
@@ -369,6 +505,7 @@ def _rules_for(prefixes, deciders):
         # grilled evidence may follow a later word (`ticketed — grilled (…)`); diagnosed is the status word itself
         grilled_re=re.compile(rf"grilled \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)"),
         diagnosed_re=re.compile(rf"^diagnosed \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)"),
+        spec_ref_re=re.compile(rf"\bSpec:\s*(?P<id>(?:{ids})\d+)\b"),
         shapes=shapes, validators=validators, marker_name=marker_name, who=who, words=words)
 
 
@@ -391,6 +528,21 @@ class Entry:
     bad_route: Optional[str] = None  # the value of an invalid `[route: ...]` marker (also in issues), else None
     issues: list = field(default_factory=list)  # [(line number, message)] found while parsing markers
     legacy: Optional[str] = None  # old-style marker: "ready-for-agent", "merged", … (first one); None
+    spec: Optional["SpecMarker"] = None  # the valid `[spec: …]` marker of a spec's entry (W-112), else None
+    spec_ref: Optional[str] = None  # the ID after `Spec:`: the entry of the spec this ticket names (W-112), else None
+
+
+@dataclass
+class SpecMarker:
+    """The `[spec: <word> <evidence>]` marker of a spec's entry (W-112): its status with the evidence of today's
+    `Status:` line."""
+    word: str                       # new, grilled, specced, ticketed (or diagnosed, W-104)
+    evidence: str                   # the text after the word, as written
+    line: int
+
+    @property
+    def passes_gate(self):
+        return self.word in GATE_WORDS
 
 
 @dataclass
@@ -554,6 +706,53 @@ def _parse_markers(e, marker_rules, repo):
     if len(statuses) > 1:
         e.issues.append((statuses[1].line, "an entry carries at most one status marker"))
     e.status = statuses[0] if statuses else None
+    _parse_spec(e, marker_rules)
+
+
+def _parse_spec(e, marker_rules):
+    """The `[spec: …]` marker (validated as SPEC_SHAPES says) and the `Spec: <ID>` reference of an entry (W-112);
+    both are read outside backtick spans only."""
+    markers = []
+    for no, text in e.lines:
+        for inner in _brackets(text):
+            head, colon, rest = inner.partition(":")
+            if head.strip().lower() != "spec" or not colon:
+                continue
+            rest = rest.strip()
+            word = rest.split(None, 1)[0].lower() if rest else ""
+            evidence = rest[len(word):].strip()
+            if word not in SPEC_WORDS:
+                e.issues.append((no, f"unknown spec word '{word}' (allowed: {', '.join(SPEC_WORDS)})"))
+            elif not _spec_evidence_ok(word, rest, evidence, marker_rules):
+                e.issues.append((no, f"wrong evidence for spec '{word}': write {_spec_shape(word, marker_rules)}"))
+            else:
+                markers.append(SpecMarker(word, evidence, no))
+        if e.spec_ref is None:
+            outside = re.sub(r"`[^`]*`", lambda m: " " * len(m.group(0)), text)
+            m = marker_rules.spec_ref_re.search(outside)
+            if m:
+                e.spec_ref = m.group("id")
+    if len(markers) > 1:
+        e.issues.append((markers[1].line, "an entry carries at most one spec marker"))
+    e.spec = markers[0] if markers else None
+
+
+def _spec_evidence_ok(word, text, evidence, marker_rules):
+    if word == "new":
+        return not evidence
+    if word == DIAGNOSED_WORD:
+        return marker_rules.diagnosed_re.search(text) is not None
+    return marker_rules.grilled_re.search(text) is not None
+
+
+def _spec_shape(word, marker_rules):
+    who = f"{marker_rules.marker_name} <YYYY-MM-DD>"
+    if word == "new":
+        return "[spec: new]"
+    if word == DIAGNOSED_WORD:
+        return f"[spec: diagnosed (<where>, {who})]"
+    lead = "grilled" if word == "grilled" else f"{word} — grilled"
+    return f"[spec: {lead} (<where>, {who})]"
 
 
 GRILLED_WORDS = ("grilled", "specced", "ticketed")
@@ -561,6 +760,7 @@ GRILLED_WORDS = ("grilled", "specced", "ticketed")
 # (`Status: diagnosed (<where>, <decider> <date>)`); it is no grilled spec, so `grilling.py` does not check it.
 DIAGNOSED_WORD = "diagnosed"
 GATE_WORDS = GRILLED_WORDS + (DIAGNOSED_WORD,)   # the status words that pass the spec gate with their evidence
+SPEC_WORDS = ("new",) + GATE_WORDS               # the words of a `[spec: …]` marker (W-112)
 
 
 @dataclass
@@ -578,6 +778,11 @@ TICK_RE = re.compile(r"`([^`]+)`")
 HEADER_LINES = 15
 
 
+def one_line(text):
+    """`text` on one line, runs of white space made one space (for messages)."""
+    return " ".join(text.split())
+
+
 def read_file(path):
     """The default reader: a file's text in the working tree, or None if it cannot be read."""
     try:
@@ -587,11 +792,37 @@ def read_file(path):
         return None
 
 
-def git(directory, *args, text=False, input=None):
+NETWORK_WAIT = 10    # seconds a git fetch or push may take before it counts as an unreachable remote (W-111)
+TIMED_OUT = -999     # the return code of a network git run that got no answer in time (no real exit code)
+
+
+def git(directory, *args, text=False, input=None, network=False, timeout=NETWORK_WAIT, env=None):
     """Run `git -C directory <args>` (with `input` on stdin); the completed process (bytes output, or str with
     `text`). Never raises on a non-zero exit; raises OSError when git cannot be started. The one git runner of this
-    folder."""
-    return subprocess.run(["git", "-C", directory, *args], capture_output=True, text=text, input=input)
+    folder. `network`: the command talks to a remote, so it must never wait for a person: no terminal (a session of
+    its own, so ssh cannot ask for a passphrase), no stdin, no credential prompt; after `timeout` seconds it and the
+    programs it started are killed and the return code is TIMED_OUT. `env`: variables set for this run on top of the
+    environment."""
+    if not network:
+        return subprocess.run(["git", "-C", directory, *args], capture_output=True, text=text, input=input,
+                              env={**os.environ, **env} if env else None)
+    env = {**os.environ, **(env or {}), "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "never"}
+    with subprocess.Popen(["git", "-C", directory, *args], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, text=text, env=env, start_new_session=True) as p:
+        try:
+            out, err = p.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except (AttributeError, OSError):       # Windows (no process groups), or already gone
+                p.kill()
+            try:
+                p.communicate(timeout=1)            # a child that outlives git may hold the pipes open
+            except subprocess.TimeoutExpired:
+                pass
+            note = f"no answer within {timeout:.0f} s"
+            return subprocess.CompletedProcess(p.args, TIMED_OUT, "" if text else b"", note if text else note.encode())
+    return subprocess.CompletedProcess(p.args, p.returncode, out, err)
 
 
 def git_reader(root, ref=None):
@@ -631,7 +862,7 @@ def spec_for(tf, entry, read=read_file):
     (fallback: the ticket doc's folder). Returns a Spec, or None when no spec is named.
     `read` (path -> text or None) reads ticket docs and specs; pass `git_reader(...)` to judge a staged or
     committed `TASKS.md` against the same version of its docs."""
-    base = os.path.dirname(tf.path)
+    base = tf.config.docs_folder(os.path.dirname(tf.path))
     text = "\n".join(t for _, t in entry.lines)
     m = SPEC_IN_ENTRY_RE.search(text)
     path = os.path.normpath(os.path.join(base, m.group(1))) if m else None
@@ -754,8 +985,10 @@ def spec_gate(tf, entry, read=read_file):
     """The one spec gate: a SpecGate when the spec of `entry` does not allow `ready` or later (it names no spec, the
     file is not found, or it is not grilled), or None when it is grilled or later. Paths are relative to the
     `TASKS.md` folder. Callers add their own wording and severity."""
+    if entry.spec_ref is not None:
+        return _spec_entry_gate(tf, entry.spec_ref, read)
     spec = spec_for(tf, entry, read)
-    base = os.path.dirname(tf.path)
+    base = tf.config.docs_folder(os.path.dirname(tf.path))
     if spec is None:
         return SpecGate(SPEC_MISSING, "names no spec in the entry or its ticket doc; name one with (spec "
                                       "`docs/<file>.md`) in the entry or a `Spec:` line in the ticket doc")
@@ -769,6 +1002,35 @@ def spec_gate(tf, entry, read=read_file):
                   else f"Status: {spec.word or 'missing'}")
         return SpecGate(SPEC_NOT_GRILLED, f"spec {os.path.relpath(spec.path, base)} is not grilled; it passes "
                                           f"with {passing}, one decider and one date ({status})")
+    return None
+
+
+def spec_entry(tf, spec_id, read=read_file):
+    """The entry `spec_id` that a ticket of `tf` names as its spec (W-112): in the same task file, else its Done
+    history (read with `read`); None when it is not found."""
+    found = next((e for e in tf.entries if e.id == spec_id), None)
+    if found is not None:
+        return found
+    history = done_history_path(tf.path)
+    text = read(history)
+    if text is not None:
+        found = next((e for e in parse_tasks(history, text, config=tf.config).entries if e.id == spec_id), None)
+    return found
+
+
+def _spec_entry_gate(tf, spec_id, read):
+    """The spec gate of a ticket naming its spec entry: that entry's `[spec: …]` marker decides; no document is
+    opened."""
+    spec = spec_entry(tf, spec_id, read)
+    if spec is None:
+        return SpecGate(SPEC_NOT_FOUND, f"spec entry {spec_id} not found")
+    shape = _spec_shape("grilled", rules(tf.config))
+    if spec.spec is None:
+        return SpecGate(SPEC_NOT_GRILLED, f"spec entry {spec_id} carries no valid [spec: …] marker; it passes with "
+                                          f"{shape}")
+    if not spec.spec.passes_gate:
+        return SpecGate(SPEC_NOT_GRILLED, f"spec entry {spec_id} is not grilled ([spec: {spec.spec.word}]); it "
+                                          f"passes with {shape}")
     return None
 
 
@@ -875,6 +1137,15 @@ def blocking_edge_problems(tf, history, first):
                            f"back to Open")
             problems.append(Problem(tf.path, edge.line, "error", message))
     return problems
+
+
+def done_blockers(tf, entry, read=read_file):
+    """The `Blocked by` items of `entry` that are done (in the file or its Done history): the ones claiming and the
+    checker take out of the list."""
+    if not blocked_by_items(entry):
+        return set()
+    history = history_ids(tf.path, read, config=tf.config)
+    return {edge.bid for edge in _blocker_edges(tf, entry, history, _first_by_id(tf.entries)) if edge.kind == "done"}
 
 
 def unfinished_blockers(tf, entry, read=read_file, copies=()):
@@ -1005,18 +1276,48 @@ def staged_tasks_files(root):
     Config) may be below the git toplevel; only files below it are listed."""
     config = load_config(root)
     names = git_lines(config.root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACMR", "-z")
-    rows = config.task_files
     found = {}
     for name in names:
-        if name.rsplit("/", 1)[-1] == DONE_HISTORY:   # a staged Done history: the task file beside it is checked too
-            folder = name[: -len(DONE_HISTORY)]
-            candidates = (folder + os.path.basename(row.pattern) for row in rows)
-        else:
-            candidates = (name,)
-        rel = next((c for c in candidates if any(row.matches(c) for row in rows)), None)
+        rel = _task_file_for(name, config.task_files)
         if rel:
             found[rel] = None
     return list(found)
+
+
+def _task_file_for(name, rows):
+    """The task file (path relative to the root) that the file `name` is or whose Done history it is, or None."""
+    if name.rsplit("/", 1)[-1] == DONE_HISTORY:
+        folder = name[: -len(DONE_HISTORY)]
+        candidates = (folder + os.path.basename(row.pattern) for row in rows)
+    else:
+        candidates = (name,)
+    return next((c for c in candidates if any(row.matches(c) for row in rows)), None)
+
+
+def added_on_working_branch(checkout):
+    """W-113: in a repository with a tracker folder, a commit in any other checkout may not add a task file or a Done
+    history (ticket state lives only in the tracker folder); [Problem] per file staged as added in the folder
+    `checkout` (a repository root). The task-file patterns come from the `tracker.toml` of the same folder in the
+    tracker checkout, else from `checkout`'s own (Andreas 2026-12-14, review P3). None when the repository has no
+    tracker folder, the commit is made in it, or neither config exists: nothing is judged here. Paths in the problems
+    keep `checkout` as given (a symlink is not resolved). Raises ConfigError for an invalid config."""
+    shown, root = os.path.abspath(checkout), os.path.realpath(checkout)
+    top = find_up(root, ".git", os.path.exists)
+    tracker = tracker_folder(top) if top else None
+    if tracker is None or tracker == top:
+        return None
+    folder = next((f for f in (os.path.join(tracker, os.path.relpath(root, top)), root)
+                   if os.path.isfile(os.path.join(f, CONFIG_FILE))), None)
+    if folder is None:
+        return None
+    rows = load_config(folder).task_files
+    task = shown_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "task.py"), root)
+    names = git_lines(root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACR", "-z")
+    return [Problem(os.path.join(shown, name), 1, "error",
+                    f"{name} added on a working branch; ticket state lives in the tracker folder "
+                    f"{os.path.relpath(tracker, root)} and changes only through `{task}`. Way forward: "
+                    f"git restore --staged {name}")
+            for name in names if _task_file_for(name, rows)]
 
 
 def _first_entries(path, text, config):
@@ -1092,16 +1393,24 @@ def check_staged(root):
     the rules that need `HEAD` (see `_move_problems`). A valid override in the entry lifts the move rules. An
     existing entry without a valid marker in `HEAD` (new, old style or malformed) is judged as a move from nothing:
     it may start at `new`, `ready` or `merged` (HIGHEST_START), any higher word is a skip. Deleting a whole entry
-    is allowed."""
+    is allowed. In a repository with a tracker folder, a commit outside it may not add a task file or a Done
+    history (W-113)."""
     config = load_config(root)
-    problems = []
+    problems = added_on_working_branch(config.root) or []
     staged, head = git_reader(config.root), git_reader(config.root, "HEAD")
     for rel in staged_tasks_files(config):
         path = os.path.join(config.root, rel)
         text = staged(path)
         if text is None:
             continue
-        tf = parse_tasks(path, text, config=config)
-        problems += [p for p in check_file(tf, staged) if p.severity == "error"]
-        problems += _move_problems(path, tf, _first_entries(path, head(path), config), staged)
+        problems += check_change(path, head(path), text, staged, config=config)
     return problems
+
+
+def check_change(path, old, new, read=read_file, *, config):
+    """The problems that refuse a change of the task file `path` from the text `old` (None: a new file) to `new`:
+    every error of the full check of `new` and the move rules (_move_problems). `read` reads its spec and ticket
+    docs and its Done history. The pre-commit check (check_staged) and `task.py` apply it."""
+    tf = parse_tasks(path, new, config=config)
+    return ([p for p in check_file(tf, read) if p.severity == "error"]
+            + _move_problems(path, tf, _first_entries(path, old, config), read))

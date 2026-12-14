@@ -8,7 +8,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import (git, grilled_spec, grilling_record, run_check, tasks, write_config,  # noqa: E402
+from helpers import (add_tracker, git, grilled_spec, grilling_record, run_check, tasks, write_config,  # noqa: E402
                      write_file)
 
 GRILLED = grilled_spec("Status: grilled (reviewed, Andreas 2026-11-30)", owner="W-1", record="Record.md")
@@ -17,8 +17,12 @@ DRAFT = "Status: draft\n"
 
 
 class Repo:
-    def __init__(self, root):
+    def __init__(self, root, init=True):
+        """A fixture repository at `root`: a new one (`git init`, identity, config), or with `init` False the
+        existing checkout there (a linked worktree)."""
         self.root = root
+        if not init:
+            return
         self.git("init", "-q")
         self.git("config", "user.email", "t@example.invalid")
         self.git("config", "user.name", "t")
@@ -378,6 +382,109 @@ class PreCommitTest(unittest.TestCase):
         w1, w2 = (next(line for line in out.splitlines() if f"W-{n}:" in line) for n in (1, 2))
         self.assertIn("set 'reviewed' (with review doc and commit) first", w1)
         self.assertIn("set 'ready' or 'merged' first", w2)
+
+
+class TrackerFolderPreCommitTest(unittest.TestCase):
+    """W-113: once a repository has a tracker folder (W-107), a commit on a working branch that adds a task file or a
+    Done history is refused (scenario: a TASKS.md slips back after the migration); commits on `tracker` pass."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        os.makedirs(os.path.join(self._tmp.name, "ws"))
+        self.repo = Repo(os.path.join(self._tmp.name, "ws"))
+        self.repo.write("README.md", "x\n")
+        self.repo.commit()
+        self.tracker = Repo(add_tracker(self.repo.root, os.path.join(self._tmp.name, "ws-tracker")), init=False)
+        write_config(self.tracker.root)
+
+    def test_adding_a_task_file_on_a_working_branch_is_refused(self):
+        for rel in ("TASKS.md", "projects/p/TASKS.md", "projects/p/TASKS_Done.md", "TASKS_Done.md"):
+            with self.subTest(rel=rel):
+                self.repo.write(rel, tasks("- [ ] W-1 Task"))
+                self.repo.stage()
+                try:
+                    code, out = self.repo.pre_commit()
+                finally:
+                    self.repo.git("rm", "-q", "--cached", rel)
+                    os.remove(os.path.join(self.repo.root, rel))
+                self.assertEqual(code, 1, out)
+                self.assertIn(rel, out)
+                self.assertIn("tracker folder", out)
+                self.assertIn("../ws-tracker", out)
+                self.assertIn("task.py", out)
+                self.assertIn(f"git restore --staged {rel}", out)
+
+    def test_a_task_file_that_is_already_there_may_still_change(self):  # before the migration removes it (W-115)
+        self.repo.write("TASKS.md", tasks("- [ ] W-1 Task"))
+        self.repo.commit()
+        self.repo.write("TASKS.md", tasks("- [ ] W-1 Task", "- [ ] W-2 Other"))
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_other_files_on_a_working_branch_pass(self):
+        self.repo.write("docs/TASKS-notes.md", "x\n")
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_adding_task_files_on_the_tracker_branch_passes(self):
+        self.tracker.write("TASKS.md", tasks("- [ ] W-1 Task"))
+        self.tracker.write("projects/p/TASKS_Done.md", "# Done\n")
+        self.tracker.stage()
+        self.assertEqual(self.tracker.pre_commit(), (0, ""))
+
+    def test_the_patterns_come_from_the_tracker_config(self):  # Andreas 2026-12-14: review P3, option B
+        write_config(self.repo.root, 'name = "ws"\ndeciders = ["Andreas"]\n\n[[tasks]]\npath = "TASKS.md"\n'
+                                     'prefix = "W-"\n')   # the working branch's config lacks the project pattern
+        self.repo.commit()
+        self.repo.write("projects/q/TASKS.md", tasks("- [ ] T-1 Task"))
+        self.repo.stage()
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1, out)
+        self.assertIn("projects/q/TASKS.md added on a working branch", out)
+
+    def test_a_working_branch_without_a_config_is_judged_by_the_tracker_config(self):  # after the migration
+        self.repo.git("rm", "-q", "tracker.toml")
+        self.repo.commit()
+        self.repo.write("projects/q/TASKS_Done.md", "# Done\n")
+        self.repo.stage()
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1, out)
+        self.assertIn("projects/q/TASKS_Done.md added on a working branch", out)
+        self.repo.git("rm", "-q", "--cached", "projects/q/TASKS_Done.md")
+        os.remove(os.path.join(self.repo.root, "projects/q/TASKS_Done.md"))
+        self.repo.write("README.md", "y\n")
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
+
+    def test_an_invalid_tracker_config_is_reported_cleanly(self):  # review of f76e405
+        write_file(self.tracker.root, "tracker.toml", "name = \n")
+        self.repo.write("README.md", "y\n")
+        self.repo.stage()
+        for drop_own in (False, True):
+            if drop_own:
+                self.repo.git("rm", "-q", "--cached", "tracker.toml")
+                os.remove(os.path.join(self.repo.root, "tracker.toml"))
+            with self.subTest(own_config=not drop_own):
+                code, out = self.repo.pre_commit()
+                self.assertEqual(code, 2, out)
+                self.assertIn("check-tasks:", out)
+                self.assertNotIn("Traceback", out)
+
+    def test_a_symlinked_root_shows_paths_from_the_root(self):  # review of f76e405
+        link = os.path.join(self._tmp.name, "link")
+        os.symlink(self.repo.root, link)
+        self.repo.write("projects/q/TASKS.md", tasks("- [ ] T-1 Task"))
+        self.repo.stage()
+        r = run_check(link, "--pre-commit")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertTrue(r.stdout.startswith("projects/q/TASKS.md:1:"), r.stdout)
+
+    def test_without_a_tracker_folder_adding_a_task_file_passes(self):
+        self.repo.git("worktree", "remove", "--force", self.tracker.root)
+        self.repo.write("TASKS.md", tasks("- [ ] W-1 Task"))
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
 
 
 if __name__ == "__main__":

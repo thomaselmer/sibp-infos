@@ -13,7 +13,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import TRACKER, git, write_config, write_file  # noqa: E402
+from helpers import TRACKER, add_tracker, git, write_config, write_file  # noqa: E402
 
 TASK = os.path.join(TRACKER, "task.py")
 TODAY = datetime.date.today().isoformat()
@@ -401,6 +401,49 @@ class Projects(TaskRepo):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.staged("projects/a/TASKS.md"),
                          task_file(done=[f"- [x] T-1 Task of a — done {TODAY} — done"]))
+
+
+class TrackerFolder(TaskRepo):
+    """W-109: with a worktree on branch `tracker`, task.py works on that folder's task files from any checkout."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        base = os.path.realpath(self._tmp.name)
+        self.root = os.path.join(base, "ws")
+        os.makedirs(self.root)
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "config", "user.name", "t")
+        git(self.root, "config", "user.email", "t@example.invalid")
+        write_config(self.root)
+        self.write("TASKS.md", task_file(open_=["- [ ] W-1 Stale copy in the checkout"]))
+        self.commit()
+        self.tracker = add_tracker(self.root, os.path.join(base, "ws-tracker"))
+        write_file(self.tracker, "TASKS.md", task_file(in_progress=["- [ ] W-1 Build — started 2026-12-01"]))
+        git(self.tracker, "add", "TASKS.md")
+        git(self.tracker, "commit", "-q", "-m", "tracker")
+        self.start = git(self.tracker, "rev-parse", "HEAD").stdout.strip()
+        self.side = os.path.join(base, "ws-side")
+        git(self.root, "worktree", "add", "-q", "-b", "side", self.side)
+
+    def test_close_writes_and_commits_in_the_tracker_from_any_checkout(self):
+        closed = task_file(done=[f"- [x] W-1 Build — done {TODAY} — built"])
+        for where in (self.root, self.side):
+            with self.subTest(where=where):
+                git(self.tracker, "reset", "-q", "--hard", self.start)
+                r = subprocess.run([sys.executable, TASK, "--root", where, "close", "W-1", "built"],
+                                   capture_output=True, text=True, timeout=30)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                with open(os.path.join(self.tracker, "TASKS.md"), encoding="utf-8") as f:
+                    self.assertEqual(f.read(), closed)
+                self.assertEqual(git(self.tracker, "show", "HEAD:TASKS.md").stdout, closed)
+                self.assertEqual(self.read("TASKS.md"), task_file(open_=["- [ ] W-1 Stale copy in the checkout"]))
+                self.assertEqual(git(self.root, "status", "--porcelain").stdout, "")
+
+    def test_stage_is_refused_in_the_tracker(self):
+        """W-110: in a tracker folder every change is committed at once, so there is nothing to stage."""
+        r = self.run_task("stage", "W-1")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("commits each change", r.stderr)
 
 
 if __name__ == "__main__":

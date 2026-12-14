@@ -6,28 +6,40 @@ holds the concept, the decisions and the project documents; the application sour
 
 ## Task list checks
 
-`TASKS.md` is the task list. `tools/tracker/` checks it: stale or missing `Blocked by` edges, status markers,
-specs that are not grilled, lines over 300 characters. Hooks can refuse a commit with errors in the list, an agent
-start for a ticket that is not ready, and a merge while a merged ticket is not reviewed. Rules and refusals:
+`TASKS.md` is the task list. It lies on the branch `tracker`, together with `TASKS_Done.md`, `tracker.toml` and the
+tooling `tools/tracker/`; no working branch holds them. Check it out once beside your clone, from its top level
+(`<clone>`: the folder name of your clone):
+
+```
+git worktree add ../<clone>-tracker tracker
+```
+
+Every worktree of the clone reads that one folder. Tickets are changed with
+`python3 ../<clone>-tracker/tools/tracker/task.py <command>` (`--help` lists the commands), which commits each change
+on `tracker` and pushes it. You may edit the folder by hand; commit your edits there before the next `task.py` call.
+
+`tools/tracker/` checks the list: stale or missing `Blocked by` edges, status markers, specs that are not grilled,
+lines over 300 characters. Hooks can refuse an agent start for a ticket that is not ready, a merge while a merged
+ticket is not reviewed, and a commit that adds a task file to a working branch. Rules and refusals:
 `docs/agents/issue-tracker.md`.
 
 The hooks are optional and off until you switch them on for your clone. From the top level of your clone (or any
 of its worktrees) run once:
 
 ```
-python3 tools/tracker/install.py .
+python3 ../<clone>-tracker/tools/tracker/install.py .
 ```
 
 This writes only personal or git-ignored files, so `git status` stays clean: `.claude/settings.local.json` and
 `.codex/config.toml` (hooks for Claude Code and Codex, listed in the clone's `info/exclude`) and a pre-commit hook in
-the clone's shared git hooks folder, which every worktree of the clone uses. The command is safe to repeat. It
-leaves `core.hooksPath` alone; if that is set for your clone, the command tells you which call to add to the
-hook there by hand.
+the clone's shared git hooks folder, which every worktree of the clone uses. The hooks run the tracker folder's
+copy. The command is safe to repeat. It leaves `core.hooksPath` alone; if that is set for your clone, the command
+tells you which call to add to the hook there by hand.
 
 Codex runs a new or changed hook only after you trust it: open `/hooks` in Codex and trust the hooks of
 `.codex/config.toml`.
 
-Without the install, run the check by hand: `python3 tools/tracker/check_tasks.py`.
+Without the install, run the check by hand: `python3 ../<clone>-tracker/tools/tracker/check_tasks.py`.
 
 ## Prototype screenshots
 

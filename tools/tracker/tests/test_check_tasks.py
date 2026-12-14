@@ -11,7 +11,7 @@ import textwrap
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import TRACKER, git, run_check, write_config, write_file  # noqa: E402
+from helpers import TRACKER, add_tracker, git, run_check, write_config, write_file  # noqa: E402
 if TRACKER not in sys.path:
     sys.path.insert(0, TRACKER)
 import tasklib  # noqa: E402
@@ -299,6 +299,44 @@ class CheckTasksTest(unittest.TestCase):
                            "`Status: grilled (<where>, Andreas <YYYY-MM-DD>)`")
         self.assertProblem(out, "projects/p/TASKS.md:9", "warning", "no spec", "(spec `docs/<file>.md`)")
 
+    def test_every_spec_word_with_its_evidence_passes(self):  # W-112
+        self.ws.tasks("projects/p/TASKS.md", open_=[
+            "- [ ] T-1 S [spec: new]",
+            "- [ ] T-2 S [spec: grilled (docs/G.md, Andreas 2026-12-14)]",
+            "- [ ] T-3 S [spec: specced — grilled (docs/G.md, Andreas 2026-12-14)]",
+            "- [ ] T-4 S [spec: ticketed — grilled (`docs/G.md`, Andreas 2026-12-14)]",
+            "- [ ] T-5 S [spec: diagnosed (docs/D.md, Andreas 2026-12-14)]",
+            "- [ ] T-6 Ticket [status: ready]\n  Spec: T-4",
+        ])
+        self.assertEqual(self.ws.check()[1], "")
+
+    def test_a_bad_spec_marker_is_an_error_naming_the_shape(self):  # W-112
+        self.ws.tasks("projects/p/TASKS.md", open_=[
+            "- [ ] T-1 S [spec: draft]",
+            "- [ ] T-2 S [spec: grilled]",
+            "- [ ] T-3 S [spec: ticketed — grilled (docs/G.md, Bob 2026-12-14)]",
+            "- [ ] T-4 S [spec: new] [spec: grilled (docs/G.md, Andreas 2026-12-14)]",
+        ])
+        out = self.ws.check()[1]
+        self.assertProblem(out, "projects/p/TASKS.md:7", "error", "T-1", "unknown spec word 'draft'")
+        self.assertProblem(out, "projects/p/TASKS.md:8", "error", "T-2",
+                           "[spec: grilled (<where>, Andreas <YYYY-MM-DD>)]")
+        self.assertProblem(out, "projects/p/TASKS.md:9", "error", "T-3",
+                           "[spec: ticketed — grilled (<where>, Andreas <YYYY-MM-DD>)]")
+        self.assertProblem(out, "projects/p/TASKS.md:10", "error", "T-4", "one spec marker")
+
+    def test_a_ready_ticket_whose_spec_entry_is_not_grilled_is_a_warning_and_no_document_is_read(self):  # W-112
+        self.ws.write("projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
+        self.ws.tasks("projects/p/TASKS.md", open_=[
+            "- [ ] T-1 S [spec: new] (`docs/S.md`)",
+            "- [ ] T-2 Ticket [status: ready], spec `docs/S.md`\n  Spec: T-1",
+            "- [ ] T-3 Ticket [status: ready]\n  Spec: T-9",
+        ])
+        code, out, _ = self.ws.check()
+        self.assertEqual(code, 0)
+        self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "T-2", "spec entry T-1 is not grilled")
+        self.assertProblem(out, "projects/p/TASKS.md:10", "warning", "T-3", "spec entry T-9 not found")
+
     def test_both_route_values_are_valid(self):
         self.ws.tasks("projects/p/TASKS.md", in_progress=[
             "- [ ] T-1 A [status: new] [route: /implement-spec]",
@@ -337,6 +375,55 @@ class CheckTasksTest(unittest.TestCase):
     def test_plain_task_and_spec_tracker_in_progress_get_no_route_warning(self):
         self.ws.tasks("projects/p/TASKS.md", in_progress=["- [ ] T-1 Plain", "- [ ] T-2 Tracker spec `docs/S.md`"])
         self.assertEqual(self.ws.check(), (0, "", ""))
+
+
+class TrackerFolderTest(unittest.TestCase):
+    """W-109: with a worktree on branch `tracker`, full mode and the session-start check read the task files of that
+    folder (shown relative to the checkout); specs are read in the checkout. Pre-commit stays on the checkout."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        base = os.path.realpath(self._tmp.name)
+        self.ws = Workspace(os.path.join(base, "ws"))
+        self.ws.tasks("TASKS.md", open_=["- [ ] W-1 Plain task", "- [ ] W-1 Duplicate in the checkout"])
+        git(self.ws.root, "init", "-q", "-b", "main")
+        git(self.ws.root, "add", "-A")
+        git(self.ws.root, "commit", "-q", "-m", "init")
+        self.tracker = Workspace(add_tracker(self.ws.root, os.path.join(base, "ws-tracker")))
+        self.tree = os.path.join(base, "ws-side")
+        git(self.ws.root, "worktree", "add", "-q", "-b", "side", self.tree)
+
+    def test_full_mode_checks_the_trackers_task_files_only(self):
+        self.tracker.tasks("TASKS.md", open_=["- [ ] W-2 Plain", "- [ ] W-2 Again"])
+        for root in (self.ws.root, self.tree):
+            with self.subTest(root=root):
+                out = run_check(root).stdout
+                self.assertIn("../ws-tracker/TASKS.md:", out)
+                self.assertIn("duplicate ID W-2", out)
+                self.assertNotIn("W-1", out)
+
+    def test_session_start_reads_the_spec_in_the_checkout(self):
+        self.tracker.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 A [status: ready] (spec `docs/S.md`)"])
+        self.ws.write("projects/p/docs/S.md", "# Spec\n\nStatus: draft\n")
+        self.tracker.write("projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
+        out = run_check(self.ws.root, "--group-specs", "--warnings").stdout
+        self.assertIn("../ws-tracker/projects/p/TASKS.md:", out)
+        self.assertIn("warning: ", out)
+        self.assertIn("not grilled", out)
+        self.ws.write("projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
+        self.assertEqual(run_check(self.ws.root, "--group-specs", "--warnings").stdout, "")
+
+    def test_a_clean_tracker_is_silent(self):
+        self.tracker.tasks("TASKS.md", open_=["- [ ] W-2 Plain"])
+        self.assertEqual(run_check(self.ws.root).stdout, "")
+
+    def test_pre_commit_still_checks_the_staged_files_of_the_checkout(self):
+        self.tracker.tasks("TASKS.md", open_=["- [ ] W-2 Plain", "- [ ] W-2 Again"])
+        self.ws.tasks("TASKS.md", open_=["- [ ] W-1 Plain task", "- [ ] W-3 New"])
+        git(self.ws.root, "add", "TASKS.md")
+        r = run_check(self.ws.root, "--pre-commit")
+        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
 
 class ConfigTest(unittest.TestCase):

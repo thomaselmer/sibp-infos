@@ -12,8 +12,11 @@ Usage:
     hookfiles.py upsert claude|codex <file> <event> <matcher> <marker regex> <command> <comment>
     hookfiles.py pre-commit <hook file> <checker path from the top level> <mark line> <label>
     hookfiles.py matcher guard|session claude|codex
+    hookfiles.py guard-command claude|codex <repository> <tracker folder from the top level>
 Prints the status: added, updated or same; `pre-commit` prints foreign for a hook without <mark line> and leaves it;
-`matcher` prints the hook matcher of the guard (PreToolUse) or the session-start check for the tool.
+`matcher` prints the hook matcher of the guard (PreToolUse) or the session-start check for the tool;
+`guard-command` the guard's hook command for the repository at its absolute path (`guard_command`; the user-level
+install of `scripts/skills.sh install-hooks`).
 Exit codes: 0 done; 1 a file cannot be read (nothing written); 2 wrong usage.
 """
 import json
@@ -21,10 +24,12 @@ import os
 import re
 import sys
 
+from tasklib import TRACKER_HEAD
+
 CLAUDE, CODEX = "claude", "codex"
 TIMEOUT = 10
 # Hook matchers per tool: the guard's PreToolUse tools (the guard itself decides per tool name) and the session start.
-MATCHERS = {"guard": {CLAUDE: "Agent|Workflow|Bash", CODEX: "spawn_agent|Agent|Bash"},
+MATCHERS = {"guard": {CLAUDE: "Agent|Workflow|Bash|Edit|Write|NotebookEdit", CODEX: "spawn_agent|Agent|Bash"},
             "session": {CLAUDE: "startup|resume", CODEX: "startup|resume"}}
 
 
@@ -69,16 +74,48 @@ SESSION_TOPS = ('"$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-superproj
                 '"$(git -C "${CLAUDE_PROJECT_DIR:-.}" rev-parse --show-toplevel 2>/dev/null)"')
 
 
+def tracker_lookup(repo):
+    """sh code that sets `t` to the tracker folder of the repository whose top level is <repo> (a quoted sh word):
+    the checkout whose branch is `tracker` (W-107), empty when there is none. Like tasklib.tracker_folder (a test pins
+    them together) it reads the `HEAD` files of <repo>'s own git folder and of the common one with its linked
+    worktrees, found from `<repo>/.git` (a folder, or a file naming the git folder whose `commondir` names the common
+    one), and runs no git. Uses the variables tg (git folder), to (<repo>'s own), th (a HEAD file), tl (a line read)
+    and t."""
+    return (f'tg={repo}/.git; t=; '
+            f'if [ -f "$tg" ]; then IFS= read -r tl < "$tg"; tg="${{tl#gitdir: }}"; '
+            f'case "$tg" in /*) ;; *) tg={repo}/"$tg" ;; esac; fi; '
+            'tg="$(cd "$tg" 2>/dev/null && pwd -P)"; to="$tg"; '
+            'if [ -f "$tg/commondir" ]; then IFS= read -r tl < "$tg/commondir"; '
+            'case "$tl" in /*) tg="$tl" ;; *) tg="$tg/$tl" ;; esac; tg="$(cd "$tg" 2>/dev/null && pwd -P)"; fi; '
+            'for th in "$to/HEAD" "$tg/HEAD" "$tg"/worktrees/*/HEAD; do '
+            f'[ -n "$tg" ] && [ -f "$th" ] && read -r tl < "$th" && [ "$tl" = "{TRACKER_HEAD}" ] || continue; '
+            f'if [ "$th" = "$to/HEAD" ]; then t={repo}; '
+            'elif [ "$th" = "$tg/HEAD" ]; then case "$tg" in */.git) t="${tg%/.git}" ;; esac; '
+            'else IFS= read -r tl < "${th%/HEAD}/gitdir" || continue; '
+            'case "$tl" in /*) ;; *) tl="${th%/HEAD}/$tl" ;; esac; t="${tl%/.git}"; fi; '
+            '[ -n "$t" ] && [ -d "$t" ] && break; t=; done; ')
+
+
+def run_tracker_copy(repo, rel, args):
+    """sh code that runs the tracker folder's copy `<tracker>/<rel> <args> --root <repo>` when the repository at
+    <repo> (a quoted sh word) has a tracker folder holding <rel>; otherwise it goes on to the next command."""
+    return f'{tracker_lookup(repo)}[ -n "$t" ] && [ -f "$t/{rel}" ] && exec python3 "$t/{rel}" {args} --root {repo}; '
+
+
 def run_if_present(rel, args, if_missing, top=None):
     """A hook command that runs `python3 <repository>/<rel> <args>`: the repository is `top` (the offered install
     writes its absolute path; personal files, never committed) or, without it, the first of SESSION_TOPS that holds
-    <rel>. When none does, it says so on stderr (<if_missing>: what that means) and passes, since a hook that cannot
-    start its script would refuse every call. The script's own exit code and output are kept."""
+    <rel>. When the repository has a tracker folder holding <rel> (W-114), that copy runs instead, with
+    `--root <repository>`, so it judges with the session checkout's config and documents. When no copy is found, it
+    says so on stderr (<if_missing>: what that means) and passes, since a hook that cannot start its script would
+    refuse every call. The script's own exit code and output are kept."""
     if top:
-        script = f"{top}/{rel}"
-        return (f'[ -f "{script}" ] && exec python3 "{script}" {args}; '
+        script, tracker_first = f"{top}/{rel}", run_tracker_copy(f'"{top}"', rel, args)
+        return (f'{tracker_first}[ -f "{script}" ] && exec python3 "{script}" {args}; '
                 f'echo "tracker hook: {script} not found; {if_missing}" >&2')
-    return (f'for d in {SESSION_TOPS}; do [ -n "$d" ] && [ -f "$d/{rel}" ] && exec python3 "$d/{rel}" {args}; done; '
+    tracker_first = run_tracker_copy('"$d"', rel, args)
+    return (f'for d in {SESSION_TOPS}; do if [ -n "$d" ]; then {tracker_first}'
+            f'fi; [ -n "$d" ] && [ -f "$d/{rel}" ] && exec python3 "$d/{rel}" {args}; done; '
             f'echo "tracker hook: {rel} not found in the session repository; {if_missing}" >&2')
 
 
@@ -242,12 +279,14 @@ def upsert_file(tool, path, entries):
 
 
 def pre_commit_body(checker, mark, label):
-    """A pre-commit hook that runs `<top>/<checker> --pre-commit` and never blocks a commit when it cannot run."""
+    """A pre-commit hook that runs `<top>/<checker> --pre-commit --root <top>` (the tracker folder's copy first,
+    `run_tracker_copy`) and never blocks a commit when it cannot run."""
     return f"""#!/bin/sh
 {mark}
 skip() {{ echo "{label}: $1; task lists not checked" >&2; exit 0; }}
 command -v python3 >/dev/null 2>&1 || skip "python3 not found"
 top="$(git rev-parse --show-toplevel)" || skip "no repository top level"
+{run_tracker_copy('"$top"', checker, "--pre-commit")}
 [ -f "$top/{checker}" ] || skip "{checker} not found"
 exec python3 "$top/{checker}" --pre-commit --root "$top"
 """
@@ -279,6 +318,8 @@ def main(argv):
             print(install_pre_commit(*argv[2:]))
         elif len(argv) == 4 and argv[1] == "matcher" and argv[2] in MATCHERS and argv[3] in (CLAUDE, CODEX):
             print(MATCHERS[argv[2]][argv[3]])
+        elif len(argv) == 5 and argv[1] == "guard-command" and argv[2] in (CLAUDE, CODEX):
+            print(guard_command(argv[4], argv[2], argv[3]))
         else:
             print(__doc__.split("Usage:")[1].split("Prints")[0].rstrip(), file=sys.stderr)
             return 2

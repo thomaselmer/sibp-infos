@@ -1,6 +1,6 @@
 """Helpers shared by the tracker test modules (test_check_tasks.py, test_compare.py, test_guard.py, test_install.py,
 test_install_offered.py, test_installed_guard.py, test_grilling.py, test_pre_commit.py, test_single_file_layout.py,
-test_task.py)."""
+test_task.py, test_task_sync.py, test_task_writes.py)."""
 import json
 import os
 import shutil
@@ -55,6 +55,13 @@ def write_file(root, rel, text):
 def write_config(root, text=WORKSPACE_CONFIG):
     """Write the repository's `tracker.toml` (default: the workspace layout); returns the path."""
     return write_file(root, "tracker.toml", text)
+
+
+def add_tracker(repo, folder):
+    """Check out a new orphan branch `tracker` of the repository `repo` in the linked worktree `folder` (W-107);
+    returns `folder`. It starts empty: tests write the task files they need into it."""
+    git(repo, "worktree", "add", "-q", "--orphan", "-b", "tracker", folder)
+    return folder
 
 
 def guard_process(root, raw, start=None, args=()):

@@ -11,8 +11,8 @@ import sys
 import tempfile
 import unittest
 
-from helpers import (GUARD, GUARD_COMMAND, claude_spawn, codex_spawn, git, guard_process, install_guard, write_config,
-                     write_file)
+from helpers import (GUARD, GUARD_COMMAND, add_tracker, claude_spawn, codex_spawn, git, guard_process, install_guard,
+                     write_config, write_file)
 
 GRILLED = "Status: grilled (docs/Design.md, Andreas 2026-11-30)\n"
 OWN_CONFIG = 'name = "own"\ndeciders = ["Thomas"]\n\n[[tasks]]\npath = "TASKS.md"\nprefix = "T-"\n'
@@ -414,6 +414,154 @@ class WorktreeCopiesTest(GuardCase):
         self.project("p", self.ticket("T-1", "[status: new]"))
         self.in_tree(self.ticket("T-9", "[status: ready]"))
         self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)), "No other worktree", self.tree)
+
+
+class TrackerCase(GuardCase):
+    """A repository `ws` with a linked worktree `ws-slice` and its tracker folder `ws-tracker` (W-109)."""
+
+    def setUp(self):
+        super().setUp()
+        self.project("p", self.ticket("T-1", "[status: ready]"),
+                     self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "init")
+        self.tree = os.path.join(self._tmp.name, "ws-slice")
+        git(self.root, "worktree", "add", "-q", "-b", "slice", self.tree)
+        self.tracker = add_tracker(self.root, os.path.join(self._tmp.name, "ws-tracker"))
+
+    def in_tracker(self, *entries):
+        write_file(self.tracker, "projects/p/TASKS.md", "# Tasks\n\n## Open\n" + "".join(e + "\n" for e in entries))
+
+
+class TrackerFolderTest(TrackerCase):
+    """W-109: a repository with a worktree on branch `tracker` keeps its ticket state there; every spawn is judged on
+    the task files of that one folder, wherever the session runs. Ticket docs and specs stay in the checkout."""
+
+    REVIEWED = WorktreeCopiesTest.REVIEWED
+
+    def test_a_blocker_reviewed_only_in_the_tracker_lets_its_successor_spawn_from_every_checkout(self):  # T-89/T-90
+        self.in_tracker(self.ticket("T-1", self.REVIEWED),
+                        self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        for cwd in (self.root, self.tree, self.tracker, os.path.join(self.root, "projects/p"), self.elsewhere):
+            with self.subTest(cwd=cwd):
+                self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", cwd)))
+
+    def test_the_guard_of_a_linked_worktree_reads_the_tracker_too(self):
+        self.in_tracker(self.ticket("T-1", self.REVIEWED),
+                        self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        r = guard_process(self.tree, json.dumps(claude_spawn("Ticket: T-2", self.tree)))
+        self.assertAllowed(r.stdout)
+
+    def test_the_tracker_is_the_one_state_other_checkouts_copies_do_not_count(self):
+        self.project("p", self.ticket("T-1", self.REVIEWED),
+                     self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        write_file(self.tree, "projects/p/TASKS.md", "# Tasks\n\n## Open\n" + self.ticket("T-1", self.REVIEWED) + "\n")
+        self.in_tracker(self.ticket("T-1", "[status: ready]"),
+                        self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        reason = self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.root)), "T-2", "T-1")
+        self.assertIn("ws-tracker", reason)
+        self.assertNotIn("Also read the copies", reason)
+
+    def test_a_ticket_missing_from_the_tracker_has_no_entry(self):
+        self.in_tracker(self.ticket("T-1", "[status: ready]"))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.root)), "T-2", "no entry")
+
+    def test_a_blocker_in_the_trackers_done_history_counts_as_finished(self):
+        self.in_tracker(self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        write_file(self.tracker, "projects/p/TASKS_Done.md", "# Done\n\n- [x] T-1 Old — done 2026-12-14 — ok\n")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", self.root)))
+
+    def test_the_spec_is_read_in_the_checkout_not_in_the_tracker(self):
+        self.project("p", self.ticket("T-1", "[status: ready]"), spec_status="Status: draft\n")
+        self.in_tracker(self.ticket("T-1", "[status: ready]"))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.root)), "T-1", "spec docs/S.md is not grilled")
+        write_file(self.tracker, "projects/p/docs/S.md", "# Spec\n\n" + GRILLED)   # ignored: specs stay in checkouts
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.root)), "T-1", "not grilled")
+        self.write("projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.root)))
+
+    def test_a_tracker_on_the_main_checkout_is_found_from_a_linked_worktree(self):
+        repo = os.path.join(self._tmp.name, "repo")
+        write_config(repo)
+        write_file(repo, "projects/p/TASKS.md", "# Tasks\n")
+        git(repo, "init", "-q", "-b", "main")
+        git(repo, "add", "-A")
+        git(repo, "commit", "-q", "-m", "init")
+        tree = os.path.join(self._tmp.name, "repo-side")
+        git(repo, "worktree", "add", "-q", "-b", "side", tree)
+        git(repo, "checkout", "-q", "--orphan", "tracker")
+        write_file(repo, "projects/p/TASKS.md", "# Tasks\n\n## Open\n" + self.ticket("T-5", "[status: new]") + "\n")
+        r = guard_process(tree, json.dumps(claude_spawn("Ticket: T-5", tree)))
+        reason = json.loads(r.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("'new'", reason)
+
+    def test_a_tracker_folder_that_was_removed_is_skipped(self):
+        self.in_tracker(self.ticket("T-1", "[status: new]"))
+        shutil.rmtree(self.tracker)
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.root)))
+
+    def test_the_merge_guard_reads_the_markers_in_the_tracker(self):
+        self.project("p", self.ticket("T-1", "[status: merged abc1234 slice 2026-12-14]"))
+        self.in_tracker(self.ticket("T-1", "[status: reviewed docs/r.md abc1234 2026-12-14]"))
+        self.assertAllowed(self.guard(bash_event("git merge main", self.tree)))
+        self.in_tracker(self.ticket("T-1", "[status: merged abc1234 slice 2026-12-14]"))
+        self.project("p", self.ticket("T-1", "[status: ready]"))
+        self.assertDenied(self.guard(bash_event("git merge main", self.tree)), "T-1", "slice", "ws-tracker")
+
+    def test_a_spawn_starts_no_git(self):
+        self.in_tracker(self.ticket("T-1", self.REVIEWED),
+                        self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        bin_dir = os.path.join(self._tmp.name, "bin")
+        log = os.path.join(self._tmp.name, "git.log")
+        write_file(bin_dir, "git", f'#!/bin/sh\necho "$@" >> "{log}"\nexit 1\n')
+        os.chmod(os.path.join(bin_dir, "git"), 0o755)
+        env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+        env["PATH"] = bin_dir + os.pathsep + env["PATH"]
+        for prompt, cwd in (("Ticket: T-2", self.tree), ("Ticket: T-1", self.root)):
+            r = subprocess.run([sys.executable, GUARD, "--root", self.root], capture_output=True, text=True,
+                               input=json.dumps(claude_spawn(prompt, cwd)), env=env, timeout=30)
+            self.assertEqual(r.stdout, "", r.stdout)
+        self.assertFalse(os.path.exists(log), "a spawn check started git")
+
+
+class SpecEntryTest(TrackerCase):
+    """W-112: a ticket names its spec entry (`Spec: <ID>`); the gate reads that entry's `[spec: …]` marker, never a
+    document, so it holds wherever the spec file lies (or none at all)."""
+
+    SPEC_GRILLED = "[spec: grilled (docs/G.md, Andreas 2026-12-14)]"
+
+    def spec_ticket(self, tid, spec_id):
+        return f"- [ ] {tid} Ticket [status: ready] (`docs/t/{tid}.md`)\n  Spec: {spec_id}"
+
+    def test_a_ready_ticket_whose_spec_entry_is_grilled_passes_with_no_spec_file_anywhere(self):
+        shutil.rmtree(os.path.join(self.root, "projects/p/docs"))
+        self.in_tracker(f"- [ ] T-9 The spec {self.SPEC_GRILLED} (`docs/S.md`)", self.spec_ticket("T-1", "T-9"))
+        for cwd in (self.root, self.tree, self.elsewhere):
+            with self.subTest(cwd=cwd):
+                self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", cwd)))
+
+    def test_a_ready_ticket_whose_spec_entry_is_new_is_refused_though_the_spec_file_says_grilled(self):
+        self.in_tracker("- [ ] T-9 The spec [spec: new] (`docs/S.md`)", self.spec_ticket("T-1", "T-9"))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.root)), "T-1", "T-9", "new")
+
+    def test_the_documents_of_an_entry_naming_its_spec_entry_are_never_opened(self):
+        """The ticket doc names an ungrilled spec file; the spec entry alone decides."""
+        self.write("projects/p/docs/t/T-1.md", "# T-1\n\nSpec: `docs/Draft.md`.\n")
+        self.write("projects/p/docs/Draft.md", "# Draft\n\nStatus: draft\n")
+        self.in_tracker(f"- [ ] T-9 The spec {self.SPEC_GRILLED}", self.spec_ticket("T-1", "T-9"))
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.root)))
+
+    def test_a_missing_spec_entry_or_one_without_a_spec_marker_is_refused(self):
+        self.in_tracker("- [ ] T-8 Plain task", self.spec_ticket("T-1", "T-7"), self.spec_ticket("T-2", "T-8"))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.root)), "T-1", "T-7", "not found")
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.root)), "T-2", "T-8", "[spec:")
+
+    def test_a_spec_entry_in_the_done_history_counts(self):
+        self.in_tracker(self.spec_ticket("T-1", "T-9"))
+        write_file(self.tracker, "projects/p/TASKS_Done.md",
+                   f"# Done\n\n- [x] T-9 The spec {self.SPEC_GRILLED} — done 2026-12-14 — ok\n")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.root)))
 
 
 def bash_event(command, cwd, shape="claude"):
@@ -1272,6 +1420,112 @@ class TaskFileWriteGuardTest(GuardCase):
                         "git log -p -- TASKS.md"):
             with self.subTest(command=command):
                 self.assertAllowed(self.guard(bash_event(command, self.root)))
+
+
+def edit_event(tool, path, cwd):
+    """Claude Code PreToolUse input of a file tool: Edit and Write name the file `file_path`, NotebookEdit
+    `notebook_path`."""
+    key = "notebook_path" if tool == "NotebookEdit" else "file_path"
+    return {"session_id": "s1", "transcript_path": "/tmp/t.jsonl", "cwd": cwd, "permission_mode": "default",
+            "hook_event_name": "PreToolUse", "tool_name": tool, "tool_input": {key: path}}
+
+
+class TrackerWriteGuardTest(GuardCase):
+    """W-113: agents change the tracker folder only through task.py; the guard refuses an edit-tool or shell write to
+    any file in it. Andreas's own edits outside agent tools never reach the guard."""
+
+    def setUp(self):
+        super().setUp()
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "init")
+        self.tracker = add_tracker(self.root, os.path.join(self._tmp.name, "ws-tracker"))
+        write_file(self.tracker, "TASKS.md", "# Tasks\n\n## Open\n- [ ] W-1 Plain workspace task\n")
+
+    def assertTrackerRefused(self, out):
+        return self.assertDenied(out, "tracker folder", "task.py")
+
+    def test_edit_tools_on_a_tracker_file_are_refused(self):
+        for tool, path in (("Edit", os.path.join(self.tracker, "TASKS.md")),
+                           ("Write", os.path.join(self.tracker, "projects/p/TASKS_Done.md")),
+                           ("Write", os.path.join(self.tracker, "notes.txt")),
+                           ("NotebookEdit", os.path.join(self.tracker, "n.ipynb"))):
+            for cwd in (self.root, self.tracker):
+                with self.subTest(tool=tool, path=path, cwd=cwd):
+                    self.assertTrackerRefused(self.guard(edit_event(tool, path, cwd)))
+
+    def test_a_relative_path_is_taken_from_the_cwd(self):
+        self.assertTrackerRefused(self.guard(edit_event("Edit", "TASKS.md", self.tracker)))
+        self.assertTrackerRefused(self.guard(edit_event("Edit", "../ws-tracker/TASKS.md", self.root)))
+
+    def test_edit_tools_outside_the_tracker_folder_pass(self):
+        for path in (os.path.join(self.root, "TASKS.md"), os.path.join(self.root, "README.md"),
+                     os.path.join(self.elsewhere, "TASKS.md"), os.path.join(self._tmp.name, "ws-tracker-x", "a.md")):
+            with self.subTest(path=path):
+                self.assertAllowed(self.guard(edit_event("Edit", path, self.root)))
+
+    def test_shell_writes_into_the_tracker_folder_are_refused(self):
+        t = self.tracker
+        for command, cwd in (("echo x > ../ws-tracker/TASKS.md", self.root),
+                             (f"sed -i 's/a/b/' {t}/TASKS.md", self.root),
+                             ("cd ../ws-tracker && printf x >> notes.txt", self.root),
+                             ("echo x >> notes.txt", t),
+                             ("cp /tmp/x ../ws-tracker/a.md", self.root),
+                             ("rm ../ws-tracker/a.txt", self.root),
+                             (f"rm -rf {t}", self.root),
+                             ("git checkout -- TASKS.md", t),
+                             ("python3 -c 'open(\"../ws-tracker/TASKS.md\", \"w\").write(\"\")'", self.root),
+                             ("python3 - <<'EOF'\nopen('projects/p/TASKS.md', 'w')\nEOF", t),
+                             ("sed -i -e 's/a/b/' TASKS.md", t),
+                             ("git reset --hard", t),            # throws away Andreas's uncommitted hand edits
+                             ("git clean -fd", t),
+                             ("git -C ../ws-tracker checkout -- TASKS.md", self.root),
+                             ("git -C ../ws-tracker reset --hard HEAD", self.root)):
+            with self.subTest(command=command, cwd=cwd):
+                self.assertTrackerRefused(self.guard(bash_event(command, cwd)))
+
+    def test_options_and_scripts_are_no_paths_in_the_tracker_folder(self):  # review: cwd in the tracker folder
+        for command in ("sed -i 's/a/b/' /tmp/x.txt", "sed -i 's|a|b|' /tmp/x.txt", "rm -f /tmp/x.txt",
+                        "echo hi | tee -a /tmp/o.txt", "perl -pi -e 's|a|b|' /tmp/x.txt", "git status",
+                        "git -C /tmp reset --hard"):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.tracker)))
+
+    def test_the_refusal_names_the_path_not_the_option(self):
+        reason = self.assertTrackerRefused(self.guard(bash_event("dd if=/dev/zero of=../ws-tracker/x", self.root)))
+        self.assertIn("writes ../ws-tracker/x in", reason)
+        self.assertNotIn("of=", reason)
+
+    def test_the_tracker_tooling_folder_is_no_hint(self):  # `scripts/tracker/` names no tracker folder
+        self.assertAllowed(self.guard(bash_event("python3 scripts/tracker/task.py stage W-1 2>&1", self.root)))
+
+    def test_reading_the_tracker_and_writing_elsewhere_pass(self):
+        t = self.tracker
+        for command, cwd in (("cat ../ws-tracker/TASKS.md", self.root),
+                             ("grep -n W-1 TASKS.md > /tmp/out.txt", t),
+                             ("cp ../ws-tracker/TASKS.md /tmp/copy.md", self.root),
+                             ("git -C ../ws-tracker log --oneline > /tmp/log.txt", self.root),
+                             ("echo x > notes.txt", self.root),
+                             (f'python3 {self.root}/scripts/tracker/task.py close W-1 "x" 2>&1', t),
+                             ("echo 'ws-tracker' > /tmp/name.txt", self.root)):
+            with self.subTest(command=command, cwd=cwd):
+                self.assertAllowed(self.guard(bash_event(command, cwd)))
+
+    def test_a_broken_guard_lets_file_tools_pass_and_says_so(self):
+        alone = os.path.join(self._tmp.name, "alone")
+        os.makedirs(alone)
+        with open(GUARD, encoding="utf-8") as f:
+            write_file(alone, "guard.py", f.read())   # no tasklib.py beside it: every check fails
+        event = edit_event("Edit", os.path.join(self.tracker, "TASKS.md"), self.root)
+        r = subprocess.run([sys.executable, os.path.join(alone, "guard.py"), "--root", self.root],
+                           input=json.dumps(event), capture_output=True, text=True, timeout=30)
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.assertIn("internal error", r.stderr)
+
+    def test_a_repository_without_a_tracker_folder_is_not_touched(self):
+        shutil.rmtree(self.tracker)
+        git(self.root, "worktree", "prune")
+        self.assertAllowed(self.guard(edit_event("Edit", os.path.join(self.root, "TASKS.md"), self.root)))
 
 
 if __name__ == "__main__":

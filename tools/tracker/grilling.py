@@ -18,11 +18,16 @@ Interface:
     check_staged_specs(config) -> [Problem]      pre-commit: every spec the commit adds or changes, staged version
     check_workspace_specs(config) -> [Problem]   session start, full mode: working-tree specs that have a
                                                  `Grilling sources:` line
-    check_spec(spec_path, read, config, run=None) -> [Problem]   one spec and its records, all errors
+    check_spec(spec_path, read, config, run=None, as_spec=False) -> [Problem]   one spec and its records, all
+                                                 errors; `as_spec`: check it though it has no `Status:` line (its
+                                                 status lies in its tracker entry, W-112; `task.py spec`)
     Run(config, read, names)                     one check run: each file read once, each spec parsed once, each
                                                  project's task IDs loaded once; `names`: the `.md` paths (relative
                                                  to the root) with a `Grilling sources:` line in the version `read`
                                                  reads (sourced_names)
+
+A config moved into the tracker folder (tasklib.tracker_config) works too: documents are read in its checkout
+(`Config.docs_top`), task IDs in the tracker's task files (W-112).
 
 `read` (path -> text or None): `tasklib.read_file` for the working tree, `tasklib.git_reader(root)` for the staged
 version. The content of points and traces is not judged; Andreas does that at approval (R3.9).
@@ -132,7 +137,7 @@ class Doc:
 class Run:
     def __init__(self, config, read, names):
         self.config, self.read = config, read
-        self.names = [os.path.normpath(os.path.join(config.root, n)) for n in names]
+        self.names = [os.path.normpath(os.path.join(config.docs_top, n)) for n in names]
         self.rules = tasklib.rules(config)
         self.task_files = tasklib.tasks_files(config)
         self._docs, self._ids, self._citing = {}, {}, None
@@ -147,7 +152,8 @@ class Run:
 
     def owner(self, path):
         """The task file whose folder holds `path` most closely (its project's), or None."""
-        holding = [t for t in self.task_files if path.startswith(os.path.dirname(t) + os.sep)]
+        holding = [t for t in self.task_files
+                   if path.startswith(self.config.docs_folder(os.path.dirname(t)) + os.sep)]
         return max(holding, key=len, default=None)
 
     def ids(self, path):
@@ -188,17 +194,18 @@ def sourced_names(config, staged):
     index (staged), else in the working tree (new files included, git-ignored ones left out); outside git by reading
     every `.md` below the root. Only these can list a record, so only these are read."""
     where = ("--cached",) if staged else ("--untracked",)
-    r = tasklib.git(config.root, "grep", "-l", "-z", *where, "-F", "-e", SOURCES, "--", "*.md")
+    top = config.docs_top
+    r = tasklib.git(top, "grep", "-l", "-z", *where, "-F", "-e", SOURCES, "--", "*.md")
     if r.returncode in (0, 1):
         return [n for n in r.stdout.decode("utf-8", "replace").split("\0") if n]
     found = []
-    for folder, dirs, files in os.walk(config.root):
+    for folder, dirs, files in os.walk(top):
         dirs[:] = [d for d in dirs if d != ".git"]
         for f in files:
             path = os.path.join(folder, f)
             text = tasklib.read_file(path) if f.endswith(".md") else None
             if text and any(SOURCES_RE.match(line) for line in text.splitlines()):
-                found.append(os.path.relpath(path, config.root))
+                found.append(os.path.relpath(path, top))
     return found
 
 
@@ -226,10 +233,12 @@ def check_workspace_specs(config):
     return problems
 
 
-def check_spec(spec_path, read, config, run=None):
+def check_spec(spec_path, read, config, run=None, as_spec=False):
+    """Every error of one spec and its records; [] for a document that is no spec, unless `as_spec`: a spec whose
+    status lies in its tracker entry (W-112) has no `Status:` line."""
     run = run or Run(config, read, sourced_names(config, staged=False))
     spec = run.doc(spec_path)
-    if spec is None or not spec.is_spec:
+    if spec is None or not (spec.is_spec or as_spec):
         return []
     fmt = f"format: {tasklib.shown_path(__file__, config.root)}"
     problems = scenario_problems(spec, run)
