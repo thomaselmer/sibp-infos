@@ -6,7 +6,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## In progress
 - [ ] T-56 [status: merged fa16fa2 andreas-t56-57 2026-12-14] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-14
   Instruction: "/implement-spec t56 t57 wait for T-92 review on their own integration branch" (Andreas, 2026-12-14; scope: T-56, T-57 on branch `andreas-t56-57` in source and main repository, local only; end: both reviewed)
-  Next: review fixes on source `andreas-t56` `5f03caf`; Andreas answers Q1–Q4 (lapsed border kept or deleted; join vs. later fixed border or batch start; notice wording), then fix, review doc, `reviewed`.
+  Decided (Andreas, 2026-12-14, review Q1–Q4 in `docs/Review_T56.md`): "1 yes keep, 2 yes with the notice and the force apply button we already had in the prototype, 3 yes, 4 yes"
+  Next: fix Q1–Q4 on source `andreas-t56`; the Q2 button ("ändern und zusammenführen") reuses T-94's refusal message once T-94 is reviewed; then review, `reviewed`.
 - [ ] T-57 [status: reviewed docs/Review_T57.md 0e85a89 2026-12-14] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
 - [ ] T-93 [status: ready] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-92
