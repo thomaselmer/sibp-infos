@@ -9,7 +9,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-14, review Q1–Q4, R1 in `docs/T-56_Review_Grilling.md`): "1 yes keep, 2 yes with the notice and the force apply button we already had in the prototype, 3 yes, 4 yes"
   Decided (Andreas, 2026-12-14, R2.1 in `docs/T-56_Review_Grilling.md`): "move with a notic" (a split on a page that became discard moves to the next page, with a notice).
   Decided (Andreas, 2026-12-14): "ok" — notice and action label computed at request time may rarely differ from the applied result; the click acts on the current state.
-  Next: T-56 and T-57 reviewed on `andreas-t56-57` (source `4ab82fb`); Andreas decides merge into `andreas` and acceptance after a dev test.
+  Instruction: "wait for T-95 and merge both together" (Andreas, 2026-12-14; scope: once T-95 is reviewed, merge `andreas-t86-slice1` and `andreas-t56-57` into `andreas` in both repositories; push only after he sees the outgoing range; end: merged)
+  Next: wait for T-95 `reviewed` on `andreas-t86-slice1`; then merge, `scripts/checks.sh`, show the outgoing range; acceptance after his dev test.
 - [ ] T-57 [status: reviewed docs/Review_T57.md 0e85a89 2026-12-14] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
 - [ ] T-93 [status: ready] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-92
