@@ -1,5 +1,20 @@
 # Completed tasks — paragraph82b
 
+- [x] T-55 [status: accepted Andreas 757e287 2026-12-14] [route: /implement-spec] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-14 — accepted by Andreas after his dev test; source 550b1a7; no feature
+  Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
+  Instruction: "merge and push, i try it on dev" (Andreas, 2026-12-08; scope: merge `andreas-t55-58` into `andreas` in both repositories and push; acceptance after his dev test; end: pushed)
+  Found 2026-12-14: that push never left (source `origin/andreas` still `239a075`). Instruction: "push t55 and t58 to dev" (Andreas, 2026-12-14; scope: push `andreas` in both repositories after `scripts/checks.sh`; end: pushed)
+  Decided (Andreas, 2026-12-14; review "Not asked for"): "user border becomes no uncertainty however a user mark, yes for the other" — both as built, no code change.
+- [x] T-85 Copy the tracker from ai-workspace W-97 into `tools/tracker/` (hook finds `guard.py` from the repository it was installed for, not the cwd: source submodule, other repo, no repo; passes when none is found); Andreas reruns the install — done 2026-12-14 — reinstalled by Andreas; no feature
+  Andreas 2026-12-14: "i accept w97, ok". Copied at ai-workspace `aec06f9` (brings W-87, W-89, W-96 too); `compare.py` clean, copy's tests pass.
+  Its checker wants the reviewed commit: T-55 `757e287`, T-58 `fcee9ef` added (Andreas 2026-12-14: "yes"). Next: Andreas merges `andreas-t85`, runs `python3 tools/tracker/install.py .` in the main checkout.
+- [x] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — done 2026-12-08 — checker, pre-commit, status gate, spawn and merge guards vendored into `tools/tracker/`; rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; tracker terms in `GLOSSARY.md`
+  Spec: `docs/Tracker_Takeover.md` (grilled with Andreas 2026-12-07/08, decisions 1–11)
+  Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
+  Scope: claim/close/parent rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; migrate tickets T-52 to T-66 and their specs (no status header yet) and the lines over 300 characters
+  Decision: "paragraph should take over everythin" (Andreas, 2026-12-07 13:49; scope: all tracker checks, status gate and guards; end: none stated)
+  Instruction: "ok" (Andreas, 2026-12-08; scope: T-83: T-78 to T-80 plain tasks, T-62 to T-64 spec status lines stay as history, T-83's extra migration choices accepted; end: T-67 done)
+  Instruction: "1 2 however i like override as the tickets state, 3 ok" (Andreas, 2026-12-08; scope: merge andreas-t67 into andreas and push; tracker terms into GLOSSARY.md, "override" kept; Andreas runs the install himself; end: T-67 done)
 - [x] T-84 [status: ready] Rules text and README entry (T-67, spec `docs/Tracker_Takeover.md`) — done 2026-12-08 — tracker rules in `AGENTS.md` and `docs/agents/issue-tracker.md`, install command in the README
 - [x] T-83 [status: ready] Tracker copy and task-list migration (T-67, spec `docs/Tracker_Takeover.md`) — done 2026-12-08 — tracker copied into `tools/tracker/`, tasks migrated, offered install checked on a temporary clone
   Verified: offered install on a temporary clone with a worktree (files git-ignored, clone stays clean, Codex /hooks step printed); pre-commit in the worktree refused a stale `Blocked by`, passed a clean commit (2026-12-08)
