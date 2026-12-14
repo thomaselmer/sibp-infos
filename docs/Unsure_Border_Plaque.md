@@ -18,3 +18,10 @@ mark lies between two document rows of one batch; batch starts are fixed and nev
 | 6 | No mark in the page strip; the plaque on the document's edge is enough | "6 yes" |
 | 7 | A border to a folded Beilage: the badge turns gold, "Beilage · Grenze prüfen", and opens the same menu; when the document is open the plaque sits on the line between document and Beilage and the badge is normal | "7 i think thats a little too subtle" (gold dot), then "a" |
 | 8 | Below 860 px (rows become cards, no Zustand column) the plaque sits at the right on the line between the cards, 44 px hit area | "8 yes" |
+
+## Review of the build (2026-12-14)
+
+Sorted (Andreas 2026-12-14: "yes"): 12 fix now (1–8, 10, 11, 13, 14), 2 kept by decision: 9 b — the chip "Ihre
+Trennung" shows on closed rows too, as the other chips; 12 a — a confirmation is a user split and moves past a page
+that becomes irrelevant. Fact found: the border between a document and its first Beilage, and a batch start, are fixed
+and never unsure; the folded-Beilage badge applies only between two Beilagen of one document.
