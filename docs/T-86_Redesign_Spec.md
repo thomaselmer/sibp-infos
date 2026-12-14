@@ -353,7 +353,8 @@ Slice 2, history
 - `Data_Model.md` gets the move correction, the event details for split, join and moves, and the history and undo
   endpoints in the tickets that build them.
 - Wording not yet confirmed by Andreas: "n Beilagen" on a closed parent (the plural).
-- The prototype is throwaway; it is kept on the canvas linked above as the primary source of its decisions.
+- The prototype is throwaway; it is kept as the primary source of its decisions on the canvas linked above and in Git
+  on the branch `t86-prototype` (`prototypes/T-86/`, never merged).
 
 ## Tickets
 
