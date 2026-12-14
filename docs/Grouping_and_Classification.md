@@ -371,8 +371,9 @@ affected documents. The quality of the borders is measured against the golden da
 - **Backend, through the API with the job pool running** and a made-up reader answering features and
   classifications: documents built with fixed borders; a PDF split by the rules; `keep` attachments; "Ohne Dokument"
   with every reason; the tier cut; split, join, "Vorschlag"; refusals at fixed borders; apply re-assembles; user
-  borders survive a re-run of `decide_border`; a classification change re-decides borders and a user border on a now
-  `discard` page lapses with a notice; a reset keeps corrections; events recorded. Prior art: the integration tests
+  borders survive a re-run of `decide_border`; a classification change re-decides borders and a user split on a now
+  `discard` page moves to the next page and a user join there or at a new fixed border lapses, each with a notice
+  (amended 2026-12-14, T-56 review); a reset keeps corrections; events recorded. Prior art: the integration tests
   for embedding and the processing tree.
 - **Border decision on its own:** unit tests of the seam with made-up window features: each rule, the threshold,
   the score mapping from config; no database.
@@ -493,7 +494,8 @@ app's border stays as "Vorschlag"; "Änderungen anwenden" rebuilds the affected 
 
 - [ ] "Änderungen anwenden" re-runs `decide_border` for every border whose window holds a page with a changed
       classification and re-assembles what changed.
-- [ ] User borders stay; one whose page became `discard` lapses, and a notice names it.
+- [ ] User borders stay; one whose page became `discard` lapses, and a notice names it. (Amended 2026-12-14, T-56
+      review: a split there moves to the next page; a join there or at a new fixed border lapses; see "**Apply:**".)
 - [ ] Backend tests through the API; component test of the notice.
 
 ### T-57: Resets remove documents, corrections stay
