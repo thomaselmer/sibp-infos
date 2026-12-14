@@ -15,20 +15,17 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-93
 - [ ] T-95 [status: reviewed docs/Review_T95.md dd32e20 2026-12-14] [route: /implement-spec] "Nach Stapel" switch on both pages (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
-  Blocked by: T-90, T-92
+  Blocked by: T-92
 - [ ] T-93 [status: reviewed docs/Review_T93.md 1f09fd9 2026-12-14] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-92
-- [ ] T-90 [status: reviewed docs/Review_T90.md 9132518 2026-12-14] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
-  Blocked by: T-89
-- [ ] T-89 [status: reviewed docs/Review_T89.md 05ec9f7 2026-12-14] [route: /implement-spec] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
+- [ ] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Instruction: "yes go ahead" (Andreas, 2026-12-14; scope: /implement-spec T-89 to T-95 on integration branch `andreas-t86-slice1` in source and main repository, local only; end: T-95 reviewed)
   Sorted (Andreas 2026-12-14: "ok, continue"): 5 fix now, 11 keep, 3 wording confirmed, 3 pool, 1 to T-72; list in `docs/Review_T86_Slice1.md`.
   Merged into source `andreas` at `871485a` (fast-forward, "yes, fast-forward andreas, no push", Andreas, 2026-12-14); pushed for the deploy ("ja", Andreas, 2026-12-14), `scripts/checks.sh` green.
   T-93 acceptance findings (Andreas on dev 2026-12-14: join gone after a user split; join looked like a link) fixed and reviewed; source `andreas` at `ae67263`, pushed ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
-  T-90 acceptance finding (Andreas 2026-12-14: a long status pill runs past the card): fix `b810e3e` on `andreas-t90-accept`, not yet in `andreas`.
-  Next (T-89 to T-95): Andreas views it on dev and accepts.
-- [ ] T-91 [status: reviewed docs/Review_T91.md d7c19cc 2026-12-14] [route: /implement-spec] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
-- [ ] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
+  T-90 acceptance finding (Andreas 2026-12-14: a long status pill runs past the card): fix `b810e3e`, push approved ("push the badge fix", Andreas, 2026-12-14).
+  Accepted (Andreas, 2026-12-14): "t89 ok, t90 ok, t91 ok".
+  Next (T-92 to T-95): Andreas views them on dev and accepts.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
@@ -52,7 +49,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## Open
 - [ ] T-104 Abandoned uploads in "Ihre Uploads": a group "Abgebrochen (n)" with "Entfernen" instead of rows waiting for the next upload (Andreas 2026-12-14: "b", after a reload left "Upload abgebrochen" rows)
-- [ ] T-105 Delete files again from "Ihre Uploads" (Andreas 2026-12-14: "theres a feature missing to delete files again"); needs grilling: what happens to pages, documents, corrections and batches of a processed file
+- [ ] T-105 Delete files again from "Ihre Uploads" (Andreas 2026-12-14: "theres a feature missing to delete files again")
+  Decided: `docs/Data_Model.md` "Remove file", no soft delete, apply collects changes. Grill: where it sits, emptied batch, the waiting row.
 - [ ] T-96 [status: ready] Move a page with "Verschieben nach …": move correction anchored to a page, placement by number (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-93
 - [ ] T-97 [status: ready] Select and move several pages; change and move; "Mitnehmen" (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
@@ -83,6 +81,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-91 [status: reviewed docs/Review_T91.md d7c19cc 2026-12-14] [route: /implement-spec] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
+- [x] T-90 [status: reviewed docs/Review_T90.md 9132518 2026-12-14] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
+- [x] T-89 [status: reviewed docs/Review_T89.md 05ec9f7 2026-12-14] [route: /implement-spec] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
 - [x] T-103 Tracker copy in `tools/tracker` from ai-workspace e3ace04: the spawn guard reads `TASKS.md` in every worktree (T-90 was refused while T-89 was `reviewed` only on `andreas-t86-slice1`) — done 2026-12-14 — copy at ai-workspace e3ace04; rule in docs/agents/issue-tracker.md
   Andreas, 2026-12-14: "yes add it, merge and update paragraph copy".
 - [x] T-102 Tracker copy in `tools/tracker` from ai-workspace 9f7accf (no skipped status step, diagnosis passes the gate, grilling records check) — done 2026-12-14 — copy at ai-workspace 9f7accf, 410 tests pass, checker clean; rules in docs/agents/issue-tracker.md
@@ -104,18 +105,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Tickets T-88 to T-100 cut (Andreas, "yes to all", 2026-12-14); the ADR 0009 wording waits for Andreas and Thomas (T-96).
   Retro (2026-12-14): flow skills typed by Andreas ("ill type them"); lookup line in `AGENTS.md` skill flow; W-105 stale submodule and main-checkout warnings; guard: Andreas ("ill deal with it", W-98); prototype visual check: canvas pages rendered locally (stand-in runtime, Playwright).
 - [x] T-87 Copy the tracker from ai-workspace W-99 into `tools/tracker/` (`task.py close` clears closed IDs from `Blocked by`) — done 2026-12-14 — copy at ai-workspace 5589a1c, compare.py clean, tests pass; no feature
-- [x] T-55 [status: accepted Andreas 757e287 2026-12-14] [route: /implement-spec] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-14 — accepted by Andreas after his dev test; source 550b1a7; no feature
-  Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
-  Instruction: "merge and push, i try it on dev" (Andreas, 2026-12-08; scope: merge `andreas-t55-58` into `andreas` in both repositories and push; acceptance after his dev test; end: pushed)
-  Found 2026-12-14: that push never left (source `origin/andreas` still `239a075`). Instruction: "push t55 and t58 to dev" (Andreas, 2026-12-14; scope: push `andreas` in both repositories after `scripts/checks.sh`; end: pushed)
-  Decided (Andreas, 2026-12-14; review "Not asked for"): "user border becomes no uncertainty however a user mark, yes for the other" — both as built, no code change.
-- [x] T-85 Copy the tracker from ai-workspace W-97 into `tools/tracker/` (hook finds `guard.py` from the repository it was installed for, not the cwd: source submodule, other repo, no repo; passes when none is found); Andreas reruns the install — done 2026-12-14 — reinstalled by Andreas; no feature
-  Andreas 2026-12-14: "i accept w97, ok". Copied at ai-workspace `aec06f9` (brings W-87, W-89, W-96 too); `compare.py` clean, copy's tests pass.
-  Its checker wants the reviewed commit: T-55 `757e287`, T-58 `fcee9ef` added (Andreas 2026-12-14: "yes"). Next: Andreas merges `andreas-t85`, runs `python3 tools/tracker/install.py .` in the main checkout.
-- [x] T-67 Task tracker checks and guards, standalone (ADR-paragraph-82b-0010) — done 2026-12-08 — checker, pre-commit, status gate, spawn and merge guards vendored into `tools/tracker/`; rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; tracker terms in `GLOSSARY.md`
-  Spec: `docs/Tracker_Takeover.md` (grilled with Andreas 2026-12-07/08, decisions 1–11)
-  Scope: vendor the checker into `tools/` with `SOURCE.md`; pre-commit hook; status gate (`[status: ...]` replaces `[ready-for-agent]`, spec header status); spawn and merge guards
-  Scope: claim/close/parent rules in `AGENTS.md` and `docs/agents/issue-tracker.md`; migrate tickets T-52 to T-66 and their specs (no status header yet) and the lines over 300 characters
-  Decision: "paragraph should take over everythin" (Andreas, 2026-12-07 13:49; scope: all tracker checks, status gate and guards; end: none stated)
-  Instruction: "ok" (Andreas, 2026-12-08; scope: T-83: T-78 to T-80 plain tasks, T-62 to T-64 spec status lines stay as history, T-83's extra migration choices accepted; end: T-67 done)
-  Instruction: "1 2 however i like override as the tickets state, 3 ok" (Andreas, 2026-12-08; scope: merge andreas-t67 into andreas and push; tracker terms into GLOSSARY.md, "override" kept; Andreas runs the install himself; end: T-67 done)
