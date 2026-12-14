@@ -5,6 +5,7 @@ PreToolUse JSON of Claude Code or Codex. Run from the tracker folder: python3 -m
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -329,6 +330,90 @@ class GuardTest(GuardCase):
         reason = json.loads(r.stdout)["hookSpecificOutput"]["permissionDecisionReason"]
         self.assertIn("guard", reason)
         self.assertIn("internal error", reason)
+
+
+class WorktreeCopiesTest(GuardCase):
+    """W-106: every worktree of a repository has its own copy of a task file; a spawn is judged on the furthest
+    state over all copies (status only moves forward), wherever the session runs."""
+
+    REVIEWED = "[status: reviewed docs/reviews/T-1_Review.md abc1234 2026-12-14]"
+
+    def setUp(self):
+        super().setUp()
+        self.project("p", self.ticket("T-1", "[status: ready]"),
+                     self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        git(self.root, "init", "-q", "-b", "main")
+        git(self.root, "add", "-A")
+        git(self.root, "commit", "-q", "-m", "init")
+        self.tree = os.path.join(self._tmp.name, "ws-slice")
+        git(self.root, "worktree", "add", "-q", "-b", "slice", self.tree)
+
+    def in_tree(self, *entries):
+        write_file(self.tree, "projects/p/TASKS.md", "# Tasks\n\n## Open\n" + "".join(e + "\n" for e in entries))
+
+    def test_a_blocker_reviewed_only_in_another_worktree_counts_as_finished(self):
+        self.in_tree(self.ticket("T-1", self.REVIEWED), self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)))
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", self.root)))
+
+    def test_a_blocker_reviewed_only_in_the_main_checkout_counts_from_a_stale_worktree(self):
+        self.project("p", self.ticket("T-1", self.REVIEWED),
+                     self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", self.tree)))
+
+    def test_a_blocker_unfinished_in_every_copy_is_refused_naming_the_copies_read(self):
+        self.in_tree(self.ticket("T-1", "[status: merged 91101c3 slice 2026-12-14]"),
+                     self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        reason = self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)), "T-2", "T-1")
+        self.assertIn(self.tree, reason)
+
+    def test_a_ticket_ready_only_in_another_worktree_passes(self):
+        self.project("p", self.ticket("T-1", "[status: new]"))
+        self.in_tree(self.ticket("T-1", "[status: ready]"))
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)))
+
+    def test_a_ticket_cut_only_in_another_worktree_passes_with_that_worktrees_spec(self):
+        self.in_tree(self.ticket("T-1", "[status: ready]"), self.ticket("T-3", "[status: ready]"))
+        write_file(self.tree, "projects/p/docs/t/T-3.md", "# T-3\n\nSpec: `docs/S2.md`.\n")
+        write_file(self.tree, "projects/p/docs/S2.md", "# Spec\n\n" + GRILLED)
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-3", self.elsewhere)))
+
+    def test_a_ticket_new_in_every_copy_is_refused(self):
+        self.project("p", self.ticket("T-1", "[status: new]"))
+        self.in_tree(self.ticket("T-1", "[status: new]"))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)), "T-1", "new")
+
+    def test_a_removed_worktree_folder_is_skipped(self):
+        self.in_tree(self.ticket("T-1", self.REVIEWED))
+        shutil.rmtree(self.tree)
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)), "T-2", "T-1")
+
+    def test_a_blocker_in_another_worktrees_done_history_counts_as_finished(self):
+        self.in_tree(self.ticket("T-2", "[status: ready]") + " — Blocked by: T-1")
+        write_file(self.tree, "projects/p/TASKS_Done.md", "# Done\n\n- [x] T-1 Old — done 2026-12-14 — ok\n")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)))
+
+    def test_a_ticket_ambiguous_in_another_worktree_skips_that_copy(self):
+        self.in_tree(self.ticket("T-1", "[status: ready]"), self.ticket("T-1", "[status: ready]"))
+        self.project("p", self.ticket("T-1", "[status: new]"))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)), "T-1", "new")
+
+    def test_a_spec_grilled_only_in_another_worktree_passes_at_equal_status(self):
+        self.project("p", self.ticket("T-1", "[status: ready]"), spec_status="Status: draft\n")
+        self.in_tree(self.ticket("T-1", "[status: ready]"))
+        write_file(self.tree, "projects/p/docs/S.md", "# Spec\n\n" + GRILLED)
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)))
+
+    def test_an_override_recorded_only_in_another_worktree_lets_the_ticket_start(self):
+        self.in_tree(self.ticket("T-1", "[status: ready]"),
+                     self.ticket("T-2", "[status: ready]", ' [override: Andreas 2026-12-14 "go"]')
+                     + " — Blocked by: T-1")
+        self.assertAllowed(self.guard(claude_spawn("Ticket: T-2", self.elsewhere)))
+
+    def test_a_refusal_without_other_copies_of_the_ticket_names_the_worktrees_looked_in(self):
+        self.project("p", self.ticket("T-1", "[status: new]"))
+        self.in_tree(self.ticket("T-9", "[status: ready]"))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)), "No other worktree", self.tree)
 
 
 def bash_event(command, cwd, shape="claude"):

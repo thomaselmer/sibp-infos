@@ -22,7 +22,13 @@ Checks run per tool name (CHECKS); each takes the Event and returns a deny reaso
                   string of tool_input (any prefix; an ID the repository does not use has no entry) must name an entry
                   that is `ready` or later with a grilled-or-later spec (or a confirmed diagnosis, W-104) and whose
                   `Blocked by` tickets are finished (done, `reviewed` or `accepted`: tasklib.blocker_finished), or
-                  that carries a decider's override.
+                  that carries a decider's override. Every worktree of a repository has its own copy of the task
+                  file (W-106): when the copy judged first refuses, the copies of the repository's other worktrees
+                  (tasklib.worktree_configs, no git run) are read too and the furthest state counts, since a status
+                  only moves forward: an override in any copy, or any copy's entry that passes (its spec read in its
+                  own worktree) with a blocker finished or in the Done history of any copy. The refusal names the
+                  other copies that hold the ticket. A status a decider sets back, or an override a decider takes
+                  back, must be changed in every worktree.
     merge check   Bash (Claude Code and Codex, `tool_input.command`): a command running `git merge` (also behind
                   env/time/command/xargs, in groups, `bash -c`, by full path) is refused while any ticket in any
                   TASKS.md is `merged` on the branch it merges into or on a branch it merges in, and not yet
@@ -395,25 +401,76 @@ class TicketFinder:
             self._cwd_projects[lookup.root] = project_of_cwd(config_of(lookup.root), self.cwd)
         return self._cwd_projects[lookup.root]
 
-    def find(self, lookup):
-        """(TasksFile, Entry) of `lookup`, or None. Raises tasklib.AmbiguousEntry."""
-        return _tasklib().find_entry(config_of(lookup.root), lookup.tid, self.project(lookup), self.parsed)
+    def find(self, lookup, config=None):
+        """(TasksFile, Entry) of `lookup`, or None. Raises tasklib.AmbiguousEntry. `config`: the config of another
+        worktree's copy (tasklib.worktree_configs) instead of that of `lookup.root`."""
+        return _tasklib().find_entry(config or config_of(lookup.root), lookup.tid, self.project(lookup), self.parsed)
+
+    def find_copy(self, lookup, config):
+        """(TasksFile, Entry) of `lookup` in the worktree copy under `config`, or None (no entry, or ambiguous)."""
+        try:
+            return self.find(lookup, config)
+        except _tasklib().AmbiguousEntry:
+            return None
+
+    def copies(self, tf, configs):
+        """The TasksFiles of `tf`'s file under each of `configs` (one per checkout) that exist, `tf` left out."""
+        rel = os.path.relpath(tf.path, tf.config.root)
+        found = (_tasklib().parsed_tasks(os.path.join(c.root, rel), c, self.parsed) for c in configs)
+        return [copy for copy in found
+                if copy is not None and os.path.realpath(copy.path) != os.path.realpath(tf.path)]
 
 
 def judge_ticket(finder, lookup):
     """Deny reason for spawning an implementer for the ticket of `lookup`, or None when it may start. With a project
-    (named in the line or of the working directory) only that project is searched; with none, every project is."""
+    (named in the line or of the working directory) only that project is searched; with none, every project is.
+    Every worktree of the repository has its own copy of the task file (W-106): when the copy under `lookup.root`
+    does not let the ticket start, the copies of the other worktrees are read too and the furthest state counts
+    (a status only moves forward): an override in any copy, or any copy's entry that passes (its spec read in its own
+    worktree), with a blocker finished in any copy. Refused: the reason of the copy with the furthest status."""
+    found = finder.find(lookup)  # raises AmbiguousEntry
+    reason = entry_reason(finder, lookup, found, ())
+    if reason is None:
+        return None
+    configs = _tasklib().worktree_configs(config_of(lookup.root))
+    if not configs:
+        return reason
+    copies = [c for c in (finder.find_copy(lookup, config) for config in configs) if c is not None]
+    candidates = ([found] if found else []) + copies
+    if any(entry.override for _, entry in candidates):
+        return None
+    every = [config_of(lookup.root)] + configs
+    first_reason = None
+    for candidate in sorted(candidates, key=lambda c: status_rank_of(c[1]), reverse=True):  # stable: own copy first
+        candidate_reason = entry_reason(finder, lookup, candidate, every)
+        if candidate_reason is None:
+            return None
+        first_reason = first_reason or candidate_reason
+    held = ", ".join(tf.config.root for tf, _ in copies)
+    also = (f"Also read the copies in {held}." if held
+            else f"No other worktree's copy holds {lookup.tid}: {', '.join(c.root for c in configs)}.")
+    return f"{first_reason or reason} {also}"
+
+
+def status_rank_of(entry):
+    """The rank of an entry's status for comparing copies; tasklib.NO_RANK without a status marker."""
+    tasklib = _tasklib()
+    return tasklib.NO_RANK if entry.status is None else tasklib.status_rank(entry.status.word)
+
+
+def entry_reason(finder, lookup, found, configs):
+    """Deny reason for the entry `found` ((TasksFile, Entry) or None), or None when it may start; `configs`: the
+    configs of the checkouts whose copies of the task file count for its blockers (W-106; empty: only its own)."""
     root, tid = lookup.root, lookup.tid
     tasklib = _tasklib()
     config = config_of(root)
-    found = finder.find(lookup)  # raises AmbiguousEntry
     if found is None:
         return (f"{tid}: no entry in {searched(config, tid, finder.project(lookup))}. Rule: a spawned implementer "
                 f"needs a ticket entry. {way_forward(root)}")
     tf, entry = found
     if entry.override:
         return None
-    where = os.path.relpath(tf.path, config.root)
+    where = os.path.relpath(tf.path, tf.config.root)
     rule = ("Rule: an implementer is spawned only for a ticket that is ready or later with a grilled spec, whose "
             "blockers are done, reviewed or accepted.")
 
@@ -427,7 +484,8 @@ def judge_ticket(finder, lookup):
     gate = tasklib.spec_gate(tf, entry)
     if gate:
         return refuse(gate.reason)
-    blockers = tasklib.unfinished_blockers(tf, entry)
+    others = finder.copies(tf, configs)
+    blockers = tasklib.unfinished_blockers(tf, entry, copies=others)
     return refuse("; ".join(blockers)) if blockers else None
 
 
