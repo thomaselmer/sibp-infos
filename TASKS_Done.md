@@ -1,5 +1,8 @@
 # Completed tasks — paragraph82b
 
+- [x] T-61 Corrections as data — done 2026-12-08 — tickets T-62 to T-66 built: corrections survive resets, suggestions carry their model, two tuning switches, project export, side tools read it; Thomas still confirms against D02 before prod (tracked in T-21)
+  Instruction: "thomas is still needed but for me i can close it" (Andreas, 2026-12-08; scope: close T-61; end: done)
+  Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [x] T-77 The converter reports corrections that do not reach the reference — done 2026-12-08 — a correction on a page the converter cannot place (unmatched, unmapped, uploaded or on the share twice) is listed by page id under `corrections_not_in_reference`
   Instruction: "merge and remove the worktrees" (Andreas, 2026-12-08; scope: T-66/T-77 finish: merge `andreas-t77` into `andreas`, remove the session's worktree; end: done)
   Instruction: "skip the retro" (Andreas, 2026-12-08; scope: the retro step for T-66 and T-77; end: done)

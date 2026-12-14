@@ -4,13 +4,6 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — started 2026-12-14
-  Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
-  Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
-  For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
-  Tickets T-88 to T-100 cut (Andreas, "yes to all", 2026-12-14); the ADR 0009 wording waits for Andreas and Thomas (T-96).
-  Retro (2026-12-14): flow skills typed by Andreas ("ill type them"); lookup line in `AGENTS.md` skill flow; W-105 stale submodule and main-checkout warnings; guard: Andreas ("ill deal with it", W-98); prototype visual check: canvas pages rendered locally (stand-in runtime, Playwright).
-  Next: implement from T-88 (no blockers).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
@@ -81,6 +74,12 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — done 2026-12-14 — spec and tickets cut: docs/T-86_Redesign_Spec.md (grilled, ticketed), T-88 to T-100
+  Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
+  Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
+  For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
+  Tickets T-88 to T-100 cut (Andreas, "yes to all", 2026-12-14); the ADR 0009 wording waits for Andreas and Thomas (T-96).
+  Retro (2026-12-14): flow skills typed by Andreas ("ill type them"); lookup line in `AGENTS.md` skill flow; W-105 stale submodule and main-checkout warnings; guard: Andreas ("ill deal with it", W-98); prototype visual check: canvas pages rendered locally (stand-in runtime, Playwright).
 - [x] T-87 Copy the tracker from ai-workspace W-99 into `tools/tracker/` (`task.py close` clears closed IDs from `Blocked by`) — done 2026-12-14 — copy at ai-workspace 5589a1c, compare.py clean, tests pass; no feature
 - [x] T-55 [status: accepted Andreas 757e287 2026-12-14] [route: /implement-spec] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-14 — accepted by Andreas after his dev test; source 550b1a7; no feature
   Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
@@ -109,6 +108,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "only make suggestion a" (Andreas, 2026-12-08; scope: T-71 retro: build 1A only, not 1B, 2, 3, 4; end: T-81 done)
 - [x] T-71 Retry failed jobs and choose what a run does — done 2026-12-08 — "Fehlgeschlagene erneut versuchen", run choice dialog, runs never apply changes (spec `docs/Retry_and_Run_Choice.md`, source `de4016f`, pushed); full text in `docs/TASKS_Details.md`
   Instruction: "make glossary features and merge and push" (Andreas, 2026-12-08; scope: T-71 finish: glossary terms New work and Retry, FEATURES entry, merge `andreas-t71` into `andreas` in both repositories, push the source (deploys to dev); end: done)
-- [x] T-61 Corrections as data — done 2026-12-08 — tickets T-62 to T-66 built: corrections survive resets, suggestions carry their model, two tuning switches, project export, side tools read it; Thomas still confirms against D02 before prod (tracked in T-21)
-  Instruction: "thomas is still needed but for me i can close it" (Andreas, 2026-12-08; scope: close T-61; end: done)
-  Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
