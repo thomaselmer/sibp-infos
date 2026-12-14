@@ -13,6 +13,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Merged into `andreas` (source `66817af`, fast-forward, `scripts/checks.sh` green); source `andreas` pushed at `06c803d` with T-93 round 2 ("push", Andreas, 2026-12-14, via the T-89–T-95 session).
   Next: Andreas tests T-56 and T-57 on dev and accepts.
   Spec: T-21
+  Acceptance finding (Andreas on dev, 2026-12-14): "i set a border before removed it and put it back and it was in the without doc folder, but the sequence should still hold" — fix on source `andreas-t56-accept`.
 - [ ] T-57 [status: reviewed docs/Review_T57.md 0e85a89 2026-12-14] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
   Spec: T-21
 - [ ] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
