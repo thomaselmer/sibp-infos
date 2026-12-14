@@ -47,3 +47,9 @@ classification menu" ("i like 1 best but still would like some symbols mixed in"
 - Classification menu the same way: "Aktenseite ✦ Vorschlag" instead of "Aktenseite · Vorschlag"; the separate entry
   "Einstufung: Vorschlag (X)" goes, choosing the marked entry restores the suggestion.
 - The strip's gap mark uses the chip's text as tooltip and accessible name.
+
+## Closed batches (2026-12-15)
+
+Batches in "Dokumente" fold again, collapsed at the start, as decided for T-21 ("this was grilled sometime already").
+A closed batch shows a gold pill "n Grenzen prüfen" when unsure borders lie inside; a click opens the batch
+(Andreas: "yes show unsure borders on a closed batch"). Other batch-level summaries stay open (Review_T92 P1).
