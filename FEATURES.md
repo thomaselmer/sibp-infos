@@ -10,4 +10,5 @@
 - An admin can export one project as a reference dataset (`app.tools.export_reference`), where tuning with corrections is allowed and the project agrees.
 - Each upload batch ends with "Ohne Dokument": pages without a document and why; pages over the tier are shown as "über dem Tarif" without a count.
 - Retry failed steps and choose what a run does (new work, failed steps, waiting changes) on the processing page.
+- Uploads survive interruptions: progress is shown, a warning appears before leaving the page, an interrupted upload continues by name and size without duplicates, and abandoned uploads show as "abgebrochen" at once and are cleaned up.
 - On the processing page, pages waiting for "Änderungen anwenden" show a clock, every node above them counts them, and "N wartend · anzeigen" opens them.
