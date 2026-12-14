@@ -6,9 +6,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## In progress
 - [ ] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — started 2026-12-14
   Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
-  Grilling rounds 1–3 answered (Andreas, 2026-12-14; verbatim with questions in `docs/T-86_Grilling.md`); round 4 open. Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
+  Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
   For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
-  Next: continue the grilling in a new session from `docs/T-86_Grilling.md` (lookup in the domain documents first).
+  Tickets T-88 to T-100 cut (Andreas, "yes to all", 2026-12-14); the ADR 0009 wording waits for Andreas and Thomas (T-96).
+  Next: implement from T-88 (no blockers).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
@@ -32,6 +33,31 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
+- [ ] T-88 [status: ready] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`)
+- [ ] T-89 [status: ready] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-88
+- [ ] T-90 [status: ready] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-88, T-89
+- [ ] T-91 [status: ready] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-88
+- [ ] T-92 [status: ready] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-88
+- [ ] T-93 [status: ready] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-92
+- [ ] T-94 [status: ready] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-93
+- [ ] T-95 [status: ready] "Nach Stapel" switch on both pages (T-86, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-90, T-92
+- [ ] T-96 [status: ready] Move a page with "Verschieben nach …": move correction anchored to a page, placement by number (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-93
+- [ ] T-97 [status: ready] Select and move several pages; change and move; "Mitnehmen" (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-96, T-94
+- [ ] T-98 [status: ready] Drag and drop with Motion for React; off check with "Dorthin" (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-97
+- [ ] T-99 [status: ready] History panel, read only (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-96
+- [ ] T-100 [status: ready] Undo with dependent steps (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
+  Blocked by: T-99, T-97
 - [ ] T-82 `scripts/checks.sh` runs side by side: each run gets a compose project and ports of its own instead of the fixed `p82b-ci` on 15432, 16379, 13900, which a second run tears down at its start (T-71 retro follow-up, 2026-12-08); keep the deploy workflow and `readme.md` in step
   Instruction: "yes register it as a task" (Andreas, 2026-12-08; scope: register T-82 only, not build it; end: registered)
 - [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md`

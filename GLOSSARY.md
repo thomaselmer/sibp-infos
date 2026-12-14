@@ -89,6 +89,11 @@ _Avoid_: warning, alert
 The processing of a project's files, started by the user with "Start run"; it does the **new work**, the
 **retry**, or both, as the user chooses, never the **waiting changes**.
 
+**Batch** (Stapel):
+The files that became ready before one press of "Start run" and had no batch yet, with their pages; a
+**document** never reaches across the start of a batch. A batch stays when stages are reset.
+_Avoid_: upload (one upload may end up in several batches, and one batch may hold several uploads)
+
 **New work** (neue Arbeit):
 Files and pages never tried, including pages that come within the page limit later (e.g. after a move to a larger
 tier) and pages read before a later step existed; additional data, not failures.
@@ -121,6 +126,16 @@ _Avoid_: pending change, unsaved change
 
 **Apply changes** (Änderungen anwenden):
 The user action that hands the collected **corrections** of a project to processing as one event.
+
+**Move** (Verschieben):
+A **correction** that places a page after another page, in the same or another **document** of the project; it
+also covers reordering pages within a document.
+_Avoid_: reassignment, drag
+
+**History** (Verlauf):
+The list of a project's **corrections** and their undoings as the user made them, newest first; any step in it can
+be undone, together with the later steps that changed the same object.
+_Avoid_: log, audit trail, changelog
 
 **Job** (Verarbeitungsschritt):
 One unit of work on one object, e.g. reading one page.
