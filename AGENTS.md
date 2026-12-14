@@ -142,6 +142,11 @@ the task entry.
 - Before a deployment-triggering push, run `scripts/checks.sh` in the source submodule: the deployment workflow's
   checks, without the host's `.env`, on test services of their own.
 
+### Project skills
+
+- `apple-design` (vendor `emilkowalski`, kept in ai-workspace under `projects/finance-app/skills/emilkowalski/`): for UI
+  design and redesign work (Andreas, 2026-12-14).
+
 ### Issue tracker
 
 Tasks in `TASKS.md` are the issue tracker; no GitHub issues or pull requests. See `docs/agents/issue-tracker.md`.
