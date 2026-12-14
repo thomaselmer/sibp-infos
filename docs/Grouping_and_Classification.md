@@ -1,6 +1,7 @@
 # From read pages to classified documents (T-18)
 
 Status: ticketed — grilled (docs/Grouping_and_Classification.md, Andreas 2026-12-08)
+Grilling sources: `T-56_Review_Grilling.md`
 
 Draft, 2026-11-25. Plan for the job types after `ocr_page` up to `classify_document`. Decisions are taken one at a
 time with Andreas; proposals not yet decided are marked **Suggestion**.
@@ -343,8 +344,15 @@ affected documents. The quality of the borders is measured against the golden da
   records an event (`document_split`, `documents_joined`; page, user).
 - **Apply:** the `apply_changes` handler (T-50) also re-assembles the stretches whose effective borders changed
   (user border if set, else the app's), and, for pages whose classification changed, re-queues `decide_border` for
-  every border whose window holds them, then re-assembles. A user border on a page that became `discard` is removed
-  and a notice names it.
+  every border whose window holds them, then re-assembles. A user border on a page that became `discard` keeps
+  its correction, which applies on its page again once the page is no longer `discard` (amended 2026-12-14, Andreas,
+  T-56 review; was: removed). A user split on such a page moves to the next page of the batch that is not
+  `discard`, unless that page has a user border of its own, and a notice says where it moved; a user join on such a
+  page lapses with a notice. A user join whose spot became a `process`/`keep` change
+  lapses the same way, and its notice offers the resolving action of a refused join ("n X zu Y ändern und
+  zusammenführen"). A user join whose spot became a batch start lapses the same way, without an action. The notice
+  names the kind ("Ihre Trennung", "Ihre Zusammenführung") and the reason (irrelevant page, fixed border), and is
+  computed when the request arrives.
 - **Resets:** resetting grouping or an earlier stage removes documents and app borders; user borders are
   corrections and stay, and the documents are rebuilt with them on the next run; the confirmation names the stages
   and says corrections stay (ADR-paragraph-82b-0009; amended 2026-12-07, was: user borders removed).
@@ -387,6 +395,20 @@ stage bar; paging (T-26).
 - Builds on T-47 to T-51 (tree, dots, classification changes, apply, resets).
 - Thomas confirms the PDF deviation (A03) and the correction workflow before prod.
 - The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page.
+
+## Andreas's scenarios
+- A Bescheid of four pages comes in a PDF together with its Verhandlungsschrift, and the app makes one document of
+  both. I split before the Verhandlungsschrift's first page. Later I mark that page as irrelevant (it is only a cover
+  sheet) and apply: the Verhandlungsschrift stays a document of its own, now starting on page 6, and the notice tells
+  me that my split moved from page 5 to page 6 because page 5 is irrelevant. When I set the cover sheet back to
+  Aktenseite and apply, my split is on page 5 again.
+- The app splits a Bescheid before its page with the Auflagen, so I join that page back to the Bescheid. Later,
+  while I go through the plans behind it, I set the Auflagen page to Beilage by mistake and apply: the page is
+  separate again, and the notice says my join lapsed at a fixed border and offers "1 Beilage zu Aktenseite ändern
+  und zusammenführen". One click puts it back as an Aktenseite with my join, and both wait for "Änderungen
+  anwenden".
+
+Owned by: T-56
 
 ## Tickets: slice Dokumente bilden (T-21)
 From the spec above, 2026-12-07, approved by Andreas. Entries in `TASKS.md`. After T-53, T-54, T-55 and T-58 can run
