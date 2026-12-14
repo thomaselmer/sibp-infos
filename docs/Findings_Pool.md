@@ -18,3 +18,4 @@ Format: `- [[ui-question] ]<what is wrong and what fixed means> — <where seen>
 - The upload page keeps every arrived `File` of the visit in memory for the thumbnail line; fixed: only what the visible tiles need is kept — `lib/useUpload.ts`, review T-89 P11, Andreas 2026-12-14
 - The status poll runs three count queries; fixed: one aggregate — `backend/app/api/main.py` `_status`, review T-91 S10, Andreas 2026-12-14
 - `useUpload` copies the arrived array once per arrival; fixed: no per-arrival copy — `lib/useUpload.ts`, review T-89 X1, Andreas 2026-12-14
+- [ui-question] In "Ihre Uploads" a folder or batch shows its state as a coloured dot (worst state of its pages) while a file shows a status badge ("verarbeitet"): two looks for similar information; fixed: one way to show a row's state — `components/UploadTree.tsx` `StateDot`, acceptance T-90, Andreas 2026-12-14
