@@ -1,0 +1,20 @@
+# Unsure border: plaque between documents, "Passt"
+
+Acceptance finding on T-92/T-93 (Andreas on dev, 2026-12-14): "Grenze bitte prüfen" sits on one document and cannot
+be cleared. Settled in a grilling on 2026-12-14 and built as a fix-now item of T-93 (first registered as T-106,
+taken back under the findings rule, ADR-global-0032).
+
+Fact (code): only borders where the app starts a document with a score below `border.unsure_below` are marked; each
+mark lies between two document rows of one batch; batch starts are fixed and never unsure.
+
+| # | Decision | Andreas |
+|---|---|---|
+| 0 | Confirming an unsure border stores a border correction with the app's value; it survives resets and reruns; "Vorschlag" takes it back | "a yes" |
+| 1 | No extra row (it doubles the list length): the line between the two document rows turns gold and a plaque "Grenze prüfen" sits on it, half in each row, in the Zustand column | "i dont like that … it doubles list length", then "a" |
+| 2 | The document rows lose the gold edge and "Grenze bitte prüfen"; only the plaque remains | "2 yes" |
+| 3 | The plaque opens a menu (arrow keys like the other menus): "Passt – hier beginnt ein neues Dokument" and "Zusammenführen" (as "Mit vorigem zusammenführen", same refusals and change-and-join offers) | "3 yes" |
+| 4 | "Passt" takes effect at once (no waiting mark, no apply); plaque and gold line go. "Zusammenführen" waits for apply as today; meanwhile the line stays gold and the plaque shows the clock | "4 yes" |
+| 5 | After "Passt" the lower document shows the chip "Ihre Trennung" when open; "Trennung: Vorschlag (…)" brings the plaque back; right after the click a short "Rückgängig" sits where the plaque was (this page view only) | "5 yes" |
+| 6 | No mark in the page strip; the plaque on the document's edge is enough | "6 yes" |
+| 7 | A border to a folded Beilage: the badge turns gold, "Beilage · Grenze prüfen", and opens the same menu; when the document is open the plaque sits on the line between document and Beilage and the badge is normal | "7 i think thats a little too subtle" (gold dot), then "a" |
+| 8 | Below 860 px (rows become cards, no Zustand column) the plaque sits at the right on the line between the cards, 44 px hit area | "8 yes" |

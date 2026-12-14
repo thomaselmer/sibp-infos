@@ -24,8 +24,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   T-90 acceptance finding (Andreas 2026-12-14: a long status pill runs past the card): fix `b810e3e`, pushed ("yes push the badge fix", Andreas, 2026-12-14; checks red only on the known flaky grouping test, T-72).
   T-93 round 2 (Andreas 2026-12-14: chip and join both go after a click; "Rückgängig" for a misclick): merged with T-56/T-57, reviewed; source `andreas` at `06c803d`, `scripts/checks.sh` green, pushed with T-56/T-57 ("push", Andreas, 2026-12-14).
   Accepted (Andreas, 2026-12-14): "t89 ok, t90 ok, t91 ok"; T-92: "otherwise t92 ok".
-  T-93 acceptance round 3 (Andreas 2026-12-14): strip rows after the first are shifted by one gap width; open: fix it?
-  Open question: a way to confirm an unsure border ("Grenze bitte prüfen"); suggested a "Passt" correction, new task?
+  T-93 acceptance round 3 (Andreas 2026-12-14): strip rows shifted by one gap width; fixed, source `andreas` at `4f946bc` (local), checks green.
+  Unsure border plaque with "Passt": fix now under T-93 (T-106 taken back, ADR-global-0032); grilled 2026-12-14, `docs/Unsure_Border_Plaque.md`.
   Next (T-93 to T-95): Andreas views them on dev and accepts.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
@@ -49,9 +49,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
 
 ## Open
-- [ ] T-106 Confirm an unsure border ("Passt"), and show "Grenze bitte prüfen" on the border between two documents, not on one document (Andreas 2026-12-14)
-  Decided: "a yes" — "Passt" stores a border correction with the app's value; it survives resets and reruns, "Vorschlag" takes it back.
-  Andreas: "note which border it is front or back like the badge should sit in between … as it affects not the document itself but rather a gap". Grill: placement in the list and strip.
 - [ ] T-104 Abandoned uploads in "Ihre Uploads": a group "Abgebrochen (n)" with "Entfernen" instead of rows waiting for the next upload (Andreas 2026-12-14: "b", after a reload left "Upload abgebrochen" rows)
 - [ ] T-105 Delete files again from "Ihre Uploads" (Andreas 2026-12-14: "theres a feature missing to delete files again")
   Decided: `docs/Data_Model.md` "Remove file", no soft delete, apply collects changes. Grill: where it sits, emptied batch, the waiting row.
