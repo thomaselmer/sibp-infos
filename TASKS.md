@@ -33,6 +33,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next (T-93 to T-95): Andreas views them on dev and accepts.
   Spec: T-86
   Unsure border plaque built, reviewed twice, findings sorted ("yes"); source `andreas` at `ab64700` (local), checks green.
+  Plaque: source `andreas` pushed at `ab64700` ("yes", Andreas, 2026-12-14).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
