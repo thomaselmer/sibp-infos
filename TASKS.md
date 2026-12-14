@@ -9,7 +9,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: Andreas accepts after the first golden comparison.
 - [ ] T-21 Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
-  Next: T-53 and T-54 pushed (source `fa7a518`, `4b5a137`); Andreas tries the documents view on dev; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod; full note in `docs/TASKS_Details.md`
+  Decided (Andreas, 2026-12-14): "im fine with t53 and t54" — documents view on dev accepted.
+  Next: T-56 and T-57 ready to build; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod; full note in `docs/TASKS_Details.md`
 - [ ] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — started 2026-11-23
   Next: tried on dev, works (Andreas, 2026-12-07); made faster on his wish (submodule branch `andreas-upload-gone`, `c2f0ffb`, `c99b8cf`; reviewed, not merged); Andreas: merge, push, try on dev, then done; full note in `docs/TASKS_Details.md`
 - [ ] T-9 Container images and a distributed deployment: workers on a remote host via SSH tunnel (stopover), then hosts by role on the office network with automatic deploy from self-hosted runners (target) — started 2026-11-23
