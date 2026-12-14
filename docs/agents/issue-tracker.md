@@ -100,7 +100,11 @@ in a clone that ran the install command (`README.md`). The checker can be run by
 - **Spawn guard** (before an agent starts): refused when the prompt's `Ticket: T-<n>` names a ticket that is not
   `ready` or later, whose spec is not grilled, that is a plain task, or that is not found in exactly one
   `TASKS.md`; an override lifts it. Prompts without a `Ticket:` line pass. The refusal says to report to Andreas
-  or Thomas.
+  or Thomas. Each worktree holds its own copy of `TASKS.md`: when the copy read first refuses, the guard reads the
+  copies of every other worktree of this repository and judges on the furthest state (a status only moves
+  forward): an override in any copy, or any copy's entry that passes (its spec read in its own worktree), with a
+  blocker finished in any copy. A status a decider sets back, or an override a decider takes back, must be
+  changed in every worktree that carries the ticket.
 - **Merge guard** (on shell commands running `git merge`): refused while a ticket is `merged` on the branch
   merged into, or on the branch merged in, and not yet `reviewed`. A directory or branch the guard cannot work
   out is refused; run the merge from the repository directory. There is no override; the way forward is the

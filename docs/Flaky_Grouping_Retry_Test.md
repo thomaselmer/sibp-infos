@@ -47,3 +47,11 @@ the same way.
 - If the test is at fault: it waits on what the product guarantees, and passes 20 of 20 runs alone and in the full
   suite. If the product is at fault: a failing test shows it first, then the fix.
 - No longer time limits as the fix, unless the diagnosis shows the work really needs more time.
+
+## Also flaky: seen during T-89 to T-95 (added 2026-12-14, slice review sorting, Andreas "ok, continue")
+Each failed once in a full-suite or full parallel run and passed when run again or alone; diagnose them the same way:
+- `backend/tests/integration/test_end_to_end.py::test_tokens_of_a_result_too_late_count_as_wasted` (T-91 build)
+- `backend/tests/integration/test_ocr.py::test_start_run_retries_pages_whose_reading_failed` (T-95 review fixes)
+- `test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]` again (T-90 build, T-91 build)
+- frontend: the stepper test in `app/verarbeitung/page.test.tsx` and one upload-tree test in
+  `app/unterlagen/uploads.test.tsx` time out under load in full parallel runs (slice review fixes)
