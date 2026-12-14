@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Verarbeitung und Dokumente</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--sbg:#13263b;--sbg2:#1c3550;--bg:#F4F5F7;--sf:#FFFFFF;--sf2:#EEF1F5;--ln:#DCE1E8;--tx:#13263B;--mu:#556476;--nv:#13263B;--nvt:#E6ECF3;--gd:#C8892B;--gdt:#FBF1E2;--gdx:#7F520F;--ok:#1E7347;--okt:#E3F2EA;--er:#B3261E;--ert:#FBE9E7;--pp:#FFFFFF;--sk:#E3E7ED;--dc:#6B7686;--s2:#6B4FA8;--s2t:#EFEAF8}
+@media (prefers-color-scheme:dark){:root{--sbg:#0a1520;--sbg2:#12263a;--bg:#0D1520;--sf:#152030;--sf2:#1B283A;--ln:#2A3A4F;--tx:#E7ECF2;--mu:#A2B0C1;--nv:#9DBCE3;--nvt:#1F3045;--gd:#E2A54B;--gdt:#3A2D17;--gdx:#F0C27E;--ok:#62C493;--okt:#173326;--er:#F28B82;--ert:#3D1E1C;--pp:#F7F5EF;--sk:#22324A;--dc:#8C97A8;--s2:#C3AEF0;--s2t:#2B2340}}
+.x{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg);min-height:100vh;-webkit-font-smoothing:antialiased}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .1s ease-out,background .15s} button:active{transform:scale(.97)} button:disabled{cursor:default;opacity:.55}
+.fade{animation:fd .3s ease-out both}@keyframes fd{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+.sk{background:var(--sk);border-radius:4px;animation:pl 1.4s ease-in-out infinite}@keyframes pl{50%{opacity:.5}} .spin{animation:sp 1s linear infinite;transform-origin:50% 50%}@keyframes sp{to{transform:rotate(360deg)}}
+.ghost:hover,.drow:hover{background:var(--sf2)} :focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+.stp{display:flex;align-items:flex-start} .stg{display:flex;flex-direction:column;align-items:center;gap:6px;width:150px;text-align:center} .con{flex:1;height:4px;margin-top:12px;border-radius:99px;background:var(--sf2);overflow:hidden;min-width:24px}
+.gap{width:24px;align-self:stretch;border:0;background:none;position:relative;padding:0;cursor:col-resize;flex:none} .gap .ln{position:absolute;left:50%;top:2px;bottom:26px;width:2px;margin-left:-1px;background:var(--nv);border-radius:2px;opacity:0;transition:opacity .12s}
+.gap .lb{position:absolute;left:50%;bottom:2px;transform:translateX(-50%);font-size:11px;white-space:nowrap;background:var(--nv);color:var(--sf);padding:1px 7px;border-radius:99px;opacity:0;transition:opacity .12s;pointer-events:none;z-index:2}
+.gap.cut:hover .ln,.gap.cut:hover .lb,.gap.cut:focus-visible .ln,.gap.cut:focus-visible .lb,.gap.arm .ln,.gap.arm .lb{opacity:1} .gap.drop .ln{opacity:1;background:var(--gd);width:4px;margin-left:-2px} .gap.nocut{cursor:default}
+.dot{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;border-radius:50%;flex:none} .di{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+.side{position:fixed;top:0;right:0;bottom:0;width:400px;max-width:100vw;z-index:35;transform:translateX(105%);visibility:hidden;transition:transform .32s cubic-bezier(.2,.8,.2,1),visibility 0s .32s;background:color-mix(in srgb,var(--sf) 90%,transparent);backdrop-filter:blur(20px) saturate(160%);-webkit-backdrop-filter:blur(20px) saturate(160%);border-left:1px solid var(--ln);box-shadow:-12px 0 40px rgba(15,25,40,.14);display:flex;flex-direction:column} .side.on{transform:none;visibility:visible;transition-delay:0s}
+@media (max-width:860px){.stp{flex-direction:column;align-items:stretch}.stg{flex-direction:row;width:auto;text-align:left;align-items:center}.con{width:4px;min-width:0;height:22px;flex:none;margin:2px 0 2px 12px}.con>div{width:100%!important;height:var(--p)!important}.minw{min-width:0!important}.drow{grid-template-columns:minmax(0,1fr) 36px!important;row-gap:0!important}.drow>:nth-child(3){grid-column:1/-1}.drow>:nth-child(4){grid-column:1/-1}.dot{width:44px;height:44px}.di{width:20px;height:20px}.hide-s{display:none!important}.wrap-s{flex-wrap:wrap}.side{top:auto;left:0;width:auto;height:78vh;border-left:0;border-top:1px solid var(--ln);border-radius:16px 16px 0 0;transform:translateY(105%)}.side.on{transform:none}}
+@media (prefers-reduced-motion:reduce){.fade,.sk,.spin{animation:none}button:active{transform:none}.side{transition:opacity .2s}}
+@media (prefers-reduced-transparency:reduce){.side{background:var(--sf);backdrop-filter:none}}
+a{color:var(--nv)}a:hover{color:var(--gd)}
+.x{display:grid;grid-template-columns:264px minmax(0,1fr)} .ct{min-width:0}
+.sb{background:var(--sbg);color:#e8eef5;padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:700;font-size:16px;letter-spacing:-.01em} .bm{width:30px;height:30px;border-radius:7px;background:#c8892b;color:var(--sbg);display:grid;place-items:center;font-weight:800;font-size:13px}
+.sp{padding:10px;border:1px solid rgb(255 255 255/.09);border-radius:9px;font-size:14px} .sp small,.nh{display:block;color:#9fb1c5;font-size:11px;text-transform:uppercase;letter-spacing:.06em} .nh{padding:0 10px 6px}
+.nv{display:flex;flex-direction:column;gap:2px} .nv a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#e8eef5;text-decoration:none;font-size:14px} .nv a:hover{background:rgb(255 255 255/.06);color:#e8eef5} .nv a[aria-current=page]{background:var(--sbg2);box-shadow:inset 3px 0 0 #c8892b}
+.nn{width:22px;height:22px;border-radius:50%;border:1px solid rgb(255 255 255/.09);display:grid;place-items:center;font-size:11px;color:#9fb1c5} .sf{margin-top:auto;font-size:12px;color:#9fb1c5;padding:0 10px;display:flex;align-items:center;gap:8px}
+@media (max-width:860px){.x{grid-template-columns:1fr}.sb{position:static;height:auto;overflow:visible;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;gap:12px}.sp,.sf,.nh{display:none}.nv{flex-direction:row}}
+</style>
+</helmet>
+<div class="x">
+<aside class="sb">
+<div class="brand"><span class="bm">§</span>paragraph82b</div>
+<div class="sp"><small>Projekt</small>Musterbau GmbH · Prüfung 2026</div>
+<nav class="nv" aria-label="Prüfablauf"><div class="nh">Prüfablauf</div><a href="Main.dc.html"><span class="nn">1</span>Unterlagen hochladen</a><a href="Verarbeitung.dc.html" aria-current="page"><span class="nn">2</span>Verarbeitung und Ablage</a></nav>
+<div class="sf"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{liveDot}}"></span>{{liveLabel}}</div>
+</aside>
+<div class="ct">
+<div style="position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--bg) 72%, color-mix(in srgb, var(--bg) 0%, transparent))">
+<div class="wrap-s" style="max-width: 1180px; margin: 0 auto; padding: 16px 24px 14px; display: flex; align-items: center; justify-content: flex-end; gap: 8px">
+<button onClick="{{toggleHist}}" aria-expanded="{{hist}}" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--ln); background: var(--sf); font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>Verlauf<span class="hide-s" style="font-size: 11px; padding: 1px 6px; border-radius: 99px; background: var(--s2t); color: var(--s2); font-weight: 600">Slice 2</span></button>
+<sc-if value="{{hasWaiting}}" hint-placeholder-val="{{false}}">
+<span class="fade" style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gdx); background: var(--gdt); padding: 4px 10px; border-radius: 99px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{{waitingLabel}}</span>
+</sc-if>
+<button onClick="{{apply}}" disabled="{{applyDisabled}}" style="border: 0; border-radius: 8px; padding: 9px 14px; background: var(--nv); color: var(--sf); font-weight: 600; font-size: 14px">Änderungen anwenden</button>
+</div>
+<div aria-live="polite" style="position: absolute; top: calc(100% + 8px); right: 24px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; width: min(440px, calc(100vw - 32px)); pointer-events: none">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="0">
+<div class="fade" role="{{m.role}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{m.leave}}" style="pointer-events: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--sf); border: 1px solid {{m.border}}; border-radius: 12px; box-shadow: 0 12px 36px rgba(15,25,40,.2); padding: 10px 8px 10px 14px; font-size: 14px; max-width: 100%; box-sizing: border-box">
+<span style="flex: 1; min-width: 180px; color: {{m.color}}">{{m.text}}</span>
+<sc-if value="{{m.hasBtn}}" hint-placeholder-val="{{false}}"><button onClick="{{m.act}}" style="border: 0; background: var(--nv); color: var(--sf); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600">{{m.btn}}</button></sc-if>
+<button onClick="{{m.close}}" aria-label="Meldung schließen" style="border: 0; background: none; border-radius: 6px; padding: 4px 8px; font-size: 16px; color: var(--mu)">×</button>
+</div>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{offline}}" hint-placeholder-val="{{false}}">
+<div class="fade" role="status" style="background: var(--sf2); border-bottom: 1px solid var(--ln); color: var(--mu); font-size: 13px; text-align: center; padding: 6px 16px">Keine Verbindung. Wird automatisch wiederhergestellt …</div>
+</sc-if>
+
+<main style="max-width: 1180px; margin: 0 auto; padding: 4px 24px 150px; display: flex; flex-direction: column; gap: 20px; position: relative">
+<div class="wrap-s" style="display: flex; align-items: flex-end; gap: 16px">
+<div style="flex: 1; min-width: 240px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 700">Verarbeitung</h1>
+<p class="mono" style="margin: 6px 0 0; color: var(--mu); font-size: 13px">{{kpi}}</p>
+</div>
+<button onClick="{{startRun}}" disabled="{{simRunning}}" style="border: 0; border-radius: 8px; padding: 10px 16px; background: var(--gd); color: #13263B; font-weight: 650; font-size: 14px">{{runLabel}}</button>
+</div>
+
+<section aria-label="Stand der Verarbeitung" style="background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; padding: 22px 56px 22px 24px; position: relative">
+<div style="position: absolute; top: 10px; right: 10px">
+<button onClick="{{toggleStageMenu}}" aria-label="Entwicklung: Stufen zurücksetzen" aria-haspopup="menu" aria-expanded="{{stageMenuOpen}}" class="ghost" style="border: 0; background: none; border-radius: 8px; width: 36px; height: 36px; color: var(--mu); font-size: 18px; line-height: 1">⋯</button>
+<sc-if value="{{stageMenuOpen}}" hint-placeholder-val="{{false}}"><div role="menu" class="fade" style="position: absolute; top: calc(100% + 4px); right: 0; transform-origin: top right; z-index: 6; background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,40,.18); padding: 4px; min-width: 280px; text-align: left"><div style="padding: 6px 10px 4px; font-size: 12px; color: var(--mu)">Nur Entwicklung · Ihre Korrekturen bleiben</div><sc-for list="{{stages}}" as="g" hint-placeholder-count="4"><button role="menuitem" onClick="{{g.reset}}" class="ghost" style="display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; font-size: 14px">{{g.resetLabel}}</button></sc-for></div></sc-if>
+</div>
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}"><div style="display: flex; gap: 24px; align-items: center"><div class="sk" style="width: 28px; height: 28px; border-radius: 50%"></div><div class="sk" style="flex: 1; height: 4px"></div><div class="sk" style="width: 28px; height: 28px; border-radius: 50%"></div><div class="sk" style="flex: 1; height: 4px"></div><div class="sk" style="width: 28px; height: 28px; border-radius: 50%"></div><div class="sk" style="flex: 1; height: 4px"></div><div class="sk" style="width: 28px; height: 28px; border-radius: 50%"></div></div></sc-if>
+<sc-if value="{{notLoading}}" hint-placeholder-val="{{true}}">
+<ol class="stp" style="list-style: none; margin: 0; padding: 0">
+<sc-for list="{{stages}}" as="g" hint-placeholder-count="4">
+<li class="stg" style="position: relative">
+<div style="position: relative; width: 28px; height: 28px; flex: none">
+<sc-if value="{{g.done}}" hint-placeholder-val="{{true}}"><div style="width: 28px; height: 28px; border-radius: 50%; background: var(--ok); display: flex; align-items: center; justify-content: center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--sf)" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></div></sc-if>
+<sc-if value="{{g.running}}" hint-placeholder-val="{{false}}"><div style="width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--ln); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--nv)">{{g.num}}<svg class="spin" width="28" height="28" viewBox="0 0 28 28" style="position: absolute; inset: 0" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="none" stroke="var(--nv)" stroke-width="2" stroke-dasharray="22 60" stroke-linecap="round"></circle></svg></div></sc-if>
+<sc-if value="{{g.waiting}}" hint-placeholder-val="{{false}}"><div style="width: 28px; height: 28px; border-radius: 50%; background: var(--sf2); box-shadow: inset 0 0 0 1px var(--ln); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: var(--mu)">{{g.num}}</div></sc-if>
+</div>
+<div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
+<div style="font-weight: 600; font-size: 14px; line-height: 1.3">{{g.label}}</div>
+<div class="mono" style="font-size: 12px; color: var(--mu)">{{g.val}}</div>
+<sc-if value="{{g.hasFail}}" hint-placeholder-val="{{false}}"><div style="font-size: 12px; color: var(--er)">{{g.fail}}</div></sc-if>
+</div>
+</li>
+<sc-if value="{{g.hasBar}}" hint-placeholder-val="{{true}}"><li class="con" aria-hidden="true"><div style="--p: {{g.barPct}}%; height: 100%; width: var(--p); background: {{g.barColor}}; border-radius: 99px; transition: width .4s ease-out, height .4s ease-out"></div></li></sc-if>
+</sc-for>
+</ol>
+</sc-if>
+</section>
+
+<section aria-label="Dokumente" style="background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; overflow: visible">
+<div class="wrap-s" style="padding: 16px 20px; border-bottom: 1px solid var(--ln); display: flex; align-items: center; gap: 12px">
+<h2 style="margin: 0; font-size: 18px; letter-spacing: -0.01em">Dokumente</h2>
+<span style="font-size: 13px; color: var(--mu); flex: 1; min-width: 200px">Dokument öffnen: Seiten. Zwischen zwei Seiten klicken: trennen. Seiten ziehen: verschieben <span style="font-size: 11px; padding: 1px 6px; border-radius: 99px; background: var(--s2t); color: var(--s2); font-weight: 600">Slice 2</span></span>
+<button onClick="{{toggleSelMode}}" aria-pressed="{{selMode}}" style="border: 1px solid var(--ln); background: {{selModeBg}}; border-radius: 8px; padding: 6px 12px; font-size: 13px">Auswählen</button>
+<button onClick="{{toggleByBatch}}" role="switch" aria-checked="{{byBatch}}" style="display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 2px; font-size: 13px; color: var(--tx); min-height: 32px"><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 99px; background: {{switchBg}}; position: relative; transition: background .2s; flex: none"><span style="position: absolute; top: 2px; left: {{knobLeft}}px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .2s"></span></span>Nach Stapel</button>
+</div>
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}"><div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 14px"><div class="sk" style="height: 14px; width: 30%"></div><div class="sk" style="height: 14px; width: 66%"></div><div class="sk" style="height: 14px; width: 58%"></div><div class="sk" style="height: 14px; width: 61%"></div></div></sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><div style="padding: 40px 20px; text-align: center; color: var(--mu)">Noch keine Dokumente. Sie entstehen, sobald die Verarbeitung läuft. <a href="Main.dc.html">Unterlagen hochladen</a></div></sc-if>
+<sc-if value="{{error}}" hint-placeholder-val="{{false}}"><div role="alert" style="margin: 16px 20px; padding: 12px 14px; border-radius: 8px; background: var(--ert); color: var(--er); display: flex; align-items: center; gap: 12px; font-size: 14px">Die Dokumente konnten nicht geladen werden.<button onClick="{{retry}}" style="border: 1px solid currentColor; background: none; color: var(--er); border-radius: 8px; padding: 5px 10px; font-size: 13px">Erneut versuchen</button></div></sc-if>
+<sc-if value="{{showList}}" hint-placeholder-val="{{true}}">
+<div style="overflow-x: auto">
+<div class="minw" style="min-width: 640px">
+<div class="hide-s" style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 230px 190px; gap: 12px; padding: 8px 20px; font-size: 12px; color: var(--mu); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--ln)"><span>Dokument</span><span>Seiten</span><span>Quelle</span><span>Zustand</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<sc-if value="{{r.isBatch}}" hint-placeholder-val="{{true}}"><sc-if value="{{r.spacer}}" hint-placeholder-val="{{false}}"><div aria-hidden="true" style="height: 14px; background: var(--bg); border-top: 1px solid var(--ln)"></div></sc-if><div style="padding: 10px 20px; background: var(--sf2); border-top: {{r.btop}}; font-size: 13px; font-weight: 650; display: flex; gap: 8px; align-items: baseline"><span style="text-transform: uppercase; letter-spacing: .05em; font-size: 12px; color: var(--tx)">{{r.label}}</span><span style="font-weight: 400; color: var(--mu)">{{r.sub}}</span><span style="margin-left: auto; font-weight: 400; color: var(--mu); font-size: 12px">{{r.count}}</span></div></sc-if>
+<sc-if value="{{r.isDoc}}" hint-placeholder-val="{{false}}">
+<div class="drow" onDragOver="{{r.dragOver}}" onDragEnter="{{r.dragEnter}}" onDragLeave="{{r.dragLeave}}" onDrop="{{r.drop}}" style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 230px 190px; gap: 12px; align-items: center; padding: 0 20px 0 {{r.pad}}px; border-top: 1px solid var(--ln); box-shadow: inset {{r.edge}} 0 0 0 var(--gd); background: {{r.bg}}; transition: background .15s">
+<div style="display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; padding: 2px 0"><button onClick="{{r.toggle}}" aria-expanded="{{r.open}}" style="display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 11px 0; text-align: left; font-size: 15px; min-width: 0; flex: 1 1 auto"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="transform: rotate({{r.rot}}deg); transition: transform .2s; flex: none"><path d="M9 6l6 6-6 6"></path></svg><sc-if value="{{r.attach}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--gdt); color: var(--gdx); font-weight: 600; flex: none">Beilage</span></sc-if><span style="font-weight: {{r.weight}}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.title}}</span><sc-if value="{{r.kidBadge}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; padding: 1px 6px; border-radius: 4px; background: var(--gdt); color: var(--gdx); font-weight: 600; flex: none">{{r.kidBadge}}</span></sc-if><sc-if value="{{r.batchTag}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--ln); color: var(--mu); font-weight: 500; flex: none">{{r.batchTag}}</span></sc-if></button><sc-if value="{{r.showJoin}}" hint-placeholder-val="{{false}}"><button class="fade"  onClick="{{r.join}}" style="display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--ln); background: var(--sf); border-radius: 8px; padding: 3px 9px; font-size: 12px; white-space: nowrap; flex: none"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 19V9M7 13l5-5 5 5"></path><path d="M5 4h14"></path></svg>Mit vorigem zusammenführen</button></sc-if></div>
+<span class="mono" style="font-size: 14px">{{r.count}}</span>
+<span class="mono" title="{{r.source}}" style="font-size: 12px; color: var(--mu); display: flex; flex-direction: column; min-width: 0; line-height: 1.35"><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.srcFile}}</span><span>{{r.srcRange}}</span></span>
+<span style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 13px; position: relative">
+<sc-if value="{{r.unsure}}" hint-placeholder-val="{{false}}"><span style="color: var(--gdx)">Grenze bitte prüfen</span></sc-if>
+<sc-if value="{{r.userSplit}}" hint-placeholder-val="{{false}}"><button onClick="{{r.openBm}}" aria-haspopup="menu" style="display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--gd); background: var(--gdt); color: var(--gdx); border-radius: 99px; padding: 1px 8px; font-size: 12px"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M12 3v18"></path></svg>Ihre Trennung</button></sc-if>
+<sc-if value="{{r.ghost}}" hint-placeholder-val="{{false}}"><span style="color: var(--mu)">leer · wird beim Anwenden entfernt</span></sc-if>
+<sc-if value="{{r.hasWaiting}}" hint-placeholder-val="{{false}}"><span style="color: var(--gdx)">{{r.waitingLabel}}</span></sc-if>
+<sc-if value="{{r.isDropHint}}" hint-placeholder-val="{{false}}"><span style="color: var(--gdx); font-weight: 600">hier ablegen</span></sc-if>
+<sc-if value="{{r.bmOpen}}" hint-placeholder-val="{{false}}"><div role="menu" class="fade" style="position: absolute; top: 100%; right: 0; z-index: 6; background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,40,.18); padding: 4px; min-width: 260px"><button role="menuitem" onClick="{{r.resetBorder}}" class="ghost" style="display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; font-size: 14px">Trennung: Vorschlag (keine Trennung)</button></div></sc-if>
+</span>
+</div>
+</sc-if>
+<sc-if value="{{r.isStrip}}" hint-placeholder-val="{{false}}">
+<div style="padding: 10px 20px 18px {{r.pad}}px; background: var(--sf2); border-top: 1px solid var(--ln)">
+<div style="display: flex; flex-wrap: wrap; align-items: stretch; row-gap: 12px">
+<sc-for list="{{r.items}}" as="it" hint-placeholder-count="4">
+<sc-if value="{{it.isGap}}" hint-placeholder-val="{{false}}">
+<div style="position: relative; display: flex">
+<button class="{{it.cls}}" onClick="{{it.click}}" onPointerDown="{{it.pdown}}" onDragOver="{{it.dragOver}}" onDragLeave="{{it.dragLeave}}" onDrop="{{it.drop}}" aria-label="{{it.aria}}" tabindex="{{it.tab}}"><span class="ln" style="opacity: {{it.lineOpacity}}; background: {{it.lineColor}}"></span><span class="lb">Hier trennen</span></button>
+<sc-if value="{{it.joined}}" hint-placeholder-val="{{false}}"><button onClick="{{it.openBm}}" aria-haspopup="menu" title="Ihre Zusammenführung" style="position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--gd); color: #13263B; padding: 0; font-size: 11px; font-weight: 800; z-index: 3">+</button></sc-if>
+<sc-if value="{{it.bmOpen}}" hint-placeholder-val="{{false}}"><div role="menu" class="fade" style="position: absolute; top: 100%; left: 0; z-index: 7; background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,40,.18); padding: 4px; min-width: 270px"><button role="menuitem" onClick="{{it.resetBorder}}" class="ghost" style="display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; font-size: 14px">Trennung: Vorschlag (neues Dokument)</button></div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{it.isCard}}" hint-placeholder-val="{{true}}">
+<div draggable="{{it.draggable}}" onDragStart="{{it.dragStart}}" onDragEnd="{{it.dragEnd}}" style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 84px; opacity: {{it.opacity}}; transition: opacity .15s">
+<button onClick="{{it.select}}" aria-pressed="{{it.selected}}" aria-label="{{it.aria}}" style="width: 72px; height: 94px; border-radius: 5px; background: var(--pp); border: 0; box-shadow: {{it.cardShadow}}; padding: 10px 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 5px; position: relative; cursor: grab">
+<span style="height: 5px; width: 62%; background: #C9D1DC; border-radius: 2px"></span><span style="height: 3px; background: #DDE3EA; border-radius: 2px"></span><span style="height: 3px; background: #DDE3EA; border-radius: 2px"></span><span style="height: 3px; width: 80%; background: #DDE3EA; border-radius: 2px"></span><span style="height: 3px; background: #DDE3EA; border-radius: 2px"></span>
+<span class="mono" style="margin-top: auto; align-self: center; font-size: 10px; color: #5F6C7B">{{it.no}}</span>
+<sc-if value="{{it.showCheck}}" hint-placeholder-val="{{false}}"><span style="position: absolute; top: 4px; right: 4px; width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--nv); background: {{it.checkBg}}"></span></sc-if>
+</button>
+<sc-if value="{{it.waiting}}" hint-placeholder-val="{{false}}"><span title="Wartet auf „Änderungen anwenden“" style="position: absolute; top: -6px; left: 0; width: 18px; height: 18px; border-radius: 50%; background: var(--gd); color: #13263B; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l2.5 1.5"></path></svg></span></sc-if>
+<div style="display: flex; align-items: center; gap: 2px; max-width: 84px">
+<button class="dot" onClick="{{it.openMenu}}" aria-label="{{it.dotAria}}" aria-haspopup="menu" title="{{it.dotAria}}"><span class="di" style="background: {{it.bg}}; border: {{it.border}}; box-shadow: {{it.ring}}">
+<sc-if value="{{it.isP}}" hint-placeholder-val="{{true}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--sf)" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+<sc-if value="{{it.isK}}" hint-placeholder-val="{{false}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#13263B" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></sc-if>
+<sc-if value="{{it.isD}}" hint-placeholder-val="{{false}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--sf)" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+<sc-if value="{{it.isF}}" hint-placeholder-val="{{false}}"><span style="color: var(--sf); font-weight: 800; font-size: 11px; line-height: 1">!</span></sc-if>
+</span></button>
+<span style="font-size: 11px; color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.label}}</span>
+<sc-if value="{{it.moved}}" hint-placeholder-val="{{false}}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--gdx)" stroke-width="2.6" stroke-linecap="round" aria-label="verschoben" role="img" style="flex: none"><path d="M5 12h13M13 6l6 6-6 6"></path></svg></sc-if>
+</div>
+<sc-if value="{{it.hasAtt}}" hint-placeholder-val="{{false}}"><button onClick="{{it.openAtt}}" aria-haspopup="dialog" style="border: 0; background: var(--gdt); color: var(--gdx); border-radius: 99px; padding: 1px 7px; font-size: 11px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--gd)">Position prüfen</button></sc-if>
+<sc-if value="{{it.note}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; color: var(--mu); text-align: center; line-height: 1.3">{{it.note}}</span></sc-if>
+<sc-if value="{{it.attOpen}}" hint-placeholder-val="{{false}}"><div role="dialog" class="fade" style="position: absolute; top: 100%; left: -10px; z-index: 7; background: var(--sf); border: 1px solid var(--gd); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,40,.18); padding: 10px 12px; width: 240px; font-size: 13px; display: flex; flex-direction: column; gap: 8px"><span>{{it.attText}}</span><span style="display: flex; gap: 6px"><sc-if value="{{it.attHasFix}}" hint-placeholder-val="{{false}}"><button onClick="{{it.attFix}}" style="border: 0; background: var(--nv); color: var(--sf); border-radius: 6px; padding: 5px 10px; font-size: 13px; font-weight: 600">Dorthin</button></sc-if><button onClick="{{it.attOk}}" style="border: 1px solid var(--ln); background: var(--sf); border-radius: 6px; padding: 5px 10px; font-size: 13px">Passt so</button></span></div></sc-if>
+<sc-if value="{{it.menuOpen}}" hint-placeholder-val="{{false}}"><div role="menu" class="fade" style="position: absolute; top: calc(100% - 6px); left: -10px; z-index: 7; background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,40,.18); padding: 4px; min-width: 260px"><sc-for list="{{it.options}}" as="o" hint-placeholder-count="3"><button role="menuitem" onClick="{{o.pick}}" class="ghost" style="display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; font-size: 14px; font-weight: {{o.weight}}"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{o.color}}; flex: none"></span>{{o.label}}</button></sc-for></div></sc-if>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{r.isFreeHead}}" hint-placeholder-val="{{false}}"><div class="drow" style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 230px 190px; gap: 12px; align-items: center; padding: 0 20px; border-top: 1px solid var(--ln); background: var(--sf); color: var(--mu)"><button onClick="{{r.toggle}}" aria-expanded="{{r.open}}" style="display: flex; align-items: center; gap: 8px; border: 0; background: none; padding: 11px 0; text-align: left; font-size: 15px; color: var(--mu); min-width: 0"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="transform: rotate({{r.rot}}deg); transition: transform .2s; flex: none"><path d="M9 6l6 6-6 6"></path></svg><span style="font-style: italic">Ohne Dokument</span></button><span class="mono" style="font-size: 14px">{{r.count}}</span><span style="font-size: 12px">{{r.sub}}</span><span></span></div></sc-if>
+<sc-if value="{{r.isFree}}" hint-placeholder-val="{{false}}">
+<div style="padding: 10px 20px 14px 40px; display: flex; flex-wrap: wrap; gap: 14px; background: var(--sf2); border-top: 1px solid var(--ln)">
+<sc-for list="{{r.items}}" as="it" hint-placeholder-count="2">
+<div draggable="{{it.draggable}}" onDragStart="{{it.dragStart}}" onDragEnd="{{it.dragEnd}}" style="display: flex; align-items: center; gap: 10px; padding: 6px 10px 6px 6px; border: 1px solid var(--ln); border-radius: 8px; background: var(--sf); opacity: {{it.opacity}}; cursor: {{it.cursor}}">
+<div style="width: 34px; height: 44px; border-radius: 3px; background: var(--pp); box-shadow: 0 0 0 1px var(--ln); opacity: {{it.paperOpacity}}"></div>
+<span class="di" style="background: {{it.bg}}; border: {{it.border}}"><sc-if value="{{it.isD}}" hint-placeholder-val="{{false}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--sf)" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if><sc-if value="{{it.isF}}" hint-placeholder-val="{{false}}"><span style="color: var(--sf); font-weight: 800; font-size: 11px">!</span></sc-if></span>
+<span style="display: flex; flex-direction: column; line-height: 1.3"><span style="font-size: 13px">{{it.label}}</span><span style="font-size: 12px; color: var(--mu)">{{it.reason}}</span></span>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</section>
+<div style="position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 99px; background: #1A1A1A; color: #FFFFFF; font: 12px/1 system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.35); border: 1px solid #3A3A3A">
+<span style="padding: 0 8px; color: #BBBBBB">Prototyp · Zustand</span>
+<sc-for list="{{states}}" as="s" hint-placeholder-count="5"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="border: 0; border-radius: 99px; padding: 6px 10px; background: {{s.bg}}; color: #FFFFFF; font-size: 12px">{{s.label}}</button></sc-for>
+</div></main>
+
+<sc-if value="{{hasSel}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 30; display: flex; align-items: center; gap: 10px; background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; box-shadow: 0 12px 36px rgba(15,25,40,.2); padding: 8px 10px 8px 16px; font-size: 14px; max-width: calc(100vw - 32px); flex-wrap: wrap">
+<b>{{selLabel}}</b>
+<div style="position: relative">
+<button onClick="{{toggleMoveMenu}}" aria-haspopup="menu" style="border: 0; background: var(--nv); color: var(--sf); border-radius: 8px; padding: 7px 12px; font-size: 14px; font-weight: 600">Verschieben nach …</button>
+<sc-if value="{{moveMenu}}" hint-placeholder-val="{{false}}"><div role="menu" class="fade" style="position: absolute; bottom: calc(100% + 8px); left: 0; transform-origin: bottom left; z-index: 31; background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; box-shadow: 0 12px 36px rgba(15,25,40,.2); padding: 4px; width: 320px; max-height: 340px; overflow: auto"><sc-for list="{{targets}}" as="t" hint-placeholder-count="5"><button role="menuitem" onClick="{{t.pick}}" class="ghost" style="display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; font-size: 14px"><span>{{t.title}}</span><span style="color: var(--mu); font-size: 12px">{{t.sub}}</span></button></sc-for></div></sc-if>
+</div>
+<button onClick="{{clearSel}}" style="border: 1px solid var(--ln); background: var(--sf); border-radius: 8px; padding: 7px 12px; font-size: 14px">Auswahl aufheben</button>
+</div>
+</sc-if>
+
+
+
+<aside class="{{sideCls}}" aria-label="Verlauf" aria-hidden="{{histHidden}}">
+<div style="display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--ln)">
+<h2 style="margin: 0; font-size: 17px; flex: 1">Verlauf <span style="font-size: 11px; padding: 1px 6px; border-radius: 99px; background: var(--s2t); color: var(--s2); font-weight: 600; vertical-align: middle">Slice 2</span></h2>
+<button onClick="{{toggleHist}}" aria-label="Verlauf schließen" style="border: 0; background: var(--sf2); border-radius: 8px; width: 32px; height: 32px; font-size: 16px">×</button>
+</div>
+<div style="overflow: auto; flex: 1; padding: 8px 10px 24px">
+<sc-if value="{{histEmpty}}" hint-placeholder-val="{{false}}"><p style="color: var(--mu); font-size: 14px; padding: 12px 8px; margin: 0">Noch keine Änderungen. Ändern Sie eine Einstufung, trennen Sie ein Dokument oder verschieben Sie Seiten.</p></sc-if>
+<sc-for list="{{hItems}}" as="h" hint-placeholder-count="3">
+<sc-if value="{{h.sep}}" hint-placeholder-val="{{false}}"><div style="display: flex; align-items: center; gap: 8px; margin: 10px 8px; font-size: 12px; color: var(--ok)"><span style="flex: 1; height: 1px; background: var(--ln)"></span>{{h.label}}<span style="flex: 1; height: 1px; background: var(--ln)"></span></div></sc-if>
+<sc-if value="{{h.step}}" hint-placeholder-val="{{true}}">
+<div class="fade" style="display: flex; gap: 10px; padding: 10px 8px; border-radius: 8px; background: {{h.bg}}; opacity: {{h.opacity}}">
+<span style="width: 26px; height: 26px; border-radius: 50%; background: var(--sf2); display: flex; align-items: center; justify-content: center; flex: none; font-size: 13px; color: var(--mu)">{{h.icon}}</span>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 14px; text-decoration: {{h.deco}}">{{h.label}}</span>
+<span style="font-size: 12px; color: var(--mu)">{{h.meta}}</span>
+<span style="font-size: 12px; font-weight: 600; color: {{h.chipColor}}">{{h.chip}}</span>
+</div>
+<sc-if value="{{h.canUndo}}" hint-placeholder-val="{{true}}"><button onClick="{{h.undo}}" style="align-self: flex-start; border: 1px solid var(--ln); background: var(--sf); border-radius: 8px; padding: 4px 10px; font-size: 13px">Rückgängig</button></sc-if>
+</div>
+<sc-if value="{{h.confirm}}" hint-placeholder-val="{{false}}"><div class="fade" role="alertdialog" style="margin: 4px 8px 10px; padding: 12px; border-radius: 10px; border: 1px solid var(--gd); background: var(--gdt); font-size: 13px; display: flex; flex-direction: column; gap: 8px"><span>{{h.confirmText}}</span><span style="display: flex; gap: 6px"><button onClick="{{h.confirmYes}}" style="border: 0; background: var(--nv); color: var(--sf); border-radius: 6px; padding: 5px 10px; font-size: 13px; font-weight: 600">{{h.confirmBtn}}</button><button onClick="{{h.confirmNo}}" style="border: 1px solid var(--ln); background: var(--sf); border-radius: 6px; padding: 5px 10px; font-size: 13px">Abbrechen</button></span></div></sc-if>
+</sc-if>
+</sc-for>
+</div>
+</aside>
+
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+const CL = { p: 'Aktenseite', k: 'Beilage', d: 'Verwerfen' };
+const PL = { p: 'Aktenseiten', k: 'Beilagen', d: 'verworfene Seiten' };
+const CC = { p: 'var(--nv)', k: 'var(--gd)', d: 'var(--dc)' };
+const P = {};
+const pg = (id, file, fp, c, no, o) => { P[id] = { id, file, fp, c, no, ...(o || {}) }; };
+const F1 = 'Bescheid_Betriebsanlage_2019.pdf', F2 = 'Änderungsbescheid_2021.pdf', F3 = 'Verhandlungsschrift_2021.pdf', F4 = 'Prüfbericht_Elektro.pdf', F5 = 'Wartungsvertrag.pdf';
+const SHORT = { [F1]: 'Bescheid 2019', [F2]: 'Änderung 2021', [F3]: 'Verhandlung', [F4]: 'Prüfbericht', [F5]: 'Wartung' };
+pg('a1', F1, 1, 'p', 1, { t: 'Betriebsanlagenbescheid 2019', sb: true }); pg('a2', F1, 2, 'p', 2); pg('a4', F1, 3, 'p', 4); pg('a5', F1, 4, 'p', 5);
+pg('k1', F1, 5, 'k', null, { t: 'Lageplan', sb: true });
+pg('b1', F2, 1, 'p', 1, { t: 'Änderungsbescheid 2021', sb: true }); pg('b2', F2, 2, 'p', 2); pg('b3', F2, 3, 'd', null, { why: 'Irrelevant' });
+pg('c1', F3, 1, 'p', 1, { t: 'Verhandlungsschrift 2021', sb: true }); pg('c2', F3, 2, 'p', 2);
+pg('c3', F3, 3, 'p', 3, { t: 'Verhandlungsschrift, Fortsetzung', sb: true, unsure: true }); pg('c4', F3, 4, 'p', 4);
+pg('c5', F3, 5, 'f', null, { why: 'Auslesen fehlgeschlagen' });
+['e1', 'e2', 'e3', 'e4', 'e5'].forEach((id, i) => pg(id, F4, i + 1, 'p', i + 1, i === 0 ? { t: 'Prüfbericht Elektro 2026', sb: true } : {}));
+pg('g1', 'IMG_2041.jpg', 1, 'p', null, { t: 'Foto: Typenschild', sb: true });
+pg('g3', 'IMG_2043.jpg', 1, 'p', 3, { t: 'Bescheid, einzelne Seite', sb: true, unsure: true });
+pg('h1', F5, 1, 'p', 1, { t: 'Wartungsvertrag', sb: true }); pg('h2', F5, 2, 'p', 2); pg('h3', F5, 3, 'p', 3);
+pg('q1', 'IMG_2044.jpg', 1, 'k', null, { t: 'Fotos der Anlage', sb: true }); pg('q2', 'IMG_2045.jpg', 1, 'k', null);
+pg('i6', 'IMG_2046.jpg', 1, 'u', null, { why: 'Noch nicht ausgelesen' }); pg('i7', 'IMG_2047.jpg', 1, 'd', null, { why: 'Irrelevant' });
+const ORDER = ['#1', 'a1', 'a2', 'a4', 'a5', 'k1', 'b1', 'b2', 'c1', 'c2', 'c3', 'c4', '#2', 'e1', 'e2', 'e3', 'e4', 'e5', 'g1', 'g3', 'h1', 'h2', 'h3', 'q1', 'q2'];
+const FREE = { 1: ['b3', 'c5'], 2: ['i6', 'i7'] };
+const BATCH = { 1: 'Stapel 1 · Upload vom 02.12.2026', 2: 'Stapel 2 · Upload vom 14.12.2026' };
+const short = (id) => SHORT[P[id].file] || P[id].file.replace(/\.[a-z]+$/i, '');
+const lbl = (id) => short(id) + ' · S. ' + P[id].fp;
+const STATES = [['normal', 'Normal'], ['loading', 'Laden'], ['empty', 'Leer'], ['error', 'Fehler'], ['offline', 'Offline']];
+const STAGES = [['Dateien in Seiten zerlegen', 412, 0, 412], ['Auslesen und Einstufen', 412, 3, 286], ['Für die Suche aufbereiten', 412, 0, 150], ['Dokumente bilden', 412, 0, 96]];
+const RATE = [24, 4, 6, 7];
+const clock = () => { const d = new Date(); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const snap = (s) => ({ order: [...s.order], free: { 1: [...s.free[1]], 2: [...s.free[2]] }, cls: { ...s.cls }, ub: { ...s.ub }, mb: { ...s.mb }, mv: { ...s.mv }, att: { ...s.att } });
+const INIT = { order: ORDER, free: FREE, cls: {}, ub: {}, mb: {}, mv: {}, att: {} };
+class Component extends DCLogic {
+  state = { ...snap(INIT), ap: snap(INIT), steps: [], ghosts: [], open: { a1: true, g3: false }, sel: [], last: null, selMode: false, dm: null, bm: null, am: null, moveMenu: false, msgs: [], hist: false, confirm: null, armed: null, touch: false, drag: null, dropKey: null, t: 0, base: STAGES.map((x) => x[3]), t0: [0, 0, 0, 0], stageMenu: null, vs: 'normal', nid: 1, byBatch: (() => { try { return localStorage.getItem('t86.byBatch') !== '0'; } catch (x) { return true; } })() };
+  componentDidMount() { this.sim(); }
+  componentWillUnmount() { clearInterval(this.ti); clearTimeout(this.tt); clearTimeout(this.ho); }
+  sim() { this.setState({ t: 0, base: STAGES.map((x) => x[3]), t0: [0, 0, 0, 0] }); this.tick(); }
+  tick() { clearInterval(this.ti); this.ti = setInterval(() => { const t = this.state.t + 1; this.setState({ t }); if (this.stageVals(this.state).every((v, i) => v >= STAGES[i][1])) clearInterval(this.ti); }, 400); }
+  stageVals(s) { const out = []; STAGES.forEach(([, total], i) => { let v = Math.min(total, s.base[i] + Math.max(0, s.t - s.t0[i]) * RATE[i]); if (i > 0) v = Math.min(v, out[i - 1]); out.push(v); }); return out; }
+  resetFrom(i) { const s = this.state; const base = s.base.map((b, j) => (j >= i ? 0 : this.stageVals(s)[j])); const t0 = s.t0.map((x, j) => (j >= i ? s.t : s.t)); this.setState({ base, t0, stageMenu: null }); this.tick(); this.say('Ab „' + STAGES[i][0] + '“ zurückgesetzt. Ihre Korrekturen bleiben.'); }
+  c(d, id) { return d.cls[id] || P[id].c; }
+  flag(d, id) { if (id in d.mb) return d.mb[id]; if (id in d.ub) return d.ub[id]; return !!P[id].sb; }
+  docs(d) {
+    const secs = []; let sec = null, doc = null, prev = null;
+    for (const id of d.order) {
+      if (id[0] === '#') { sec = { b: +id.slice(1), docs: [] }; secs.push(sec); prev = null; doc = null; continue; }
+      const c = this.c(d, id);
+      if (c === 'd' && doc) { doc.pids.push(id); continue; }
+      let start, fixed = false;
+      if (!prev) { start = true; fixed = true; } else if (this.c(d, prev) !== c) { start = true; fixed = true; } else start = this.flag(d, id);
+      if (start) { doc = { id, pids: [], kind: c, fixed, b: sec.b, fixedWhy: !prev ? 'batch' : 'class' }; sec.docs.push(doc); }
+      doc.pids.push(id); prev = id;
+    }
+    return secs;
+  }
+  docOf(secs, id) { for (const s of secs) for (const x of s.docs) if (x.pids.includes(id)) return x; return null; }
+  title(id) { return P[id].t || 'Neues Dokument ab ' + lbl(id); }
+  set(d, rec, map, id, val) { rec.diffs.push({ map, id, from: d[map][id], to: val }); if (val === undefined) delete d[map][id]; else d[map][id] = val; rec.pids.add(id); }
+  loc(d, id) { const i = d.order.indexOf(id); if (i >= 0) return { a: d.order[i - 1] }; for (const b of [1, 2]) { const j = d.free[b].indexOf(id); if (j >= 0) return { fb: b, fi: j }; } return null; }
+  rawRemove(d, rec, id) { const l = this.loc(d, id); rec.moves.push({ id, from: l }); if (l.fb) d.free[l.fb].splice(l.fi, 1); else d.order.splice(d.order.indexOf(id), 1); rec.pids.add(id); }
+  put(d, id, l) { if (l.fb) d.free[l.fb].splice(Math.min(l.fi, d.free[l.fb].length), 0, id); else { const i = d.order.indexOf(l.a); d.order.splice(i < 0 ? d.order.length : i + 1, 0, id); } }
+  lift(d, rec, id) {
+    const i = d.order.indexOf(id);
+    if (i >= 0) { const nx = d.order[i + 1], pv = d.order[i - 1]; if (nx && nx[0] !== '#' && pv && pv[0] !== '#' && this.c(d, pv) === this.c(d, id) && this.flag(d, id) && this.c(d, nx) === this.c(d, id) && !this.flag(d, nx)) this.set(d, rec, 'mb', nx, true); }
+    this.rawRemove(d, rec, id);
+  }
+  insAfter(d, rec, id, q) { d.order.splice(d.order.indexOf(q) + 1, 0, id); this.set(d, rec, 'mb', id, false); }
+  insBefore(d, rec, id, q) { const secs = this.docs(d); const doc = this.docOf(secs, q); const start = doc && doc.id === q; d.order.splice(d.order.indexOf(q), 0, id); this.set(d, rec, 'mb', id, !!start); this.set(d, rec, 'mb', q, false); }
+  viewSort(d, ids) { const k = (id) => { const i = d.order.indexOf(id); if (i >= 0) return i; return 1000 + (d.free[1].indexOf(id) + 1) * 10 + d.free[2].indexOf(id) + 1; }; return [...ids].sort((x, y) => k(x) - k(y)); }
+  newRec() { return { diffs: [], moves: [], pids: new Set() }; }
+  commit(d, rec, kind, label, where, extra) {
+    const s = this.state; const id = s.nid;
+    const st = { id, kind, label, where, time: clock(), waiting: true, undone: false, diffs: rec.diffs, moves: rec.moves, pids: [...rec.pids], ...(extra || {}) };
+    this.setState({ ...d, steps: [...s.steps, st], nid: id + 1, dm: null, bm: null, am: null });
+    return id;
+  }
+  say(text, btn, act) { this.push({ text, btn, act, kind: 'info' }); }
+  push(m) { this.mid = (this.mid || 0) + 1; const id = this.mid; this.setState({ msgs: [{ ...m, id }, ...(this.state.msgs || [])].slice(0, 3) }); this.arm(id, m.btn ? 6000 : 3000); }
+  arm(id, ms) { this.tm = this.tm || {}; clearTimeout(this.tm[id]); this.tm[id] = setTimeout(() => this.unpush(id), ms); }
+  unpush(id) { clearTimeout((this.tm || {})[id]); this.setState({ msgs: (this.state.msgs || []).filter((x) => x.id !== id) }); }
+  refuse(text, btn, act) { this.setState({ dm: null, bm: null }); this.push({ text, btn, act, kind: 'err' }); }
+  setClass(id, v) {
+    const d = snap(this.state), rec = this.newRec(); const val = v === P[id].c ? undefined : v;
+    if (d.cls[id] === val) { this.setState({ dm: null }); return; }
+    this.set(d, rec, 'cls', id, val);
+    const doc = this.docOf(this.docs(this.state), id);
+    this.commit(d, rec, 'class', val === undefined ? 'Einstufung zurück auf Vorschlag: ' + lbl(id) : lbl(id) + ' → ' + CL[v], doc ? this.title(doc.id) : '');
+  }
+  split(id) {
+    const d = snap(this.state), rec = this.newRec();
+    if (id in d.mb && d.mb[id] === false) this.set(d, rec, 'mb', id, undefined);
+    this.set(d, rec, 'ub', id, P[id].sb ? undefined : true);
+    const doc = this.docOf(this.docs(this.state), id);
+    this.commit(d, rec, 'split', 'Getrennt vor ' + lbl(id), doc ? this.title(doc.id) : '');
+  }
+  join(doc, force) {
+    const s = this.state; const id = doc.id;
+    if (doc.fixed && doc.fixedWhy === 'batch') { this.refuse('Am Beginn eines Stapels kann nicht zusammengeführt werden.', null, null); return; }
+    let pk = null;
+    if (doc.fixed) { const o = s.order; let i = o.indexOf(id) - 1; while (i >= 0 && o[i][0] !== '#' && this.c(s, o[i]) === 'd') i--; pk = this.c(s, o[i]); }
+    const change = doc.pids.filter((p) => pk && this.c(s, p) !== 'd' && this.c(s, p) !== pk);
+    if (change.length && !force) {
+      const n = change.length; const k = doc.kind;
+      this.refuse('Davor steht ' + (pk === 'k' ? 'eine Beilage' : 'ein Dokument mit Aktenseiten') + ', dieses Dokument hat ' + PL[k] + '.', n + ' ' + (n > 1 ? PL[k] : CL[k]) + ' zu ' + (n > 1 ? PL[pk] : CL[pk]) + ' ändern und zusammenführen', () => this.join(this.docOf(this.docs(this.state), id), true));
+      return;
+    }
+    const d = snap(s), rec = this.newRec();
+    change.forEach((p) => this.set(d, rec, 'cls', p, P[p].c === pk ? undefined : pk));
+    if (id in d.mb && d.mb[id] === true) this.set(d, rec, 'mb', id, undefined);
+    this.set(d, rec, 'ub', id, P[id].sb ? false : undefined);
+    this.commit(d, rec, 'join', 'Zusammengeführt mit vorigem: ' + this.title(id) + (change.length ? ' (Einstufung geändert)' : ''), '');
+  }
+  resetBorder(id) { const d = snap(this.state), rec = this.newRec(); this.set(d, rec, 'ub', id, undefined); if (id in d.mb) this.set(d, rec, 'mb', id, undefined); this.commit(d, rec, 'split', 'Trennung zurück auf Vorschlag: ' + lbl(id), ''); }
+  moveTo(pids, target, opt) {
+    opt = opt || {}; const s = this.state; const d = snap(s);
+    const secs = this.docs(d); const anchor = target.doc || target.after || target.before;
+    if (pids.includes(anchor)) { this.setState({ drag: null, dropKey: null }); return; }
+    const tdoc = this.docOf(secs, anchor); if (!tdoc) return;
+    const kind = tdoc.kind; const ids = this.viewSort(d, pids).filter((id) => ['p', 'k', 'd'].includes(this.c(d, id)));
+    const bad = ids.filter((id) => this.c(d, id) !== kind);
+    if (bad.length && !opt.force) {
+      const cs = [...new Set(bad.map((id) => this.c(d, id)))]; const n = bad.length; const one = cs.length === 1 ? cs[0] : null;
+      const what = one ? (n > 1 ? PL[one] : CL[one]) : 'Seiten';
+      this.refuse(n + ' ' + (n > 1 ? 'Seiten sind ' : 'Seite ist ') + (one ? (n > 1 ? PL[one] : CL[one]) : 'anders eingestuft') + ', das Ziel ist ' + (kind === 'p' ? 'ein Dokument mit Aktenseiten.' : 'eine Beilage.'), n + ' ' + what + ' zu ' + (n > 1 ? PL[kind] : CL[kind]) + ' ändern und verschieben', () => this.moveTo(pids, target, { ...opt, force: true }));
+      this.setState({ drag: null, dropKey: null }); return;
+    }
+    const rec = this.newRec();
+    const behind = []; ids.forEach((id) => { const i = d.order.indexOf(id); const nx = d.order[i + 1]; if (i >= 0 && nx && nx[0] !== '#' && d.mv[nx] && !ids.includes(nx) && !behind.includes(nx)) behind.push(nx); });
+    const ghosts = []; [...new Set(ids.map((id) => this.docOf(secs, id)).filter(Boolean))].forEach((x) => { if (x.id !== tdoc.id && x.pids.every((p) => ids.includes(p))) ghosts.push({ title: this.title(x.id), b: x.b }); });
+    if (opt.force) ids.forEach((id) => { if (this.c(d, id) !== kind) this.set(d, rec, 'cls', id, P[id].c === kind ? undefined : kind); });
+    ids.forEach((id) => { if (d.att[id]) this.set(d, rec, 'att', id, undefined); });
+    ids.forEach((id) => this.lift(d, rec, id));
+    const tp = tdoc.pids.filter((p) => !ids.includes(p)); const ends = [];
+    if (target.doc) {
+      ids.forEach((id) => {
+        const n = P[id].no; let placed = false;
+        if (n && !tp.some((p) => P[p].no === n)) {
+          if (n === 1 && tp.length && P[tp[0]].no === 2) { this.insBefore(d, rec, id, tp[0]); tp.unshift(id); placed = true; }
+          else for (let j = 0; j < tp.length - 1 && !placed; j++) if (P[tp[j]].no === n - 1 && P[tp[j + 1]].no === n + 1) { this.insAfter(d, rec, id, tp[j]); tp.splice(j + 1, 0, id); placed = true; }
+        }
+        if (!placed) ends.push(id);
+      });
+      let a = tp[tp.length - 1]; ends.forEach((id) => { this.insAfter(d, rec, id, a); a = id; this.set(d, rec, 'att', id, { k: 'end' }); });
+    } else if (target.after) { let a = target.after; ids.forEach((id) => { this.insAfter(d, rec, id, a); a = id; }); }
+    else { this.insBefore(d, rec, ids[0], target.before); for (let i = 1; i < ids.length; i++) this.insAfter(d, rec, ids[i], ids[i - 1]); }
+    if (!target.doc) {
+      const doc2 = this.docOf(this.docs(d), ids[0]); const ps = doc2 ? doc2.pids : []; const f = ids[0], l = ids[ids.length - 1];
+      const a = ps[ps.indexOf(f) - 1], b = ps[ps.indexOf(l) + 1]; const n = P[f].no;
+      const off = (n && a && P[a].no && n <= P[a].no) || (P[l].no && b && P[b].no && P[l].no >= P[b].no);
+      if (off && n) {
+        const rest = ps.filter((p) => !ids.includes(p)); const nx = rest.find((p) => P[p].no === n + 1); const pv = rest.find((p) => P[p].no === n - 1);
+        const fix = nx ? { before: nx } : pv ? { after: pv } : null;
+        this.set(d, rec, 'att', f, { k: 'off', text: 'Nach der Seitennummer passt Seite ' + n + (nx ? ' vor Seite ' + (n + 1) : pv ? ' nach Seite ' + (n - 1) : ' hier nicht') + '.', fix });
+      }
+    }
+    if (!opt.back) ids.forEach((id) => { if (!d.mv[id]) this.set(d, rec, 'mv', id, true); });
+    const n = ids.length; const where = this.title(tdoc.id);
+    const label = opt.back ? 'Position zurück auf Vorschlag: ' + lbl(ids[0]) : (n > 1 ? n + ' Seiten' : lbl(ids[0])) + ' verschoben nach „' + where + '“' + (opt.force ? ' (Einstufung geändert)' : '');
+    if (opt.merge) {
+      const steps = s.steps.map((st) => st.id === opt.merge ? { ...st, diffs: [...st.diffs, ...rec.diffs], moves: [...st.moves, ...rec.moves], pids: [...new Set([...st.pids, ...rec.pids])], label: st.label + (opt.mergeNote || '') } : st);
+      this.setState({ ...d, steps, sel: [], drag: null, dropKey: null, dm: null, am: null, moveMenu: false }); return;
+    }
+    const sid = this.commit(d, rec, 'move', label, where, { ghosts });
+    this.setState({ sel: [], drag: null, dropKey: null, moveMenu: false, ghosts: [...s.ghosts, ...ghosts.map((g) => ({ ...g, sid }))] });
+    if (behind.length) this.say(behind.length + (behind.length > 1 ? ' Seiten blieben' : ' Seite blieb') + ' zurück', 'Mitnehmen', () => this.moveTo(behind, { after: ids[ids.length - 1] }, { merge: sid, mergeNote: ' (+' + behind.length + ' mitgenommen)' }));
+  }
+  back(id) {
+    const s = this.state; const d = snap(s), rec = this.newRec(); const o = ORDER.indexOf(id);
+    this.lift(d, rec, id);
+    if (o < 0) { const b = FREE[1].includes(id) ? 1 : 2; this.put(d, id, { fb: b, fi: FREE[b].indexOf(id) }); } else this.put(d, id, { a: ORDER[o - 1] });
+    ['mb', 'mv', 'att'].forEach((m) => { if (id in d[m]) this.set(d, rec, m, id, undefined); });
+    this.commit(d, rec, 'move', 'Position zurück auf Vorschlag: ' + lbl(id), '');
+  }
+  deps(stepId) {
+    const s = this.state; const out = []; const touched = new Set(s.steps.find((x) => x.id === stepId).pids);
+    s.steps.forEach((st) => { if (st.id > stepId && !st.undone && st.pids.some((p) => touched.has(p))) { out.push(st.id); st.pids.forEach((p) => touched.add(p)); } });
+    return out;
+  }
+  undo(stepId) { const dep = this.deps(stepId); if (dep.length) this.setState({ confirm: { stepId, dep } }); else this.doUndo([stepId]); }
+  doUndo(ids) {
+    const s = this.state; const d = snap(s); let steps = s.steps.map((x) => ({ ...x })); let nid = s.nid; const add = [];
+    [...ids].sort((a, b) => b - a).forEach((sid) => {
+      const st = steps.find((x) => x.id === sid); const rec = this.newRec();
+      [...st.moves].reverse().forEach((m) => { this.rawRemove(d, rec, m.id); this.put(d, m.id, m.from); });
+      [...st.diffs].reverse().forEach((df) => this.set(d, rec, df.map, df.id, df.from));
+      st.undone = true;
+      if (!st.waiting) add.push({ id: nid++, kind: 'undo', label: 'Rückgängig: ' + st.label, where: st.where, time: clock(), waiting: true, undone: false, diffs: rec.diffs, moves: rec.moves, pids: [...rec.pids] });
+    });
+    this.setState({ ...d, steps: [...steps, ...add], nid, confirm: null, ghosts: s.ghosts.filter((g) => !ids.includes(g.sid)) });
+  }
+  pick(id, e) {
+    const s = this.state; e && e.stopPropagation && e.stopPropagation();
+    if (e && e.shiftKey && s.last) { const o = s.order; const i = o.indexOf(s.last), j = o.indexOf(id); if (i >= 0 && j >= 0) { const r = o.slice(Math.min(i, j), Math.max(i, j) + 1).filter((x) => x[0] !== '#'); this.setState({ sel: [...new Set([...s.sel, ...r])], last: id }); return; } }
+    if ((e && (e.metaKey || e.ctrlKey)) || s.selMode) { this.setState({ sel: s.sel.includes(id) ? s.sel.filter((x) => x !== id) : [...s.sel, id], last: id }); return; }
+    this.setState({ sel: s.sel.length === 1 && s.sel[0] === id ? [] : [id], last: id, dm: null });
+  }
+  renderVals() {
+    const s = this.state; const secs = this.docs(s);
+    const ap = s.ap; const waitingOf = (id) => ['cls', 'ub', 'mb', 'mv'].some((m) => s[m][id] !== ap[m][id]) || JSON.stringify(this.loc(s, id)) !== JSON.stringify(this.loc(ap, id));
+    const all = Object.keys(P); const waitingIds = all.filter(waitingOf); const wset = new Set(waitingIds);
+    const closeMenus = { dm: null, bm: null, am: null };
+    const rows = []; const targets = [];
+    const dragHandlers = (id) => ({
+      dragStart: (e) => { const pids = s.sel.includes(id) ? s.sel : [id]; try { e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'move'; } catch (x) {} this.setState({ drag: pids, sel: pids, ...closeMenus }); },
+      dragEnd: () => { clearTimeout(this.ho); this.setState({ drag: null, dropKey: null }); }
+    });
+    const freeB = {}; secs.forEach((sec) => s.free[sec.b].forEach((id) => { freeB[id] = sec.b; }));
+    const freeRows = (free, fk, tagged) => {
+      if (free.length) {
+        const fo = !!s.open[fk]; const kinds = [...new Set(free.map((id) => P[id].why))];
+        rows.push({ isFreeHead: true, count: free.length, sub: kinds.join(', '), open: fo, rot: fo ? 90 : 0, toggle: () => this.setState({ open: { ...s.open, [fk]: !fo }, dm: null, bm: null, am: null }) });
+        if (fo) rows.push({ isFree: true, items: free.map((id) => { const c = this.c(s, id); const dr = c === 'd'; return { label: lbl(id), reason: (tagged ? 'Stapel ' + freeB[id] + ' · ' : '') + P[id].why + (dr ? ' · ziehbar' : ''), isD: c === 'd', isF: c === 'f', bg: c === 'd' ? CC.d : c === 'f' ? 'var(--er)' : 'transparent', border: c === 'u' ? '2px solid var(--mu)' : '0', draggable: dr, cursor: dr ? 'grab' : 'default', opacity: s.drag && s.drag.includes(id) ? 0.4 : 1, paperOpacity: c === 'd' ? 0.5 : 1, ...(dr ? dragHandlers(id) : { dragStart: (e) => e.preventDefault(), dragEnd: () => {} }) }; }) });
+      }
+    };
+    secs.forEach((sec) => {
+      const nPages = sec.docs.reduce((a, x) => a + x.pids.length, 0) + s.free[sec.b].length;
+      if (s.byBatch) rows.push({ isBatch: true, spacer: sec.b > 1, btop: sec.b > 1 ? '1px solid var(--ln)' : '0', label: BATCH[sec.b].split(' · ')[0], sub: '', count: sec.docs.length + ' Dokumente · ' + nPages + ' Seiten' });
+      let mainPad = 20;
+      const kids = {}; const parOf = {}; let par = null;
+      sec.docs.forEach((d) => { if (d.kind === 'k') { if (par) { kids[par.id] = (kids[par.id] || 0) + 1; parOf[d.id] = par.id; } } else par = d; });
+      sec.docs.forEach((doc, di) => {
+        const attach = doc.kind === 'k';
+        if (attach && parOf[doc.id] && !s.open[parOf[doc.id]]) return; const pad = attach ? 52 : 20; const open = !!s.open[doc.id];
+        const files = [...new Set(doc.pids.map((p) => P[p].file))];
+        const source = files.length > 1 ? files.length + ' Dateien' : files[0] + ' · S. ' + P[doc.pids[0]].fp + (doc.pids.length > 1 ? '–' + P[doc.pids[doc.pids.length - 1]].fp : '');
+        const wN = doc.pids.filter((p) => wset.has(p)).length;
+        const userSplit = s.ub[doc.id] === true && !P[doc.id].sb; const unsure = !!P[doc.id].unsure && !(doc.id in s.ub) && !(doc.id in s.mb);
+        const isDrop = s.dropKey === 'doc:' + doc.id && !!s.drag;
+        targets.push({ title: this.title(doc.id), sub: 'Stapel ' + sec.b + (attach ? ' · Beilage' : ''), pick: () => this.moveTo(s.sel, { doc: doc.id }) });
+        rows.push({
+          isDoc: true, srcFile: files.length > 1 ? files.length + ' Dateien' : files[0], srcRange: files.length > 1 ? '' : 'S. ' + P[doc.pids[0]].fp + (doc.pids.length > 1 ? '–' + P[doc.pids[doc.pids.length - 1]].fp : ''), kidBadge: !open && kids[doc.id] ? (kids[doc.id] === 1 ? 'Beilage' : kids[doc.id] + ' Beilagen') : '', batchTag: !s.byBatch && di === 0 ? 'Stapel ' + sec.b : '', title: this.title(doc.id), count: doc.pids.length, source, pad, attach, open, rot: open ? 90 : 0, weight: attach ? 500 : 600,
+          unsure, edge: unsure ? '4px' : '0px', bg: isDrop ? 'var(--gdt)' : 'var(--sf)', isDropHint: isDrop, ghost: false,
+          userSplit, bmOpen: s.bm === 'doc:' + doc.id, openBm: () => this.setState({ bm: s.bm === 'doc:' + doc.id ? null : 'doc:' + doc.id }), resetBorder: () => this.resetBorder(doc.id),
+          hasWaiting: wN > 0, waitingLabel: wN + ' wartend',
+          showJoin: open, join: () => this.join(doc),
+          toggle: () => this.setState({ open: { ...s.open, [doc.id]: !open }, ...closeMenus }),
+          dragOver: (e) => { if (!s.drag || open) return; e.preventDefault(); if (s.dropKey !== 'doc:' + doc.id) this.setState({ dropKey: 'doc:' + doc.id }); },
+          dragEnter: () => { if (!s.drag || open) return; clearTimeout(this.ho); this.ho = setTimeout(() => this.setState({ open: { ...this.state.open, [doc.id]: true } }), 500); },
+          dragLeave: () => clearTimeout(this.ho),
+          drop: (e) => { if (!s.drag || open) return; e.preventDefault(); clearTimeout(this.ho); this.moveTo(s.drag, { doc: doc.id }); }
+        });
+        if (open) {
+          const items = [];
+          const gap = (left, right) => {
+            const key = 'gap:' + (left || '^') + ':' + (right || '$'); const cut = !!left && !!right; const drop = s.dropKey === key && !!s.drag;
+            const joined = cut && P[right].sb && this.flag(s, right) === false && (right in s.ub);
+            const bmKey = 'gap:' + right;
+            items.push({
+              isGap: true, cls: 'gap ' + (cut ? 'cut' : 'nocut') + (drop ? ' drop' : '') + (s.armed === key ? ' arm' : ''), aria: cut ? 'Hier trennen: vor ' + lbl(right) : 'Ablegen', tab: cut ? 0 : -1,
+              lineOpacity: joined ? 1 : '', lineColor: joined ? 'var(--gd)' : '', joined, bmOpen: s.bm === bmKey,
+              openBm: () => this.setState({ bm: s.bm === bmKey ? null : bmKey }), resetBorder: () => this.resetBorder(right),
+              pdown: (e) => this.setState({ touch: e.pointerType === 'touch' }),
+              click: () => { if (!cut) return; if (this.state.touch && s.armed !== key) { this.setState({ armed: key }); return; } this.setState({ armed: null }); this.split(right); },
+              dragOver: (e) => { if (!s.drag) return; e.preventDefault(); if (s.dropKey !== key) this.setState({ dropKey: key }); },
+              dragLeave: () => {}, drop: (e) => { if (!s.drag) return; e.preventDefault(); this.moveTo(s.drag, left ? { after: left } : { before: right }); }
+            });
+          };
+          doc.pids.forEach((id, i) => {
+            gap(i ? doc.pids[i - 1] : null, id);
+            const sug = P[id].c; const u = s.cls[id]; const eff = this.c(s, id); const sel = s.sel.includes(id);
+            const options = ['p', 'k', 'd'].map((v) => ({ label: CL[v], color: CC[v], weight: eff === v ? 650 : 400, pick: () => this.setClass(id, v) }));
+            if (u) options.push({ label: 'Einstufung: Vorschlag (' + CL[sug] + ')', color: 'transparent', weight: 400, pick: () => this.setClass(id, sug) });
+            if (s.mv[id]) { const o = ORDER.indexOf(id); const a = o > 0 ? ORDER[o - 1] : null; options.push({ label: 'Position: Vorschlag (' + (o < 0 ? 'Ohne Dokument' : a && a[0] !== '#' ? this.title(this.docOf(this.docs(INIT), id).id) + ', nach S. ' + P[a].fp : 'am Anfang') + ')', color: 'transparent', weight: 400, pick: () => this.back(id) }); }
+            const att = s.att[id];
+            items.push({
+              isCard: true, label: files.length > 1 ? short(id) + ' · S. ' + P[id].fp : 'S. ' + P[id].fp, no: P[id].no ? 'Nr. ' + P[id].no : '—', aria: lbl(id) + (sel ? ', ausgewählt' : ''), selected: sel,
+              cardShadow: sel ? '0 0 0 2px var(--nv), 0 6px 16px rgba(15,25,40,.18)' : '0 0 0 1px var(--ln), 0 1px 2px rgba(15,25,40,.08)',
+              opacity: s.drag && s.drag.includes(id) ? 0.4 : eff === 'd' ? 0.55 : 1, draggable: true, ...dragHandlers(id),
+              select: (e) => this.pick(id, e), showCheck: s.selMode, checkBg: sel ? 'var(--nv)' : 'transparent',
+              waiting: wset.has(id), moved: !!s.mv[id], isP: eff === 'p', isK: eff === 'k', isD: eff === 'd', isF: false,
+              bg: CC[eff], border: '0', ring: u ? '0 0 0 2px var(--sf2), 0 0 0 4px var(--gd)' : 'none',
+              dotAria: 'Einstufung: ' + CL[eff] + (u ? ' (Ihre Änderung)' : ' (Vorschlag)'),
+              openMenu: (e) => { e.stopPropagation(); this.setState({ dm: s.dm === id ? null : id, am: null }); }, menuOpen: s.dm === id, options,
+              hasAtt: !!att, note: '', attOpen: s.am === id, attText: att ? (att.k === 'end' ? 'Ans Ende gesetzt: keine passende Lücke nach Seitennummer.' : att.text) : '', attHasFix: !!(att && att.fix),
+              openAtt: () => this.setState({ am: s.am === id ? null : id, dm: null }),
+              attOk: () => { const att2 = { ...s.att }; delete att2[id]; this.setState({ att: att2, am: null }); },
+              attFix: () => { const st = [...s.steps].reverse().find((x) => !x.undone && x.pids.includes(id)); this.moveTo([id], att.fix, { merge: st && st.id, mergeNote: '' }); }
+            });
+          });
+          gap(doc.pids[doc.pids.length - 1], null);
+          rows.push({ isStrip: true, pad: pad + 20, items });
+        }
+      });
+      s.ghosts.filter((g) => g.b === sec.b).forEach((g) => rows.push({ isDoc: true, title: g.title, count: 0, source: '', pad: 20, attach: false, open: false, rot: 0, weight: 500, unsure: false, edge: '0px', bg: 'var(--sf)', ghost: true, showJoin: false, join: () => {}, userSplit: false, bmOpen: false, hasWaiting: false, isDropHint: false, toggle: () => {}, dragOver: () => {}, dragEnter: () => {}, dragLeave: () => {}, drop: () => {} }));
+      if (s.byBatch) freeRows(s.free[sec.b], 'free' + sec.b, false);
+    });
+    if (!s.byBatch) freeRows(secs.flatMap((sec) => s.free[sec.b]), 'freeAll', true);
+    const stepsActive = s.steps;
+    const hItems = []; const conf = s.confirm;
+    [...stepsActive].reverse().forEach((st) => {
+      if (st.sep) { hItems.push({ sep: true, step: false, label: st.label }); return; }
+      const hl = conf && (conf.dep.includes(st.id) || conf.stepId === st.id);
+      hItems.push({
+        sep: false, step: true, label: st.label, meta: [st.where, st.time].filter(Boolean).join(' · '), icon: { class: '●', split: '⋮', join: '+', move: '→', undo: '↶' }[st.kind] || '•',
+        chip: st.undone ? 'rückgängig gemacht' : st.waiting ? 'wartet auf „Änderungen anwenden“' : 'angewendet', chipColor: st.undone ? 'var(--mu)' : st.waiting ? 'var(--gdx)' : 'var(--ok)',
+        deco: st.undone ? 'line-through' : 'none', opacity: st.undone ? 0.6 : 1, bg: hl ? 'var(--gdt)' : 'transparent', canUndo: !st.undone, undo: () => this.undo(st.id),
+        confirm: !!conf && conf.stepId === st.id, confirmText: conf ? (conf.dep.length > 1 ? 'Darauf bauen ' + conf.dep.length + ' spätere Änderungen auf (markiert). Sie werden mit rückgängig gemacht, die neueste zuerst.' : 'Darauf baut 1 spätere Änderung auf (markiert). Sie wird mit rückgängig gemacht.') : '',
+        confirmBtn: conf ? 'Alle ' + (conf.dep.length + 1) + ' rückgängig machen' : '', confirmYes: () => this.doUndo([conf.stepId, ...conf.dep]), confirmNo: () => this.setState({ confirm: null })
+      });
+    });
+    const vals = this.stageVals(s);
+    const stages = STAGES.map(([label, total, fail], i) => {
+      const v = vals[i]; const done = v >= total; const running = !done && (i === 0 || vals[i - 1] > 0);
+      return { num: i + 1, label, val: v + ' von ' + total + ' Seiten', hasFail: fail > 0 && v >= 286, fail: fail + ' fehlgeschlagen', done, running, waiting: !done && !running, hasBar: i < 3, barPct: Math.round((v / total) * 100), barColor: done ? 'var(--ok)' : 'var(--nv)', resetLabel: 'Ab „' + label + '“ zurücksetzen', reset: () => this.resetFrom(i) };
+    });
+    const simRunning = vals.some((v, i) => v < STAGES[i][1]);
+    const nDocs = secs.reduce((a, x) => a + x.docs.length, 0); const vs = s.vs;
+    return {
+      stageMenuOpen: s.stageMenu === 'all', toggleStageMenu: () => this.setState({ stageMenu: s.stageMenu === 'all' ? null : 'all' }),
+      kpi: '17 Dateien · 412 Seiten · ' + nDocs + ' Dokumente', stages, simRunning, runLabel: simRunning ? 'Läuft …' : 'Verarbeitung starten', startRun: () => this.sim(),
+      rows, targets, hasWaiting: waitingIds.length > 0, waitingLabel: waitingIds.length + ' wartend', applyDisabled: waitingIds.length === 0,
+      apply: () => { const st = this.state; this.setState({ ap: snap(st), steps: [...st.steps.map((x) => ({ ...x, waiting: false })), { id: st.nid, sep: true, label: 'Angewendet · ' + clock(), pids: [] }], nid: st.nid + 1, ghosts: [] }); this.say(waitingIds.length + ' Änderungen werden angewendet'); },
+      hist: s.hist, histHidden: !s.hist, sideCls: 'side' + (s.hist ? ' on' : ''), toggleHist: () => this.setState({ hist: !s.hist }), hItems, histEmpty: hItems.length === 0,
+      byBatch: s.byBatch, switchBg: s.byBatch ? 'var(--nv)' : 'var(--ln)', knobLeft: s.byBatch ? 14 : 2,
+      toggleByBatch: () => { const v = !s.byBatch; try { localStorage.setItem('t86.byBatch', v ? '1' : '0'); } catch (x) {} this.setState({ byBatch: v }); },
+      selMode: s.selMode, selModeBg: s.selMode ? 'var(--nvt)' : 'var(--sf)', toggleSelMode: () => this.setState({ selMode: !s.selMode, sel: [] }),
+      hasSel: s.sel.length > 0 && !s.drag, selLabel: s.sel.length + (s.sel.length > 1 ? ' Seiten ausgewählt' : ' Seite ausgewählt'), moveMenu: s.moveMenu, toggleMoveMenu: () => this.setState({ moveMenu: !s.moveMenu }), clearSel: () => this.setState({ sel: [], moveMenu: false }),
+      msgs: (s.msgs || []).map((m) => ({ text: m.text, hasBtn: !!m.btn, btn: m.btn || '', role: m.kind === 'err' ? 'alert' : 'status', border: m.kind === 'err' ? 'var(--er)' : 'var(--ln)', color: m.kind === 'err' ? 'var(--er)' : 'var(--tx)', act: () => { this.unpush(m.id); if (m.act) m.act(); }, close: () => this.unpush(m.id), enter: () => clearTimeout((this.tm || {})[m.id]), leave: () => this.arm(m.id, 2000) })),
+      loading: vs === 'loading', notLoading: vs !== 'loading', empty: vs === 'empty', error: vs === 'error', offline: vs === 'offline', liveLabel: vs === 'offline' ? 'Nicht verbunden' : 'Live verbunden', liveDot: vs === 'offline' ? '#9fb1c5' : '#6bd6a4', showList: vs === 'normal' || vs === 'offline',
+      retry: () => { this.setState({ vs: 'loading' }); setTimeout(() => this.setState({ vs: 'normal' }), 900); },
+      states: STATES.map(([k, l]) => ({ label: l, on: vs === k, bg: vs === k ? '#4A4A4A' : 'transparent', pick: () => this.setState({ vs: k }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

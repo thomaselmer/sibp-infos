@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Unterlagen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+:root{--sbg:#13263b;--sbg2:#1c3550;--bg:#F4F5F7;--sf:#FFFFFF;--sf2:#EEF1F5;--ln:#DCE1E8;--tx:#13263B;--mu:#556476;--nv:#13263B;--nvt:#E6ECF3;--gd:#C8892B;--gdt:#FBF1E2;--gdx:#7F520F;--ok:#1E7347;--okt:#E3F2EA;--er:#B3261E;--ert:#FBE9E7;--pp:#FFFFFF;--sk:#E3E7ED;--dc:#6B7686;--s2:#6B4FA8;--s2t:#EFEAF8}
+@media (prefers-color-scheme:dark){:root{--sbg:#0a1520;--sbg2:#12263a;--bg:#0D1520;--sf:#152030;--sf2:#1B283A;--ln:#2A3A4F;--tx:#E7ECF2;--mu:#A2B0C1;--nv:#9DBCE3;--nvt:#1F3045;--gd:#E2A54B;--gdt:#3A2D17;--gdx:#F0C27E;--ok:#62C493;--okt:#173326;--er:#F28B82;--ert:#3D1E1C;--pp:#F7F5EF;--sk:#22324A;--dc:#8C97A8;--s2:#C3AEF0;--s2t:#2B2340}}
+.x{font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--tx);background:var(--bg);min-height:100vh;-webkit-font-smoothing:antialiased}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button{font:inherit;color:inherit;cursor:pointer;transition:transform .1s ease-out,background .15s}
+button:active{transform:scale(.97)} button:disabled{cursor:default;opacity:.55}
+.fade{animation:fd .35s ease-out both}@keyframes fd{from{opacity:0;transform:translateY(6px) scale(.98)}to{opacity:1;transform:none}}
+.sk{background:var(--sk);border-radius:4px;animation:pl 1.4s ease-in-out infinite}@keyframes pl{50%{opacity:.5}}
+.row:hover{background:var(--sf2)} .ghost:hover{background:var(--sf2)}
+.dot{width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;border-radius:50%}
+.di{width:16px;height:16px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-sizing:border-box}
+:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+@media (max-width:860px){.dot{width:44px;height:44px}.di{width:20px;height:20px}.hide-s{display:none!important}.wrap-s{flex-wrap:wrap}.hint{flex-basis:100%;order:3}.minw{min-width:0!important}.frow{grid-template-columns:minmax(0,1fr) 40px 118px!important}.frow>:nth-child(2),.frow>:nth-child(4){display:none}.frow{padding-left:36px!important}}
+@media (prefers-reduced-motion:reduce){.fade{animation:none}.sk{animation:none}button:active{transform:none}}
+a{color:var(--nv)}a:hover{color:var(--gd)}
+.x{display:grid;grid-template-columns:264px minmax(0,1fr)} .ct{min-width:0}
+.sb{background:var(--sbg);color:#e8eef5;padding:20px 14px;display:flex;flex-direction:column;gap:22px;position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;box-sizing:border-box}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px;font-weight:700;font-size:16px;letter-spacing:-.01em} .bm{width:30px;height:30px;border-radius:7px;background:#c8892b;color:var(--sbg);display:grid;place-items:center;font-weight:800;font-size:13px}
+.sp{padding:10px;border:1px solid rgb(255 255 255/.09);border-radius:9px;font-size:14px} .sp small,.nh{display:block;color:#9fb1c5;font-size:11px;text-transform:uppercase;letter-spacing:.06em} .nh{padding:0 10px 6px}
+.nv{display:flex;flex-direction:column;gap:2px} .nv a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:8px;color:#e8eef5;text-decoration:none;font-size:14px} .nv a:hover{background:rgb(255 255 255/.06);color:#e8eef5} .nv a[aria-current=page]{background:var(--sbg2);box-shadow:inset 3px 0 0 #c8892b}
+.nn{width:22px;height:22px;border-radius:50%;border:1px solid rgb(255 255 255/.09);display:grid;place-items:center;font-size:11px;color:#9fb1c5} .sf{margin-top:auto;font-size:12px;color:#9fb1c5;padding:0 10px;display:flex;align-items:center;gap:8px}
+@media (max-width:860px){.x{grid-template-columns:1fr}.sb{position:static;height:auto;overflow:visible;flex-direction:row;flex-wrap:wrap;align-items:center;padding:12px 16px;gap:12px}.sp,.sf,.nh{display:none}.nv{flex-direction:row}}
+</style>
+</helmet>
+<div class="x">
+<aside class="sb">
+<div class="brand"><span class="bm">§</span>paragraph82b</div>
+<div class="sp"><small>Projekt</small>Musterbau GmbH · Prüfung 2026</div>
+<nav class="nv" aria-label="Prüfablauf"><div class="nh">Prüfablauf</div><a href="Main.dc.html" aria-current="page"><span class="nn">1</span>Unterlagen hochladen</a><a href="Verarbeitung.dc.html"><span class="nn">2</span>Verarbeitung und Ablage</a></nav>
+<div class="sf"><span style="width: 8px; height: 8px; border-radius: 50%; background: {{liveDot}}"></span>{{liveLabel}}</div>
+</aside>
+<div class="ct">
+<div style="position: sticky; top: 0; z-index: 20; background: linear-gradient(var(--bg) 72%, color-mix(in srgb, var(--bg) 0%, transparent))">
+<div class="wrap-s" style="max-width: 1180px; margin: 0 auto; padding: 16px 24px 14px; display: flex; align-items: center; justify-content: flex-end; gap: 8px">
+<a href="Verarbeitung.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--ln); color: var(--tx); text-decoration: none; font-size: 14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path><path d="M12 7v5l3 2"></path></svg>Verlauf<span class="hide-s" style="font-size: 11px; padding: 1px 6px; border-radius: 99px; background: var(--s2t); color: var(--s2); font-weight: 600">Slice 2</span></a>
+<sc-if value="{{hasWaiting}}" hint-placeholder-val="{{true}}">
+<span style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--gdx); background: var(--gdt); padding: 4px 10px; border-radius: 99px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>{{waitingLabel}}</span>
+</sc-if>
+<button onClick="{{apply}}" disabled="{{applyDisabled}}" style="border: 0; border-radius: 8px; padding: 9px 14px; background: var(--nv); color: var(--sf); font-weight: 600; font-size: 14px">Änderungen anwenden</button>
+</div>
+<div aria-live="polite" style="position: absolute; top: calc(100% + 8px); right: 24px; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; width: min(440px, calc(100vw - 32px)); pointer-events: none">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="0">
+<div class="fade" role="{{m.role}}" onMouseEnter="{{m.enter}}" onMouseLeave="{{m.leave}}" style="pointer-events: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--sf); border: 1px solid {{m.border}}; border-radius: 12px; box-shadow: 0 12px 36px rgba(15,25,40,.2); padding: 10px 8px 10px 14px; font-size: 14px; max-width: 100%; box-sizing: border-box">
+<span style="flex: 1; min-width: 180px; color: {{m.color}}">{{m.text}}</span>
+<sc-if value="{{m.hasBtn}}" hint-placeholder-val="{{false}}"><button onClick="{{m.act}}" style="border: 0; background: var(--nv); color: var(--sf); border-radius: 8px; padding: 6px 12px; font-size: 13px; font-weight: 600">{{m.btn}}</button></sc-if>
+<button onClick="{{m.close}}" aria-label="Meldung schließen" style="border: 0; background: none; border-radius: 6px; padding: 4px 8px; font-size: 16px; color: var(--mu)">×</button>
+</div>
+</sc-for>
+</div>
+</div>
+
+<sc-if value="{{offline}}" hint-placeholder-val="{{false}}">
+<div class="fade" role="status" style="background: var(--sf2); border-bottom: 1px solid var(--ln); color: var(--mu); font-size: 13px; text-align: center; padding: 6px 16px">Keine Verbindung. Wird automatisch wiederhergestellt …</div>
+</sc-if>
+
+<main style="max-width: 1180px; margin: 0 auto; padding: 4px 24px 120px; display: flex; flex-direction: column; gap: 20px">
+<div class="wrap-s" style="display: flex; align-items: flex-end; gap: 16px">
+<div style="flex: 1; min-width: 240px">
+<h1 style="margin: 0; font-size: 28px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 700">Unterlagen</h1>
+<p style="margin: 4px 0 0; color: var(--mu)">Laden Sie Dateien oder ganze Ordner hoch. Die Verarbeitung starten Sie auf der nächsten Seite.</p>
+</div>
+<a href="Verarbeitung.dc.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 8px; background: var(--gd); color: #13263B; text-decoration: none; font-weight: 650; font-size: 14px">Weiter zur Verarbeitung<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></a>
+</div>
+
+<section aria-label="Kontingent" style="display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--mu)">
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}"><div class="sk" style="height: 10px; width: 320px"></div></sc-if>
+<sc-if value="{{notLoading}}" hint-placeholder-val="{{true}}">
+<span><b class="mono" style="color: var(--tx)">{{pagesUsed}}</b> von <span class="mono">1.000</span> Seiten im Tarif</span>
+<div style="flex: 0 1 260px; height: 6px; border-radius: 99px; background: var(--sf2); overflow: hidden"><div style="height: 100%; width: {{quotaPct}}%; background: var(--nv); border-radius: 99px; transition: width .4s"></div></div>
+</sc-if>
+</section>
+
+<section aria-label="Hochladen" style="background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; padding: 20px; display: flex; flex-direction: column; gap: 16px">
+<div onDragOver="{{dragOver}}" onDragLeave="{{dragLeave}}" onDrop="{{drop}}" style="border: 1.5px dashed {{dzBorder}}; background: {{dzBg}}; border-radius: 10px; padding: 28px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; transition: background .15s, border-color .15s">
+<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"></path><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"></path></svg>
+<div style="font-weight: 600">Dateien oder einen Ordner hierher ziehen</div>
+<div style="font-size: 13px; color: var(--mu)">PDF und Fotos · Ordnerstruktur bleibt erhalten</div>
+<div style="position: relative">
+<button onClick="{{toggleMenu}}" aria-haspopup="menu" aria-expanded="{{menu}}" disabled="{{running}}" style="border: 1px solid var(--ln); background: var(--sf); border-radius: 8px; padding: 9px 14px; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; gap: 6px">Auswählen<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>
+<sc-if value="{{menu}}" hint-placeholder-val="{{false}}">
+<div role="menu" class="fade" style="position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); transform-origin: top center; background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,40,.16); padding: 4px; min-width: 170px; z-index: 5; text-align: left">
+<button role="menuitem" onClick="{{start}}" class="ghost" style="display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 6px; font-size: 14px">Dateien …</button>
+<button role="menuitem" onClick="{{startBig}}" class="ghost" style="display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; border-radius: 6px; font-size: 14px">Ordner … <span style="color: var(--mu); font-size: 12px">(Beispiel: 152 Dateien)</span></button>
+</div>
+</sc-if>
+</div>
+</div>
+
+<sc-if value="{{showProgress}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="display: flex; flex-direction: column; gap: 10px">
+<div class="wrap-s" style="display: flex; align-items: center; gap: 12px; font-size: 14px">
+<b>{{progressTitle}}</b>
+<span style="color: var(--mu)"><span class="mono">{{nDone}}</span> von <span class="mono">{{nTotal}}</span> Dateien</span>
+<sc-if value="{{hasRefused}}" hint-placeholder-val="{{false}}"><span style="color: var(--er)">{{refusedLabel}}</span></sc-if>
+<sc-if value="{{stopped}}" hint-placeholder-val="{{false}}"><span style="color: var(--gdx)">{{stoppedLabel}}</span></sc-if>
+<span style="flex: 1"></span>
+<sc-if value="{{running}}" hint-placeholder-val="{{false}}"><button onClick="{{stop}}" style="border: 1px solid var(--ln); background: var(--sf); border-radius: 8px; padding: 6px 12px; font-size: 13px">Abbrechen</button></sc-if>
+</div>
+<div style="height: 6px; border-radius: 99px; background: var(--sf2); overflow: hidden"><div style="height: 100%; width: {{pct}}%; background: {{barColor}}; border-radius: 99px; transition: width .3s ease-out"></div></div>
+<div data-thumbrow="1" style="display: flex; flex-wrap: nowrap; gap: 10px; padding-top: 4px; overflow: hidden">
+<sc-if value="{{hasMore}}" hint-placeholder-val="{{false}}"><button onClick="{{showAll}}" title="Alle Dateien dieses Uploads in „Ihre Uploads“ zeigen" style="width: 64px; flex: none; display: flex; flex-direction: column; gap: 4px; align-items: center; border: 0; background: none; padding: 0"><span style="width: 56px; height: 72px; border-radius: 4px; background: var(--sf2); border: 1px dashed var(--mu); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 650; color: var(--tx)" class="mono">{{moreLabel}}</span><span style="font-size: 11px; color: var(--mu)">weitere</span></button></sc-if>
+<sc-for list="{{thumbs}}" as="t" hint-placeholder-count="4">
+<div class="fade" title="{{t.name}}" style="width: 64px; flex: none; display: flex; flex-direction: column; gap: 4px; align-items: center">
+<sc-if value="{{t.photo}}" hint-placeholder-val="{{true}}">
+<div style="width: 56px; height: 72px; border-radius: 4px; background: var(--pp); border: 1px solid var(--ln); box-shadow: 0 1px 2px rgba(15,25,40,.08); padding: 9px 7px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px"><div style="height: 4px; width: 70%; background: #C9D1DC; border-radius: 2px"></div><div style="height: 3px; background: #DDE3EA; border-radius: 2px"></div><div style="height: 3px; background: #DDE3EA; border-radius: 2px"></div><div style="height: 3px; width: 80%; background: #DDE3EA; border-radius: 2px"></div><div style="height: 14px; margin-top: auto; background: #E9EDF2; border-radius: 2px"></div></div>
+</sc-if>
+<sc-if value="{{t.pdf}}" hint-placeholder-val="{{false}}">
+<div style="width: 56px; height: 72px; border-radius: 4px; background: var(--sf2); border: 1px solid var(--ln); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span style="font-size: 11px; font-weight: 700; color: var(--mu)">PDF</span><span class="mono" style="font-size: 11px; color: var(--mu)">{{t.pagesLabel}}</span></div>
+</sc-if>
+<span style="font-size: 11px; color: var(--mu); max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{t.name}}</span>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{showResult}}" hint-placeholder-val="{{false}}">
+<div class="fade" style="display: flex; flex-direction: column; gap: 6px; font-size: 14px">
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 6px; color: var(--ok)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg>{{okLabel}}</span>
+<sc-if value="{{hasRefused}}" hint-placeholder-val="{{false}}"><button onClick="{{toggleRef}}" aria-expanded="{{showRef}}" style="border: 0; background: none; padding: 0; color: var(--er); text-decoration: underline; font-size: 14px">{{refusedLink}}</button></sc-if>
+</div>
+<sc-if value="{{showRef}}" hint-placeholder-val="{{false}}">
+<ul class="fade" style="margin: 0; padding: 10px 14px; list-style: none; background: var(--ert); border-radius: 8px; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{refused}}" as="r" hint-placeholder-count="2"><li style="display: flex; gap: 12px; font-size: 13px"><span class="mono" style="min-width: 180px">{{r.name}}</span><span style="color: var(--mu)">{{r.refused}}</span></li></sc-for>
+</ul>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</sc-if>
+</section>
+
+<section aria-label="Ihre Uploads" style="background: var(--sf); border: 1px solid var(--ln); border-radius: 12px; overflow: hidden">
+<div class="wrap-s" style="padding: 16px 20px; border-bottom: 1px solid var(--ln); display: flex; align-items: baseline; gap: 10px">
+<h2 style="margin: 0; font-size: 18px; letter-spacing: -0.01em; flex: 1 0 auto">Ihre Uploads</h2>
+<span class="hint" style="font-size: 13px; color: var(--mu); flex: 1">Zeile öffnen: Ordner, Dateien und Seiten. Punkt anklicken: Einstufung ändern.</span>
+<button onClick="{{toggleByBatch}}" role="switch" aria-checked="{{byBatch}}" style="display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 2px; font-size: 13px; color: var(--tx); min-height: 32px; align-self: center"><span aria-hidden="true" style="width: 30px; height: 18px; border-radius: 99px; background: {{switchBg}}; position: relative; transition: background .2s; flex: none"><span style="position: absolute; top: 2px; left: {{knobLeft}}px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .2s"></span></span>Nach Stapel</button>
+</div>
+<sc-if value="{{loading}}" hint-placeholder-val="{{false}}">
+<div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 14px"><div class="sk" style="height: 14px; width: 40%"></div><div class="sk" style="height: 14px; width: 70%"></div><div class="sk" style="height: 14px; width: 55%"></div><div class="sk" style="height: 14px; width: 62%"></div></div>
+</sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}">
+<div style="padding: 40px 20px; text-align: center; color: var(--mu)">Noch keine Unterlagen. Ziehen Sie Dateien oder einen Ordner in das Feld oben.</div>
+</sc-if>
+<sc-if value="{{error}}" hint-placeholder-val="{{false}}">
+<div role="alert" style="margin: 16px 20px; padding: 12px 14px; border-radius: 8px; background: var(--ert); color: var(--er); display: flex; align-items: center; gap: 12px; font-size: 14px">Die Liste konnte nicht geladen werden.<button onClick="{{retry}}" style="border: 1px solid currentColor; background: none; color: var(--er); border-radius: 8px; padding: 5px 10px; font-size: 13px">Erneut versuchen</button></div>
+</sc-if>
+<sc-if value="{{showList}}" hint-placeholder-val="{{true}}">
+<div style="overflow-x: auto">
+<div class="minw" style="min-width: 640px">
+<div class="hide-s" style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 120px 190px; gap: 12px; padding: 8px 20px; font-size: 12px; color: var(--mu); text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--ln)"><span>Datei</span><span>Art</span><span>Seiten</span><span>Hochgeladen</span><span>Status</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<sc-if value="{{r.isGroup}}" hint-placeholder-val="{{true}}">
+<button class="row {{r.fadeCls}}" onClick="{{r.toggle}}" aria-expanded="{{r.open}}" style="display: flex; width: 100%; align-items: center; gap: 10px; border: 0; border-bottom: 1px solid var(--ln); background: var(--sf); padding: 12px 20px; text-align: left; font-size: 15px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="transform: rotate({{r.rot}}deg); transition: transform .2s"><path d="M9 6l6 6-6 6"></path></svg><b>{{r.label}}</b><span style="color: var(--mu); font-size: 13px">{{r.sub}}</span></button>
+</sc-if>
+<sc-if value="{{r.isFolder}}" hint-placeholder-val="{{false}}">
+<button class="row {{r.fadeCls}}" onClick="{{r.toggle}}" aria-expanded="{{r.open}}" style="display: flex; width: 100%; align-items: center; gap: 8px; border: 0; border-bottom: 1px solid var(--ln); background: var(--sf); padding: 9px 20px 9px {{r.pad}}px; text-align: left; font-size: 14px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" style="transform: rotate({{r.rot}}deg); transition: transform .2s"><path d="M9 6l6 6-6 6"></path></svg><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="1.8" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg><span class="mono" style="font-size: 13px">{{r.label}}</span><span style="color: var(--mu); font-size: 13px">{{r.sub}}</span></button>
+</sc-if>
+<sc-if value="{{r.isFile}}" hint-placeholder-val="{{false}}">
+<button class="row frow {{r.fadeCls}}" onClick="{{r.toggle}}" aria-expanded="{{r.open}}" disabled="{{r.refusedRow}}" style="display: grid; grid-template-columns: minmax(0, 1fr) 70px 70px 120px 190px; gap: 12px; width: 100%; align-items: center; border: 0; border-bottom: 1px solid var(--ln); background: var(--sf); padding: 9px 20px 9px {{r.pad}}px; text-align: left; font-size: 14px; opacity: 1"><span style="display: flex; align-items: center; gap: 8px; min-width: 0"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--mu)" stroke-width="2.6" stroke-linecap="round" aria-hidden="true" style="transform: rotate({{r.rot}}deg); transition: transform .2s; opacity: {{r.chevOpacity}}"><path d="M9 6l6 6-6 6"></path></svg><span style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{r.label}}</span><sc-if value="{{r.batchTag}}" hint-placeholder-val="{{false}}"><span style="font-size: 11px; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--ln); color: var(--mu); font-weight: 500; flex: none">{{r.batchTag}}</span></sc-if></span><span style="color: var(--mu)">{{r.kind}}</span><span class="mono">{{r.pages}}</span><span style="color: var(--mu)">{{r.at}}</span><span style="display: inline-flex; align-items: center; gap: 6px; color: {{r.stColor}}; font-size: 13px"><span style="width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none"></span>{{r.status}}</span></button>
+</sc-if>
+<sc-if value="{{r.isPages}}" hint-placeholder-val="{{false}}">
+<div style="padding: 14px 20px 16px {{r.pad}}px; border-bottom: 1px solid var(--ln); background: var(--sf2); display: flex; flex-wrap: wrap; gap: 14px">
+<sc-for list="{{r.tiles}}" as="p" hint-placeholder-count="3">
+<div style="position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px">
+<div style="width: 52px; height: 68px; border-radius: 4px; background: var(--pp); border: 1px solid var(--ln); box-shadow: 0 1px 2px rgba(15,25,40,.08); padding: 8px 6px; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; opacity: {{p.paperOpacity}}"><div style="height: 4px; width: 65%; background: #C9D1DC; border-radius: 2px"></div><div style="height: 3px; background: #DDE3EA; border-radius: 2px"></div><div style="height: 3px; background: #DDE3EA; border-radius: 2px"></div><div style="height: 3px; width: 75%; background: #DDE3EA; border-radius: 2px"></div></div>
+<sc-if value="{{p.waiting}}" hint-placeholder-val="{{false}}"><span title="Wartet auf „Änderungen anwenden“" style="position: absolute; top: -6px; left: -6px; width: 18px; height: 18px; border-radius: 50%; background: var(--gd); color: #13263B; display: flex; align-items: center; justify-content: center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><path d="M12 8v4l2.5 1.5"></path></svg></span></sc-if>
+<div style="display: flex; align-items: center; gap: 2px">
+<button class="dot" onClick="{{p.openMenu}}" aria-label="{{p.aria}}" aria-haspopup="menu" title="{{p.aria}}"><span class="di" style="background: {{p.bg}}; border: {{p.border}}; box-shadow: {{p.ring}}">
+<sc-if value="{{p.isP}}" hint-placeholder-val="{{true}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--sf)" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"></path></svg></sc-if>
+<sc-if value="{{p.isK}}" hint-placeholder-val="{{false}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="#13263B" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4z"></path></svg></sc-if>
+<sc-if value="{{p.isD}}" hint-placeholder-val="{{false}}"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="var(--sf)" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+<sc-if value="{{p.isF}}" hint-placeholder-val="{{false}}"><span style="color: var(--sf); font-weight: 800; font-size: 11px; line-height: 1">!</span></sc-if>
+</span></button>
+<span class="mono" style="font-size: 11px; color: var(--mu)">{{p.num}}</span>
+</div>
+<sc-if value="{{p.menuOpen}}" hint-placeholder-val="{{false}}">
+<div role="menu" class="fade" style="position: absolute; top: calc(100% + 2px); left: -8px; z-index: 6; background: var(--sf); border: 1px solid var(--ln); border-radius: 10px; box-shadow: 0 10px 30px rgba(15,25,40,.18); padding: 4px; min-width: 230px">
+<sc-for list="{{p.options}}" as="o" hint-placeholder-count="3"><button role="menuitemradio" aria-checked="{{o.current}}" onClick="{{o.pick}}" class="ghost" style="display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 0; background: none; padding: 8px 10px; border-radius: 6px; font-size: 14px; font-weight: {{o.weight}}"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{o.color}}; flex: none"></span>{{o.label}}</button></sc-for>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{r.hasMore}}" hint-placeholder-val="{{false}}"><span style="align-self: center; font-size: 13px; color: var(--mu)">{{r.more}}</span></sc-if>
+</div>
+</sc-if>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</section>
+</main>
+
+
+<div style="position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; align-items: center; gap: 4px; padding: 5px; border-radius: 99px; background: #1A1A1A; color: #FFFFFF; font: 12px/1 system-ui, sans-serif; box-shadow: 0 6px 20px rgba(0,0,0,.35); border: 1px solid #3A3A3A">
+<span style="padding: 0 8px; color: #BBBBBB">Prototyp · Zustand</span>
+<sc-for list="{{states}}" as="s" hint-placeholder-count="5"><button onClick="{{s.pick}}" aria-pressed="{{s.on}}" style="border: 0; border-radius: 99px; padding: 6px 10px; background: {{s.bg}}; color: #FFFFFF; font-size: 12px">{{s.label}}</button></sc-for>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1100}}'>
+const CL = { p: 'Aktenseite', k: 'Beilage', d: 'Verwerfen' };
+const CC = { p: 'var(--nv)', k: 'var(--gd)', d: 'var(--dc)' };
+const BASE = [
+  { id: 'f1', g: 'u1', folder: 'Bescheide', name: 'Bescheid_Betriebsanlage_2019.pdf', kind: 'PDF', at: '02.12.2026', cls: 'ppppk', status: 'Ausgelesen' },
+  { id: 'f2', g: 'u1', folder: 'Bescheide', name: 'Änderungsbescheid_2021.pdf', kind: 'PDF', at: '02.12.2026', cls: 'ppd', status: 'Ausgelesen' },
+  { id: 'f3', g: 'u1', folder: 'Bescheide', name: 'Verhandlungsschrift_2021.pdf', kind: 'PDF', at: '02.12.2026', cls: 'ppppf', status: '1 Seite fehlgeschlagen', st: 'er' },
+  { id: 'f4', g: 'u1', folder: 'Pläne', name: 'Lageplan.jpg', kind: 'Foto', at: '02.12.2026', cls: 'k', status: 'Ausgelesen' },
+  { id: 'f5', g: 'u1', folder: 'Pläne', name: 'Grundriss_EG.jpg', kind: 'Foto', at: '02.12.2026', cls: 'k', status: 'Ausgelesen' }
+];
+const NEW = [
+  { name: 'IMG_2041.jpg', kind: 'Foto', pages: 1 }, { name: 'IMG_2042.jpg', kind: 'Foto', pages: 1 },
+  { name: 'Thumbs.db', refused: 'Systemdatei, nicht übernommen' }, { name: 'IMG_2043.jpg', kind: 'Foto', pages: 1 },
+  { name: 'Prüfbericht_Elektro.pdf', kind: 'PDF', pages: 8 }, { name: 'IMG_2044.jpg', kind: 'Foto', pages: 1 },
+  { name: 'IMG_2045.jpg', kind: 'Foto', pages: 1 }, { name: 'Notiz.docx', refused: 'Dateityp nicht unterstützt' },
+  { name: 'Wartungsvertrag.pdf', kind: 'PDF', pages: 6 }, { name: 'IMG_2046.jpg', kind: 'Foto', pages: 1 },
+  { name: 'IMG_2047.jpg', kind: 'Foto', pages: 1 }, { name: 'Brandschutzplan.pdf', kind: 'PDF', pages: 3, folder: 'Pläne' }
+];
+const BIG = [...NEW, ...Array.from({ length: 140 }, (_, i) => ({ name: 'Scan_' + String(i + 1).padStart(4, '0') + '.jpg', kind: 'Foto', pages: 1, folder: 'Scans' }))];
+const STATES = [['normal', 'Normal'], ['loading', 'Laden'], ['empty', 'Leer'], ['error', 'Fehler'], ['offline', 'Offline']];
+class Component extends DCLogic {
+  state = { menu: false, running: false, done: false, n: 0, stopped: false, over: false, showRef: false, open: { u1: true, 'u1/Bescheide': true, 'all/Bescheide': true, f1: true }, user: {}, applied: {}, dm: null, vs: 'normal', msgs: [], byBatch: (() => { try { return localStorage.getItem('t86.byBatch') !== '0'; } catch (x) { return true; } })() };
+  componentDidMount() { this.onResize = () => this.measure(); window.addEventListener('resize', this.onResize); this.measure(); }
+  componentWillUnmount() { clearInterval(this.t); clearTimeout(this.tt); window.removeEventListener('resize', this.onResize); }
+  measure() { try { const el = document.querySelector('[data-thumbrow]'); const w = el ? el.clientWidth : 0; if (w && w !== this.state.rowW) this.setState({ rowW: w }); } catch (x) {} }
+  list() { return this.state.big ? BIG : NEW; }
+  startBig() { this.start(true); }
+  say(msg) { this.push({ text: msg, kind: 'info' }); }
+  push(m) { this.mid = (this.mid || 0) + 1; const id = this.mid; this.setState({ msgs: [{ ...m, id }, ...(this.state.msgs || [])].slice(0, 3) }); this.arm(id, m.btn ? 6000 : 3000); }
+  arm(id, ms) { this.tm = this.tm || {}; clearTimeout(this.tm[id]); this.tm[id] = setTimeout(() => this.unpush(id), ms); }
+  unpush(id) { clearTimeout((this.tm || {})[id]); this.setState({ msgs: (this.state.msgs || []).filter((x) => x.id !== id) }); }
+  start(big) {
+    if (this.state.running) return;
+    const L = big ? BIG : NEW;
+    const open = { ...this.state.open, u2: true, 'u2/Nachreichung': true };
+    this.setState({ big: !!big, menu: false, running: true, done: false, n: 0, stopped: false, showRef: false, open, over: false });
+    clearInterval(this.t);
+    this.t = setInterval(() => {
+      const n = this.state.n + 1;
+      if (n >= L.length) { clearInterval(this.t); this.setState({ n: L.length, running: false, done: true }); }
+      else this.setState({ n });
+    }, big ? 60 : 420);
+    setTimeout(() => this.measure(), 50);
+  }
+  stop() { clearInterval(this.t); this.setState({ running: false, done: true, stopped: true }); }
+  setClass(key, sug, val) {
+    const user = { ...this.state.user };
+    if (val === null || val === sug) delete user[key]; else user[key] = val;
+    this.setState({ user, dm: null });
+  }
+  renderVals() {
+    const s = this.state;
+    const arrived = this.list().slice(0, s.n);
+    const accepted = arrived.filter((f) => !f.refused);
+    const refused = arrived.filter((f) => f.refused);
+    const files = BASE.map((f) => ({ ...f, pages: f.cls.length }));
+    accepted.forEach((f, i) => files.push({ id: 'n' + i, g: 'u2', folder: f.folder || 'Nachreichung', name: f.name, kind: f.kind, at: '14.12.2026', cls: 'u'.repeat(f.pages), pages: f.pages, status: 'Wartet auf Start', st: 'mu', fresh: true }));
+    refused.forEach((f, i) => files.push({ id: 'r' + i, g: 'u2', folder: 'Nachreichung', name: f.name, kind: '–', at: '14.12.2026', cls: '', pages: '–', status: 'Abgelehnt: ' + f.refused, st: 'er', refusedRow: true, fresh: true }));
+    const tog = (k) => () => this.setState({ open: { ...s.open, [k]: !s.open[k] }, dm: null });
+    const rows = [];
+    const groups = [];
+    if (s.n > 0) groups.push({ id: 'u2', label: 'Noch nicht gestartet' });
+    groups.push({ id: 'u1', label: 'Stapel 1' });
+    let waitingCount = 0;
+    files.forEach((f) => { for (let i = 0; i < f.cls.length; i++) { const k = f.id + ':' + i; if ((s.user[k] || null) !== (s.applied[k] || null)) waitingCount++; } });
+    const BTAG = { u1: 'Stapel 1' };
+    const folderRows = (gf, prefix, pad) => {
+      [...new Set(gf.map((f) => f.folder))].forEach((fo) => {
+        const fk = prefix + '/' + fo; const ff = gf.filter((f) => f.folder === fo);
+        rows.push({ isFolder: true, pad, label: fo + '/', sub: ff.length + ' Dateien', toggle: tog(fk), open: !!s.open[fk], rot: s.open[fk] ? 90 : 0, fadeCls: '' });
+        if (!s.open[fk]) return;
+        ff.forEach((f) => fileRows(f, pad + 28, !s.byBatch));
+      });
+    };
+    const fileRows = (f, pad, tagged) => {
+      const op = !!s.open[f.id] && !f.refusedRow;
+      rows.push({ isFile: true, pad, batchTag: tagged ? BTAG[f.g] || '' : '', label: f.name, kind: f.kind, pages: f.pages, at: f.at, status: f.status, stColor: f.st === 'er' ? 'var(--er)' : f.st === 'mu' ? 'var(--mu)' : 'var(--ok)', toggle: f.refusedRow ? () => {} : tog(f.id), open: op, rot: op ? 90 : 0, chevOpacity: f.refusedRow ? 0 : 1, refusedRow: !!f.refusedRow, fadeCls: f.fresh ? 'fade' : '' });
+      if (!op) return;
+      const tiles = f.cls.split('').slice(0, 10).map((c, i) => {
+        const key = f.id + ':' + i; const u = s.user[key]; const eff = u || c;
+        const fixed = c === 'u' || c === 'f';
+        const options = fixed ? [] : ['p', 'k', 'd'].map((v) => ({ label: CL[v], color: CC[v], current: eff === v, weight: eff === v ? 650 : 400, pick: () => this.setClass(key, c, v) }));
+        if (u) options.push({ label: 'Einstufung: Vorschlag (' + CL[c] + ')', color: 'transparent', current: false, weight: 400, pick: () => this.setClass(key, c, null) });
+        const aria = fixed ? (c === 'u' ? 'Seite ' + (i + 1) + ': noch nicht ausgelesen' : 'Seite ' + (i + 1) + ': Auslesen fehlgeschlagen') : 'Seite ' + (i + 1) + ': ' + CL[eff] + (u ? ' (Ihre Änderung, Vorschlag: ' + CL[c] + ')' : ' (Vorschlag)');
+        return {
+          num: 'S. ' + (i + 1), aria, isP: eff === 'p', isK: eff === 'k', isD: eff === 'd', isF: eff === 'f',
+          bg: eff === 'u' ? 'transparent' : eff === 'f' ? 'var(--er)' : CC[eff], border: eff === 'u' ? '2px solid var(--mu)' : '0',
+          ring: u ? '0 0 0 2px var(--sf2), 0 0 0 4px var(--gd)' : 'none', waiting: (u || null) !== (s.applied[key] || null),
+          paperOpacity: eff === 'd' ? 0.45 : 1, menuOpen: s.dm === key, options,
+          openMenu: fixed ? () => {} : () => this.setState({ dm: s.dm === key ? null : key })
+        };
+      });
+      rows.push({ isPages: true, pad: pad + 24, tiles, hasMore: f.cls.length > 10, more: '+ ' + (f.cls.length - 10) + ' weitere' });
+    };
+    if (!s.byBatch) { const all = groups.flatMap((g) => files.filter((f) => f.g === g.id)); const folders = [...new Set(all.map((f) => f.folder))].sort((a, b) => a.localeCompare(b, 'de')); folderRows(folders.flatMap((fo) => all.filter((f) => f.folder === fo)), 'all', 20); }
+    if (s.byBatch) groups.forEach((g) => {
+      const gf = files.filter((f) => f.g === g.id);
+      const pages = gf.reduce((a, f) => a + (typeof f.pages === 'number' ? f.pages : 0), 0);
+      rows.push({ isGroup: true, label: g.label, sub: gf.length + ' Dateien · ' + pages + ' Seiten', toggle: tog(g.id), open: !!s.open[g.id], rot: s.open[g.id] ? 90 : 0, fadeCls: g.id === 'u2' ? 'fade' : '' });
+      if (!s.open[g.id]) return;
+      folderRows(gf, g.id, 44);
+    });
+    const total = this.list().length;
+    const cap = Math.max(2, Math.floor(((s.rowW || 1100) + 10) / 74));
+    const over = accepted.length > cap; const shown = over ? accepted.slice(accepted.length - (cap - 1)) : accepted;
+    const vs = s.vs;
+    const pagesUsed = 412 + accepted.reduce((a, f) => a + f.pages, 0);
+    return {
+      byBatch: s.byBatch, switchBg: s.byBatch ? 'var(--nv)' : 'var(--ln)', knobLeft: s.byBatch ? 14 : 2,
+      toggleByBatch: () => { const v = !s.byBatch; try { localStorage.setItem('t86.byBatch', v ? '1' : '0'); } catch (x) {} this.setState({ byBatch: v }); },
+      rows, refused, waitingLabel: waitingCount + ' wartend', hasWaiting: waitingCount > 0, applyDisabled: waitingCount === 0,
+      apply: () => { this.setState({ applied: { ...s.user } }); this.say('Änderungen werden angewendet'); },
+      menu: s.menu, toggleMenu: () => this.setState({ menu: !s.menu }), start: () => this.start(false), startBig: () => this.startBig(), stop: () => this.stop(), running: s.running,
+      dragOver: (e) => { e.preventDefault(); if (!s.over) this.setState({ over: true }); }, dragLeave: () => this.setState({ over: false }),
+      drop: (e) => { e.preventDefault(); this.start(); },
+      dzBorder: s.over ? 'var(--gd)' : 'var(--ln)', dzBg: s.over ? 'var(--gdt)' : 'var(--sf2)',
+      showProgress: s.running || s.done, progressTitle: s.running ? 'Wird hochgeladen …' : s.stopped ? 'Abgebrochen' : 'Hochgeladen',
+      nDone: s.n, nTotal: total, pct: Math.round((s.n / total) * 100), barColor: s.stopped ? 'var(--gd)' : s.running ? 'var(--nv)' : 'var(--ok)',
+      hasRefused: refused.length > 0, refusedLabel: refused.length + ' nicht übernommen', stopped: s.stopped, stoppedLabel: (total - s.n) + ' abgebrochen',
+      hasMore: over, moreLabel: '+' + (accepted.length - shown.length), showAll: () => { this.setState({ open: { ...s.open, u2: true } }); try { const r = window.matchMedia('(prefers-reduced-motion: reduce)').matches; document.querySelector('[aria-label="Ihre Uploads"]').scrollIntoView({ behavior: r ? 'auto' : 'smooth', block: 'start' }); } catch (x) {} },
+      thumbs: shown.map((f) => ({ name: f.name, photo: f.kind === 'Foto', pdf: f.kind === 'PDF', pagesLabel: f.pages + ' S.' })),
+      showResult: s.done, okLabel: accepted.length + ' übernommen', refusedLink: refused.length + ' nicht übernommen · anzeigen', showRef: s.showRef, toggleRef: () => this.setState({ showRef: !s.showRef }),
+      pagesUsed: pagesUsed.toLocaleString('de-AT'), quotaPct: Math.min(100, pagesUsed / 10),
+      loading: vs === 'loading', notLoading: vs !== 'loading', empty: vs === 'empty', error: vs === 'error', offline: vs === 'offline', liveLabel: vs === 'offline' ? 'Nicht verbunden' : 'Live verbunden', liveDot: vs === 'offline' ? '#9fb1c5' : '#6bd6a4', showList: vs === 'normal' || vs === 'offline',
+      retry: () => { this.setState({ vs: 'loading' }); setTimeout(() => this.setState({ vs: 'normal' }), 900); },
+      msgs: (s.msgs || []).map((m) => ({ text: m.text, hasBtn: !!m.btn, btn: m.btn || '', role: m.kind === 'err' ? 'alert' : 'status', border: m.kind === 'err' ? 'var(--er)' : 'var(--ln)', color: m.kind === 'err' ? 'var(--er)' : 'var(--tx)', act: () => { this.unpush(m.id); if (m.act) m.act(); }, close: () => this.unpush(m.id), enter: () => clearTimeout((this.tm || {})[m.id]), leave: () => this.arm(m.id, 2000) })),
+      states: STATES.map(([k, l]) => ({ label: l, on: vs === k, bg: vs === k ? '#4A4A4A' : 'transparent', pick: () => this.setState({ vs: k }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>
