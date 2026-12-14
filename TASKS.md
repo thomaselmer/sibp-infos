@@ -7,8 +7,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-88 [status: reviewed docs/Review_T88.md 21dbc57 2026-12-14] [route: /implement] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Decided (Andreas, 2026-12-14, on the open points 1–7): "1 ok, 2 ok, 3 ok, 4 navy in darkmode, the other is white with maybe navy accents, 5 explain, 6 ok, 7 shared hook" (7: one hook for loading with retry).
   Decided (Andreas, 2026-12-14): "5 yes, 4 dark mode yes, light mode how did the mockup handle it?" (5: keep the class checks; 4: brand navy sidebar in dark mode).
-  Light-mode sidebar stays navy ("then leave light mode as is", Andreas, 2026-12-14). Merged into source `andreas` at `21dbc57` (fast-forward, "yes", Andreas, 2026-12-14), not pushed.
-  Next: Andreas accepts; T-89, T-91, T-92 unblocked once T-88 is closed.
+  Light-mode sidebar stays navy ("then leave light mode as is", Andreas, 2026-12-14). Merged into source `andreas` at `21dbc57` (fast-forward, "yes", Andreas, 2026-12-14); pushed for dev ("push it that i can view it on dev", Andreas, 2026-12-14), `scripts/checks.sh` green.
+  Next: Andreas views it on dev and accepts; T-89, T-91, T-92 unblocked once T-88 is closed.
 - [ ] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — started 2026-12-14
   Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
   Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
