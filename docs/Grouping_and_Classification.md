@@ -207,7 +207,7 @@ corrections (split, join) need documents (I-2: each step built completely, with 
 - Each batch ends with "Ohne Dokument": its pages without a document, each with its reason: irrelevant
   (`discard`), not read yet, failed, not grouped yet, beyond the tier ("über dem Tarif", no count, so the margin
   stays silent). A `discard` page is taken back through its dot (T-49).
-- The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page.
+- The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page. Unsure mark settled 2026-12-14: a plaque on the border between two documents, `Unsure_Border_Plaque.md`.
 
 **Corrections**
 - "Hier trennen" on a page (a new document starts here) and "Mit vorigem zusammenführen" on a document. Both change
@@ -395,7 +395,7 @@ stage bar; paging (T-26).
 ### Further Notes
 - Builds on T-47 to T-51 (tree, dots, classification changes, apply, resets).
 - Thomas confirms the PDF deviation (A03) and the correction workflow before prod.
-- The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page.
+- The look of the split and join controls and of the unsure mark is settled when Andreas reviews the built page. Unsure mark settled 2026-12-14: a plaque on the border between two documents, `Unsure_Border_Plaque.md`.
 
 ## Andreas's scenarios
 - A Bescheid of four pages comes in a PDF together with its Verhandlungsschrift, and the app makes one document of
