@@ -1,5 +1,9 @@
 # Completed tasks — paragraph82b
 
+- [x] T-66 [status: ready] Compare reads the export — done 2026-12-08 — the golden converter and compare read `app.tools.export_reference` files instead of a dump (dump reader, Docker and psycopg gone); corrections go on top of the reference, the suggestion is measured, models are listed
+  Spec: `docs/Corrections_as_Data.md`
+  Instruction: "yes to 1 2 3 explain 4" (Andreas, 2026-12-08; scope: T-66 finish: merge `andreas-t66` into `andreas`, FEATURES line, republish `Architecture.html` (v48); explain only the gap for dropped corrections; end: done)
+  Instruction: "skip the retro" (Andreas, 2026-12-08; scope: the retro step for T-66 and T-77; end: done)
 - [x] T-54 [status: ready] "Ohne Dokument" and the tier cut — done 2026-12-08 — each batch ends with its pages without a document and their reason; "über dem Tarif" one flag without count; cut at the last border decided on read pages; source `4b5a137`, pushed to dev
   Spec: `docs/Grouping_and_Classification.md`
   Decided: "id take the last border which was fully decideable with all read pages," (Andreas, 2026-12-07 23:43 CET; the tier cut is the last border whose whole window is read; a border whose window reaches past the limit waits for a larger tier)

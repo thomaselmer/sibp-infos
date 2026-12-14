@@ -9,12 +9,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Grilling rounds 1–3 answered (Andreas, 2026-12-14; verbatim with questions in `docs/T-86_Grilling.md`); round 4 open. Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
   For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
   Next: continue the grilling in a new session from `docs/T-86_Grilling.md` (lookup in the domain documents first).
-- [ ] T-55 [status: reviewed docs/Review_T55_T58.md 757e287 2026-12-08] [route: /implement-spec] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
-  Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
-  Instruction: "merge and push, i try it on dev" (Andreas, 2026-12-08; scope: merge `andreas-t55-58` into `andreas` in both repositories and push; acceptance after his dev test; end: pushed)
-  Found 2026-12-14: that push never left (source `origin/andreas` still `239a075`). Instruction: "push t55 and t58 to dev" (Andreas, 2026-12-14; scope: push `andreas` in both repositories after `scripts/checks.sh`; end: pushed)
-  Decided (Andreas, 2026-12-14; review "Not asked for"): "user border becomes no uncertainty however a user mark, yes for the other" — both as built, no code change.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
+  Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
+  Next: Andreas accepts after the first golden comparison.
 - [ ] T-21 Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
   Next: T-53 and T-54 pushed (source `fa7a518`, `4b5a137`); Andreas tries the documents view on dev; weak-input weights stay 0 until the first golden comparison (T-58); Thomas confirms the PDF deviation (A03) and the correction workflow before prod; full note in `docs/TASKS_Details.md`
@@ -42,8 +39,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-79 Integration tests lock their test database (PostgreSQL advisory lock) and their Redis database (`SET NX` key, renewed) at session start and stop at once when another run holds it (T-54 and T-70 retros, 2026-12-08); full text in `docs/TASKS_Details.md`
   Instruction: "yes 1 and 2" (Andreas, 2026-12-08; scope: T-70 retro: register the Redis lock (2) as part of T-79; (1) is covered by T-82; end: registered)
 - [ ] T-80 One named function for "a page without an `ocr_page` job lies beyond the tier limit", used by `decide_border` and both planners in `pipeline/grouping.py` instead of three inferences (T-54 retro, 2026-12-08)
-- [ ] T-56 [status: ready] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — Blocked by: T-55
-- [ ] T-57 [status: ready] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — Blocked by: T-55
+- [ ] T-56 [status: ready] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`)
+- [ ] T-57 [status: ready] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009)
 - [ ] T-73 A per-page "reviewed" mark, so an uncorrected suggestion counts as a known value in an export (T-65 Q5: "a now b later", Andreas, 2026-12-07)
 - [ ] T-44 Fair queues per project and all resources busy at once (Andreas, 2026-11-26): grill the design with Andreas first (skill `grilling`), then plan; `project_cap` becomes only a memory guard; ADR-paragraph-82b-0007 stays Proposed until decided; design notes in `docs/TASKS_Details.md`
 - [ ] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md`
@@ -57,6 +54,11 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 
 ## Done
+- [x] T-55 [status: accepted Andreas 757e287 2026-12-14] [route: /implement-spec] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-14 — accepted by Andreas after his dev test; source 550b1a7; no feature
+  Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
+  Instruction: "merge and push, i try it on dev" (Andreas, 2026-12-08; scope: merge `andreas-t55-58` into `andreas` in both repositories and push; acceptance after his dev test; end: pushed)
+  Found 2026-12-14: that push never left (source `origin/andreas` still `239a075`). Instruction: "push t55 and t58 to dev" (Andreas, 2026-12-14; scope: push `andreas` in both repositories after `scripts/checks.sh`; end: pushed)
+  Decided (Andreas, 2026-12-14; review "Not asked for"): "user border becomes no uncertainty however a user mark, yes for the other" — both as built, no code change.
 - [x] T-85 Copy the tracker from ai-workspace W-97 into `tools/tracker/` (hook finds `guard.py` from the repository it was installed for, not the cwd: source submodule, other repo, no repo; passes when none is found); Andreas reruns the install — done 2026-12-14 — reinstalled by Andreas; no feature
   Andreas 2026-12-14: "i accept w97, ok". Copied at ai-workspace `aec06f9` (brings W-87, W-89, W-96 too); `compare.py` clean, copy's tests pass.
   Its checker wants the reviewed commit: T-55 `757e287`, T-58 `fcee9ef` added (Andreas 2026-12-14: "yes"). Next: Andreas merges `andreas-t85`, runs `python3 tools/tracker/install.py .` in the main checkout.
@@ -84,8 +86,4 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "ok for now keep the learning out" (Andreas, 2026-12-03 13:45; scope: corrections are not used to learn weights; end: until he lifts it)
 - [x] T-77 The converter reports corrections that do not reach the reference — done 2026-12-08 — a correction on a page the converter cannot place (unmatched, unmapped, uploaded or on the share twice) is listed by page id under `corrections_not_in_reference`
   Instruction: "merge and remove the worktrees" (Andreas, 2026-12-08; scope: T-66/T-77 finish: merge `andreas-t77` into `andreas`, remove the session's worktree; end: done)
-  Instruction: "skip the retro" (Andreas, 2026-12-08; scope: the retro step for T-66 and T-77; end: done)
-- [x] T-66 [status: ready] Compare reads the export — done 2026-12-08 — the golden converter and compare read `app.tools.export_reference` files instead of a dump (dump reader, Docker and psycopg gone); corrections go on top of the reference, the suggestion is measured, models are listed
-  Spec: `docs/Corrections_as_Data.md`
-  Instruction: "yes to 1 2 3 explain 4" (Andreas, 2026-12-08; scope: T-66 finish: merge `andreas-t66` into `andreas`, FEATURES line, republish `Architecture.html` (v48); explain only the gap for dropped corrections; end: done)
   Instruction: "skip the retro" (Andreas, 2026-12-08; scope: the retro step for T-66 and T-77; end: done)
