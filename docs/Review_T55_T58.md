@@ -76,7 +76,9 @@ Spec:
 2. Fixed: `Golden_Tests.md` says the weight is 0 everywhere and how to run "with" and "without".
 3. Fixed: `ready_batch_end` follows the effective border.
 - Missing test added: split and join across a folder change (API test with the job pool).
-- "Not asked for": unchanged, for Andreas to decide.
+- "Not asked for": decided by Andreas 2026-12-14 ("user border becomes no uncertainty however a user mark, yes for
+  the other"): a user border gets no unsure mark but the user mark (as built); a return to "Vorschlag" keeps recording
+  its event with `"suggestion": true`. No code change.
 
 Tests after the fixes: backend 455 passed, 1 skipped (`scripts/test.sh`); ruff clean; frontend `vitest` 64 passed,
 `tsc` clean; `tools/golden` 33 passed. No AI material in the source or its commit messages.

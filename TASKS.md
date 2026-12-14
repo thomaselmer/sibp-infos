@@ -13,6 +13,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
   Instruction: "merge and push, i try it on dev" (Andreas, 2026-12-08; scope: merge `andreas-t55-58` into `andreas` in both repositories and push; acceptance after his dev test; end: pushed)
   Found 2026-12-14: that push never left (source `origin/andreas` still `239a075`). Instruction: "push t55 and t58 to dev" (Andreas, 2026-12-14; scope: push `andreas` in both repositories after `scripts/checks.sh`; end: pushed)
+  Decided (Andreas, 2026-12-14; review "Not asked for"): "user border becomes no uncertainty however a user mark, yes for the other" — both as built, no code change.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
 - [ ] T-21 Slice "Dokumente bilden": `decide_border` and `assemble_document` with the tier limit, the "Dokumente" view on the processing page, split and join with "Vorschlag" (takes slice 4 from T-22; builds on T-47 to T-51) — spec in `docs/Grouping_and_Classification.md` — started 2026-12-07
   Decided: "yes leave them until the run" (Andreas, 2026-12-07; the weak-input weights stay 0 until the golden comparison measures borders with and without them)
