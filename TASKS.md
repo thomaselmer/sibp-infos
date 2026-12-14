@@ -14,7 +14,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Blocked by: T-89
 - [ ] T-89 [status: reviewed docs/Review_T89.md 05ec9f7 2026-12-14] [route: /implement-spec] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Instruction: "yes go ahead" (Andreas, 2026-12-14; scope: /implement-spec T-89 to T-95 on integration branch `andreas-t86-slice1` in source and main repository, local only; end: T-95 reviewed)
-  Next (T-89 to T-95): whole-slice review `docs/Review_T86_Slice1.md`, source `andreas-t86-slice1` at `d9861e5` (local); Andreas sorts the open findings, merges into `andreas`, views on dev, accepts.
+  Sorted (Andreas 2026-12-14: "ok, continue"): 5 fix now, 11 keep, 3 wording confirmed, 3 pool, 1 to T-72; list in `docs/Review_T86_Slice1.md`.
+  Next (T-89 to T-95): fix-now items on source `andreas-t86-sort`, then merge into `andreas-t86-slice1`; Andreas merges into `andreas`, views on dev, accepts.
 - [ ] T-91 [status: reviewed docs/Review_T91.md d7c19cc 2026-12-14] [route: /implement-spec] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
 - [ ] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08

@@ -48,3 +48,22 @@ walked instead (stories 47–70 need slice 2).
 |---|---|---|
 | FX2 | Documents load twice at the start of the processing page (before and with the live status) | Kept: the list still loads if the status stream fails |
 | FX3 | Stepper test and one upload-tree test time out now and then in full parallel runs | joins T-72 |
+
+## Sorting (Andreas 2026-12-14: "ok, continue" on the suggested outcomes)
+
+All open findings of `Review_T89.md` … `Review_T95.md` and of this review, numbered 1–23 in the chat list, sorted as
+suggested:
+- **Fix now (5):** 4 stage with failed pages shows the green check (T-91 P2); 8 "Beilage Anlage 1" (T-92 P6);
+  13 classification menu marks the app's suggestion again (T-93 P6); 18 waiting borders counted on the upload page
+  (FP5); 19 batch-start refusal with "Nach Stapel" off (FP6). Built on source branch `andreas-t86-sort`.
+- **Keep (as built):** 1 drop zone does not open the picker (T-89 P4); 2 quota hint in the card (T-89 P7); 3 refused
+  list under the result line (FP4); 5 start button only with new work (T-91 P3); 6 `embed_page` reset leaves
+  "Dokumente bilden" (T-91 P1); 7 stage 1 "x von y Dateien" (FP1); 9 band counts (T-92 P8); 10 two badges, no
+  batch-level marks (T-92 P1, P2); 12 table footer removed (T-90 P3); 16 T-94 join rules (pending classification,
+  "Verwerfen" kept, repeat 200); 17 reason "Irrelevant" → "Verwerfen" (FP3).
+- **Confirmed wording:** 11 plural "n Beilagen"; 14 "Ihre Zusammenführung", "Trennung: Vorschlag (keine Trennung)" /
+  "(Trennung)"; 15 refusal texts for unread or failed pages.
+- **Pool (`docs/Findings_Pool.md`):** 20 user mark with two meanings (`[ui-question]`); 21 two labels for a failed
+  reading; 22 side findings (`useLoad` abort, first upload request abort, frontend lint, `ruff` outside `app`,
+  first-view opening with the switch off, `File` references kept, three count queries, arrived-array copy).
+- **T-72:** 23 tests that failed once in full runs, added to `docs/Flaky_Grouping_Retry_Test.md`.
