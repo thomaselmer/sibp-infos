@@ -67,3 +67,12 @@ suggested:
   reading; 22 side findings (`useLoad` abort, first upload request abort, frontend lint, `ruff` outside `app`,
   first-view opening with the switch off, `File` references kept, three count queries, arrived-array copy).
 - **T-72:** 23 tests that failed once in full runs, added to `docs/Flaky_Grouping_Retry_Test.md`.
+
+## Fix-now items after the sorting
+
+Built on `andreas-t86-sort`, fast-forwarded into `andreas-t86-slice1` at `871485a`: 4 → `7a3fd46` (stage "fertig, mit
+Fehlern"); 8 → `44be62e`; 13 → `6767d5e` ("Aktenseite · Vorschlag" until the user chooses); 19 → `5043647` ("Das erste
+Dokument eines Stapels gehört nicht zum Stapel davor."); 18 → `9559d3e`, `dbb6ddb` (upload page counts only
+classification changes: `classifications_pending`, `changed` without user borders). Follow-up review (both axes):
+the half-done `changed` count of 18, two missing tests, two helpers and a readme sentence, fixed `dbb6ddb`, `871485a`;
+the `borders` flag kept as built. Tests at `871485a`: backend 476 passed, 1 skipped; frontend 149 passed.
