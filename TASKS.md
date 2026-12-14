@@ -6,7 +6,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 ## In progress
 - [ ] T-56 [status: ready] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-14
   Instruction: "/implement-spec t56 t57 wait for T-92 review on their own integration branch" (Andreas, 2026-12-14; scope: T-56, T-57 on branch `andreas-t56-57` in source and main repository, local only; end: both reviewed)
-- [ ] T-57 [status: ready] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
+- [ ] T-57 [status: merged a37dc1c andreas-t56-57 2026-12-14] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
 - [ ] T-93 [status: ready] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-92
 - [ ] T-90 [status: ready] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
