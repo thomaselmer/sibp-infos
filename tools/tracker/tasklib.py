@@ -21,6 +21,8 @@ Interface:
         failure
     git_folders(top) -> (git folder, common git folder)|None   read from `top/.git` without running git; the two
         differ in a linked worktree
+    worktree_configs(config) -> [Config]         the config moved to the same folder in every other checkout of its
+        repository (main checkout and linked worktrees, read from the common git folder; no git run; W-106)
     COMMIT_RE                                    a commit hash (7 to 40 hex digits)
     Every function below that takes `root` accepts a repository root (its `tracker.toml` is read) or a Config.
     tasks_files(root) -> [path]                  the config's task files that exist, in config order
@@ -35,6 +37,7 @@ Interface:
             .branch: branch of a `merged` marker; .commit: commit of a `reviewed`/`accepted` marker, else None
         Override(date "YYYY-MM-DD", words str, line)
     find_entry(root, ticket_id, project=None, parsed=None) -> (TasksFile, Entry) | None   raises AmbiguousEntry
+    parsed_tasks(path, config, parsed) -> TasksFile|None   a task file parsed once per `parsed` dict (None: no file)
         `parsed`: dict path -> TasksFile that keeps each file parsed once across lookups.
         Searched: the task files whose prefix the ID carries; of a `*` row (one file per project folder) only
         `<project>`'s file when a project is given, else every one of them.
@@ -65,7 +68,8 @@ Interface:
         done (in the file or in the Done history) or missing, an entry under In progress whose blocker is not finished
     is_done(entry) -> bool                     `[x]` or under Done
     blocker_finished(entry, blocker) -> bool   done, or `reviewed` or later when `entry` is a spec ticket (W-68)
-    unfinished_blockers(tasks_file, entry, read) -> [message]   the `Blocked by` items that keep `entry` from starting
+    unfinished_blockers(tasks_file, entry, read, copies) ->
+        [message]   the `Blocked by` items that keep `entry` from starting
         (open and not finished, missing, no ID, itself), for the spawn guard
 
 Config (`tracker.toml` at the repository root, outside this folder):
@@ -94,7 +98,7 @@ import os
 import re
 import subprocess
 from collections import namedtuple
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Optional
 
 STATUS_ORDER = ("new", "ready", "merged", "reviewed", "accepted")
@@ -224,6 +228,52 @@ def git_folders(top):
             return gitdir, os.path.realpath(os.path.join(gitdir, f.read().strip()))
     except (OSError, UnicodeDecodeError):
         return gitdir, gitdir
+
+
+def _worktree_tops(top):
+    """The top-level folders of every checkout of the repository whose top level is `top`: `top` first, then the
+    main checkout and the linked worktrees named in the common git folder (`worktrees/<name>/gitdir`), each once and
+    only when its folder exists. Read without running git. A submodule's own main checkout is not found (its common
+    git folder lies in the superproject's `.git/modules/`), unless it is `top`."""
+    tops = [os.path.realpath(top)]
+    folders = git_folders(top)
+    if folders is None:
+        return tops
+    common = folders[1]
+    if os.path.basename(common) == ".git":
+        tops.append(os.path.dirname(common))
+    listed = os.path.join(common, "worktrees")
+    try:
+        names = sorted(os.listdir(listed))
+    except OSError:
+        names = []
+    for name in names:
+        try:
+            with open(os.path.join(listed, name, "gitdir"), encoding="utf-8") as f:
+                dot_git = f.read().strip()
+        except (OSError, UnicodeDecodeError):
+            continue
+        tops.append(os.path.dirname(os.path.realpath(os.path.join(listed, name, dot_git))))
+    return [t for t in dict.fromkeys(tops) if os.path.isdir(t)]
+
+
+def worktree_configs(config):
+    """The Config of the same folder (`tracker.toml` relative to the checkout's top level) in every other checkout of
+    the repository holding `config.root` (_worktree_tops), where that folder exists; [] outside a repository. Each
+    worktree has its own copy of the task files: a ticket's state can differ between them (W-106). Only the root
+    moves: the copies are read with this config (its task files, prefixes and deciders), not the other worktree's
+    own `tracker.toml`."""
+    root = os.path.realpath(config.root)
+    top = find_up(root, ".git", os.path.exists)
+    if top is None:
+        return []
+    rel = os.path.relpath(root, top)
+    found = []
+    for other in _worktree_tops(top)[1:]:
+        folder = os.path.normpath(os.path.join(other, rel))
+        if folder != root and os.path.isdir(folder):
+            found.append(replace(config, root=folder))
+    return found
 
 
 def find_root(start):
@@ -633,15 +683,23 @@ def find_entry(root, ticket_id, project=None, parsed=None):
             paths += row.paths(config.root)
     found = []
     for path in dict.fromkeys(paths):
-        if os.path.isfile(path):
-            if path not in parsed:
-                parsed[path] = parse_tasks(path, config=config)
-            tf = parsed[path]
+        tf = parsed_tasks(path, config, parsed)
+        if tf is not None:
             found += [(tf, e) for e in tf.entries if e.id == ticket_id]
     if len(found) > 1:
         where = ", ".join(f"{os.path.relpath(tf.path, config.root)}:{e.line}" for tf, e in found)
         raise AmbiguousEntry(ticket_id, where, found)
     return found[0] if found else None
+
+
+def parsed_tasks(path, config, parsed):
+    """The TasksFile of `path` parsed with `config`, kept in `parsed` (path -> TasksFile) so it is parsed once; None
+    when the file does not exist."""
+    if path not in parsed:
+        if not os.path.isfile(path):
+            return None
+        parsed[path] = parse_tasks(path, config=config)
+    return parsed[path]
 
 
 def tasks_files(root):
@@ -819,15 +877,41 @@ def blocking_edge_problems(tf, history, first):
     return problems
 
 
-def unfinished_blockers(tf, entry, read=read_file):
+def unfinished_blockers(tf, entry, read=read_file, copies=()):
     """Messages for every `Blocked by` item of `entry` that keeps it from starting: an open blocker that is not
     finished (blocker_finished), a missing blocker, an item that is no ID of the file, the entry itself. A done
-    blocker counts as finished (the checker asks to remove it). For the spawn guard (W-68)."""
+    blocker counts as finished (the checker asks to remove it). For the spawn guard (W-68).
+    `copies`: TasksFiles of the same file in other worktrees (W-106); an open or missing blocker that is finished
+    or in the Done history of any of them counts as finished (a status only moves forward)."""
     if not blocked_by_items(entry):
         return []   # the common case: no Done history to read
     history = history_ids(tf.path, read, config=tf.config)
+    finished_elsewhere = _CopyBlockers(copies, entry, read)
     return [edge.message for edge in _blocker_edges(tf, entry, history, _first_by_id(tf.entries))
-            if edge.kind != "done"]
+            if edge.kind != "done" and not (edge.kind in ("open", "missing") and finished_elsewhere(edge.bid))]
+
+
+class _CopyBlockers:
+    """Whether a blocker of `entry` is finished (blocker_finished) or in the Done history of any of `copies`: each
+    copy's IDs indexed once, its Done history read only when needed and once."""
+
+    def __init__(self, copies, entry, read):
+        self.entry, self.read = entry, read
+        self.copies = [(copy, _first_by_id(copy.entries)) for copy in copies]
+        self.histories = {}
+
+    def __call__(self, bid):
+        for copy, first in self.copies:
+            blocker = first.get(bid)
+            if blocker is not None:
+                if blocker_finished(self.entry, blocker):
+                    return True
+                continue
+            if copy.path not in self.histories:
+                self.histories[copy.path] = history_ids(copy.path, self.read, config=copy.config)
+            if bid in self.histories[copy.path]:
+                return True
+        return False
 
 
 def _first_by_id(entries):
