@@ -10,7 +10,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-14, R2.1 in `docs/T-56_Review_Grilling.md`): "move with a notic" (a split on a page that became discard moves to the next page, with a notice).
   Decided (Andreas, 2026-12-14): "ok" — notice and action label computed at request time may rarely differ from the applied result; the click acts on the current state.
   Instruction: "wait for T-95 and merge both together" (Andreas, 2026-12-14; scope: once T-95 is reviewed, merge `andreas-t86-slice1` and `andreas-t56-57` into `andreas` in both repositories; push only after he sees the outgoing range; end: merged)
-  Next: the redesign reached `andreas` without `andreas-t86-slice1` (source `ae67263`); merge `andreas` into `andreas-t56-57`, review the merge, fast-forward `andreas`, `scripts/checks.sh`, show the outgoing range.
+  Merged into `andreas` (source `66817af`, fast-forward, `scripts/checks.sh` green); pushed to dev at source `06c803d` with T-93 round 2 ("push", Andreas, 2026-12-14, via the T-89–T-95 session).
+  Next: Andreas tests T-56 and T-57 on dev and accepts.
 - [ ] T-57 [status: reviewed docs/Review_T57.md 0e85a89 2026-12-14] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
 - [ ] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-93
