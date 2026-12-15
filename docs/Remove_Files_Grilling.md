@@ -122,3 +122,10 @@ Read as: R4.2a: its own ticket (a). R4.6: the other suggestions of point 6 are a
 Looked up for R4.6a (source `848ee0b`): the number is stored only on FILE and DOCUMENT; jobs and events do not carry
 it. So using the number of a removed newest batch again is safe. The number of a removed older batch stays free: the
 numbers give the Akt order, so a new batch must come last.
+
+Confirmed for R4.6b (Andreas, 2026-12-15): "6i was additional to your suggestion": the history shows removals with the
+file name, and the limit bar is an extra.
+
+Looked up after round 4: one drop or choice is one request to the api, so it can be recorded as one upload. FILE.
+pages_before gives both the Akt order and the page limit; after a removal it leaves gaps, which grouping reads as a
+batch not complete, and a new batch could get places already taken. The spec must settle this.
