@@ -26,3 +26,27 @@ type check clean; no backend change. Spec: `docs/Remove_Files.md`, ticket T-109 
 | P3 | Failed steps, new work alone, moved split, lapsed join with its button and reload untested on the upload page | Fixed |
 | P4 | Bar button not waiting during the change-and-join of the dialog's notice | Fixed, both pages |
 | P5 | Upload page's button counts classifications only, the dialog all changes | Decided (Andreas, 2026-12-15): "yes", count all changes in both; built as a follow-up |
+
+## Follow-up: Andreas's decisions on P2 and P5
+
+Planned start after the upload, warning on "Verarbeitung starten" during an upload, one count of changes. Source
+`31a5146..aa9dff4`, reviewed on both axes; fixes `9f8c0ab`, `b5459b4`; merged with T-108 in `0cc9f00`, then `497f0f2`.
+Both tickets together were reviewed once more over `0f0a81d..497f0f2`; fixes `3901c0e`, `0c8038a`, verified by a fresh
+reviewer, then `90ef8d1`. `scripts/checks.sh` green at `0c8038a` (unit 244, integration 315 passed and 1 skipped,
+frontend 297); at `90ef8d1`, a frontend change only, frontend 298 passed and type check clean. Not tried in a browser.
+
+| # | Finding | Outcome |
+|---|---|---|
+| F1 | Plan started while a second upload ran, after leaving the page and returning | Fixed: one upload per tab, kept in the shell |
+| F2 | New files nobody ticked were run when the upload ended with the dialog open | Fixed |
+| F3 | Lost transfers counted as files the server refused, so the plan started | Fixed: with any lost transfer nothing starts |
+| F4 | Plan fired after "Abbrechen" (other requests pending; last files being confirmed; preparing) | Fixed |
+| F5 | New files took open pages along and the other way round | Fixed: `new_files` and `open_pages` in `POST /runs` |
+| F6 | Later choice appeared ticked, or only after the first file had arrived | Fixed |
+| F7 | Later choice became "now" after a lost or cancelled upload | Fixed: unticked |
+| F8 | Row of an arrived upload opened at every visit, then stayed closed on return | Fixed: closed only when the user closed it |
+| F9 | Names, duplicated code, plan mixed with the upload | Fixed |
+| F10 | Uploads of other tabs or users do not count for the warning | Open for Andreas. Suggestion: warn for them too, but offer "Nach dem Upload starten" only for the own upload |
+| F11 | During an upload "Änderungen anwenden", "Fehlgeschlagene erneut versuchen" and open pages alone open the dialog first | Follows from offering the later choice during the whole upload; Andreas sees it on dev |
+| F12 | After the development reset of "Dokumente bilden", borders never tried are planned by a run with failed steps though open pages are left out, and the status does not count them as open | Kept, noted: no other way there found |
+| F13 | `test_document_borders.py::test_a_pdf_starts_and_ends_documents_and_is_split_by_the_rules` failed once in a full run, then passed 3 times alone and in two full runs | Cause unknown, error text not kept; watch |
