@@ -40,3 +40,31 @@ Answers:
 
 Read as: R1.5a: broken-off uploads stay in the group until the user removes or continues them; an upload no longer
 clears them.
+
+## Round 2
+
+Questions (2026-12-15):
+1. Batch or upload: the app records no upload; suggestion: keep "Noch nicht gestartet" and "Stapel n", both removable
+   as a whole.
+2. List before or after deleting: (a) a dialog with the list before, (b) a message after. Suggestion: a.
+3. Selection: Ctrl/Cmd-click toggles, Shift-click selects a range, a plain click opens the row, "Auswählen" shows
+   checkboxes, a folder or batch selects all in it, a bar at the bottom acts. Suggestion: yes, shared with T-97.
+4. A marked file stays in place, greyed, "wird entfernt", with "Doch behalten"; it counts as one waiting change and
+   the changes of its pages no longer count. Suggestion: yes.
+5. While a run is going: (a) marking and applying always possible, applying drops the file's open jobs; (b) blocked.
+   Suggestion: a; a file still uploading has no "Entfernen".
+6. An emptied batch disappears, the others keep their numbers, its number is never used again. Suggestion: yes.
+7. Corrections on removed pages: classifications go; a split moves to the next remaining page of the batch; a join
+   lapses; borders between new neighbours are decided afresh; notice as in T-56. Suggestion: yes.
+8. The same file uploaded again while marked: (a) the mark is taken back with a message, (b) refused. Suggestion: a.
+9. Freed page limit: pages moving up are read at the next "Verarbeitung starten" as new work. Suggestion: yes.
+10. History (T-99): (a) with file name, (b) number only, (c) not at all. Suggestion: a.
+
+Answers (points 3 to 10 not answered yet, asked again in round 3):
+- **R2.1a** upload and batch are different things, id like to remove an upload as a whole lets say i took a wrong folder in that should be easy
+- **R2.1b** however removing a whole batch still should be possible but that includes some sort of warning mechanism for the user as some files already got processed, and this needs totally different handling like clearing all jobs of the batch showing what was already done and asking the user to continue or really delete it etc..
+- **R2.2a** the behavior of this was already decided however without removing items, i can remeber it being like that if an ensemble of different tasks comes together (removing, altering, new upload as batch) the user gets a small dialog which actions he wants to take with a selection menu
+
+Looked up for R2.2a: the run choice dialog (`docs/Retry_and_Run_Choice.md`, T-71): one checkbox per kind of work that
+exists (new work, failures, waiting changes), all ticked, "Ausführen" and "Abbrechen"; with one kind only the button
+acts at once. Since source `c820dfb` (T-57) "Änderungen anwenden" opens it too, on the processing page only.
