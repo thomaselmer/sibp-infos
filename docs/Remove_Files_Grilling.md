@@ -1,6 +1,6 @@
 # T-105 grilling: remove files from "Ihre Uploads"
 
-Status: in progress. Covers T-105, T-104 (group "Abgebrochen (n)") and the removal part of T-27 (Andreas, 2026-12-15:
+Status: all rounds answered, waiting for Andreas to confirm the summary. Covers T-105, T-104 (group "Abgebrochen (n)") and the removal part of T-27 (Andreas, 2026-12-15:
 "grill T-105 together with T-104 and T-27"). Spec: not written yet.
 
 Settled before (`docs/Data_Model.md`): no soft delete, deleting is final after a confirmation; user changes are
@@ -129,3 +129,27 @@ file name, and the limit bar is an extra.
 Looked up after round 4: one drop or choice is one request to the api, so it can be recorded as one upload. FILE.
 pages_before gives both the Akt order and the page limit; after a removal it leaves gaps, which grouping reads as a
 batch not complete, and a new batch could get places already taken. The spec must settle this.
+
+## Round 5
+
+Questions (2026-12-15):
+1. The limit bar, full width = planned pages: grey uploaded and not read, green read (read pages of deleted files
+   included); text "412 von 1.000 Seiten · 390 gelesen", "davon 12 aus gelöschten Dateien"; warnings move to the label
+   and the notice; bar and numbers stop at the planned pages, so the margin stays silent; own small ticket.
+   Suggestion: yes.
+2. An upload's name: "<folder> · 15.12., 14:32 · 152 Dateien", without a folder "Upload · …". Suggestion: yes.
+3. A continued file belongs (a) to its original upload, (b) to a second one. Suggestion: a.
+4. Files from before are grouped into uploads once, by their upload time. Suggestion: yes.
+5. Pages moved between batches (T-96): deleting a batch or file deletes its pages wherever they are and rebuilds the
+   other documents right away; foreign pages moved into it return to their original place; the warning names both;
+   whichever of T-96 and this work comes second builds it. Suggestion: yes.
+
+Answers:
+- **R5.1a** 1 we agreed on pages already read and removed later still counting towards the plans page limit, this should be visible, you can also split between uploaded and processed as well, keep my point in mind otherwise your suggestions sound good
+- **R5.2a** 2 maybe number them as upload n - foldername if present - datetime - filecount
+- **R5.3a** 3 a
+- **R5.4a** 4 yes
+- **R5.5a** 5 yes
+
+Read as: R5.1a: the bar has three parts: read, read and removed (still counted), uploaded and not read. R5.2a: "Upload
+3 · Genehmigungen · 15.12., 14:32 · 152 Dateien"; an upload's number follows the rule of batch numbers (R4.6a).
