@@ -46,6 +46,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   F1 (Zustand cell) and F2 (join shown as the user's choice) fixed, 65 e2e, checks green; source andreas pushed at 2775b39 ("ok", Andreas 2026-12-15).
   Decided (Andreas 2026-12-15, "1 yes … 2 yes, 3 yes, 4 yes, yes but …"): border decisions live on the border as pills (waiting/applied, split/join; resolved unsure grey, user-only gold); Passt waits for apply; fix now, case group G, docs/Unsure_Border_Plaque.md.
   Instruction: "skip e2e for now" (Andreas, 2026-12-15; scope: group G rework, no e2e written/run, no screenshots; unit and backend tests only; end: until Andreas asks for e2e again or the session ends).
+  Group G review sorted (Andreas 2026-12-15: "yes"): 9 fix now, 1 kept as built (a user split stops counting as changed once the app splits there too).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
