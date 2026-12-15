@@ -389,6 +389,24 @@ class SpecEntries(Tracker):
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(f"[spec: ticketed — grilled {self.EVIDENCE}]", self.committed("TASKS.md"))
 
+    def test_run_from_a_worktree_without_root_it_checks_that_worktree(self):
+        """W-121 (W-107 review): as documented, `task.py` is run from a checkout without --root, and the working
+        branches hold no tracker.toml (it lies only in the tracker folder); the spec is still read in the checkout
+        task.py is run from, not in the main checkout."""
+        write_config(self.tracker)
+        self.commit_tracker()
+        git(self.root, "rm", "-q", "tracker.toml")
+        git(self.root, "commit", "-q", "-m", "config lies on tracker")
+        side = os.path.join(self.base, "ws-side")
+        git(self.root, "worktree", "add", "-q", "-b", "side", side)
+        self.write_spec(grilling_record("W-7"))       # the main checkout's records do not hold
+        write_file(side, "docs/S.md", grilled_spec("W-2", "G.md"))
+        write_file(side, "docs/G.md", grilling_record("W-2"))
+        r = subprocess.run([sys.executable, TASK, "spec", "W-1", "ticketed", "—", "grilled", self.EVIDENCE,
+                            "--doc", "docs/S.md"], capture_output=True, text=True, timeout=30, cwd=side)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"[spec: ticketed — grilled {self.EVIDENCE}]", self.committed("TASKS.md"))
+
     def test_a_gate_word_needs_its_spec_document_and_evidence(self):
         self.write_spec(grilling_record("W-2"))
         r = self.run_task("spec", "W-1", "grilled", self.EVIDENCE)

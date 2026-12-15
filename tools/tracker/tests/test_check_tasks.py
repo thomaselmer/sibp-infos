@@ -410,12 +410,14 @@ class TrackerFolderTest(unittest.TestCase):
         self.tracker.tasks("TASKS.md", open_=["- [ ] W-2 Plain"])
         self.assertEqual(run_check(self.ws.root).stdout, "")
 
-    def test_pre_commit_still_checks_the_staged_files_of_the_checkout(self):
+    def test_pre_commit_refuses_a_changed_task_file_of_the_checkout(self):  # W-121: scenario 4
         self.tracker.tasks("TASKS.md", open_=["- [ ] W-2 Plain", "- [ ] W-2 Again"])
         self.ws.tasks("TASKS.md", open_=["- [ ] W-1 Plain task", "- [ ] W-3 New"])
         git(self.ws.root, "add", "TASKS.md")
         r = run_check(self.ws.root, "--pre-commit")
-        self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("TASKS.md changed on a working branch", r.stdout)
+        self.assertNotIn("W-2", r.stdout)  # the tracker's own state is not judged from a working branch
 
 
 class ConfigTest(unittest.TestCase):

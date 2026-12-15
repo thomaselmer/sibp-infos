@@ -3,7 +3,7 @@
 The check runs when `task.py spec` sets a spec entry to `grilled`, `specced` or `ticketed`, on the spec document the
 entry shows (W-107 R5.19); a spec's status lies in its tracker entry, so no document marks itself as one (W-117).
 Another spec that lists the same record is a document with a `Grilling sources:` line (the spec header).
-Markup read here (the full template: ai-workspace `templates/grilling-record.md`):
+Markup read here (the full template: `templates/grilling-record.md` where this tooling is kept):
 
 - Spec header: one line `Grilling sources:` with backticked paths, comma-separated, relative to the spec's folder; a
   record that is a section of a file carries its heading's anchor (`T-223_Tickets.md#t-229`) and is read only within

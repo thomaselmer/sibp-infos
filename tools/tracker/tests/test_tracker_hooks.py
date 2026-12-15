@@ -98,10 +98,9 @@ class CommittedInstallTest(TrackerHooksFixture):
                 self.assertEqual(out, self.ran(self.tracker, "check_tasks.py", "--pre-commit", "--root", checkout))
 
     def test_a_commit_in_the_tracker_folder_runs_the_tracker_check(self):
-        """W-117 (W-115 run): a hook whose checker lies only on the working branches (ai-workspace's
-        `scripts/pre_commit.py`) runs the tracker check its installer names on a commit made in the tracker folder;
-        the path comes from the installer, not from where the copy writing the hook lies (paragraph_82b's copy lies
-        at `tools/tracker`)."""
+        """W-117 (W-115 run): a hook whose checker lies only on the working branches (`scripts/pre_commit.py`) runs
+        the tracker check its installer names on a commit made in the tracker folder; the path comes from the
+        installer, not from where the copy writing the hook lies (a vendored copy may lie at `tools/tracker`)."""
         self.add_tracker()
         hook = os.path.join(self._tmp.name, "pre-commit")
         done = subprocess.run([sys.executable, os.path.join(TRACKER, "hookfiles.py"), "pre-commit", hook,

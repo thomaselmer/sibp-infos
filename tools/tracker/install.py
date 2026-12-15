@@ -36,7 +36,7 @@ import sys
 import tasklib
 from hookfiles import (CLAUDE, CLAUDE_PERSONAL_FILE, CLAUDE_SHARED_FILE, CODEX, CODEX_CONFIG_FILE, GUARD_MARKER,
                        MATCHERS, TOP, Failure, guard_command, install_marker, install_pre_commit, read, run_if_present,
-                       updated_text, write_atomic, write_if_changed)
+                       updated_text, write_if_changed)
 
 HERE = os.path.dirname(os.path.realpath(__file__))
 HOOKS_DIR = ".githooks"
@@ -118,7 +118,7 @@ def ensure_ignored(top, names, out):
     missing = [n for n in names if tasklib.git(top, "check-ignore", "-q", "--no-index", n).returncode != 0]
     if missing:
         sep = "" if not text or text.endswith("\n") else "\n"
-        write_atomic(path, text + sep + "".join(n + "\n" for n in missing))
+        tasklib.write_atomic(path, text + sep + "".join(n + "\n" for n in missing))
     out(f"{os.path.relpath(path, top)}: {'added ' + ', '.join(missing) if missing else 'same'}")
     for n in names:
         if tasklib.git(top, "ls-files", "--error-unmatch", n).returncode == 0:

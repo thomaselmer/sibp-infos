@@ -416,11 +416,17 @@ class TrackerFolderPreCommitTest(unittest.TestCase):
                 self.assertIn("task.py", out)
                 self.assertIn(f"git restore --staged {rel}", out)
 
-    def test_a_task_file_that_is_already_there_may_still_change(self):  # before the migration removes it (W-115)
+    def test_a_task_file_left_on_an_old_branch_may_not_change(self):
+        """W-121 (scenario 4): a branch made before the migration still carries TASKS.md; an edit of it is refused
+        like an added one, and removing it passes."""
         self.repo.write("TASKS.md", tasks("- [ ] W-1 Task"))
         self.repo.commit()
         self.repo.write("TASKS.md", tasks("- [ ] W-1 Task", "- [ ] W-2 Other"))
         self.repo.stage()
+        code, out = self.repo.pre_commit()
+        self.assertEqual(code, 1, out)
+        self.assertIn("TASKS.md changed on a working branch", out)
+        self.repo.git("rm", "-q", "-f", "TASKS.md")
         self.assertEqual(self.repo.pre_commit(), (0, ""))
 
     def test_other_files_on_a_working_branch_pass(self):

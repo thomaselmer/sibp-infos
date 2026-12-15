@@ -24,7 +24,7 @@ import os
 import re
 import sys
 
-from tasklib import TRACKER_HEAD
+from tasklib import TRACKER_HEAD, write_atomic
 
 CLAUDE, CODEX = "claude", "codex"
 TIMEOUT = 10
@@ -130,16 +130,6 @@ def read(path, missing=""):
             return f.read()
     except FileNotFoundError:
         return missing
-
-
-def write_atomic(path, text, executable=False):
-    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
-        f.write(text)
-    if executable:
-        os.chmod(tmp, 0o755)
-    os.replace(tmp, path)
 
 
 def toml_string(s):
@@ -282,8 +272,8 @@ def pre_commit_body(checker, mark, label, tracker_check=None):
     """A pre-commit hook that runs `<top>/<checker> --pre-commit --root <top>` (the tracker folder's copy first,
     `run_tracker_copy`) and never blocks a commit when it cannot run. A commit made in the tracker folder itself
     runs `<tracker_check>` (the tracker tooling's `check_tasks.py`, its path from the top level as the installer
-    knows it) when given and <checker> is not there (W-117: ai-workspace's `scripts/pre_commit.py` lies only on the
-    working branches). `$t` is the tracker folder, set by tracker_lookup."""
+    knows it) when given and <checker> is not there (W-117: a checker such as `scripts/pre_commit.py` may lie only
+    on the working branches). `$t` is the tracker folder, set by tracker_lookup."""
     in_tracker = (f'[ "$t" = "$top" ] && [ -f "$t/{tracker_check}" ] && '
                   f'exec python3 "$t/{tracker_check}" --pre-commit --root "$top"\n') if tracker_check else ""
     return f"""#!/bin/sh

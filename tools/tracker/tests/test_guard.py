@@ -1263,8 +1263,8 @@ class ShellWriteFormsTest(GuardCase):
                 self.assertWriteRefused(command)
 
     def test_a_quoted_task_file_command_is_no_write(self):
-        for command in ("echo 'sed -i s/a/b/ TASKS.md' > /tmp/notes.md", "git commit -m 'TASKS.md; sed -i x TASKS.md'",
-                        "git commit -m 'fix > TASKS.md'", "echo '>>' TASKS.md", "cat TASKS.md 2>&1 | head",
+        for command in ("echo 'sed -i s/a/b/ TASKS.md' > /tmp/notes.md", "git log --grep 'TASKS.md; sed -i x TASKS.md'",
+                        "git log --grep 'fix > TASKS.md'", "echo '>>' TASKS.md", "cat TASKS.md 2>&1 | head",
                         "grep x TASKS.md > /tmp/out.md", "wc -l < TASKS.md > /tmp/n.md"):
             with self.subTest(command=command):
                 self.assertAllowed(self.guard(bash_event(command, self.tracker)))
@@ -1382,6 +1382,41 @@ class TrackerWriteGuardTest(GuardCase):
 
     def test_the_tracker_tooling_folder_is_no_hint(self):  # `scripts/tracker/` names no tracker folder
         self.assertAllowed(self.guard(bash_event("python3 scripts/tracker/task.py close W-1 x 2>&1", self.root)))
+
+    def test_git_commands_that_change_the_tracker_folder_are_refused(self):
+        """W-121 (W-107 user story 8): an agent's `git add`/`commit`/`merge`/… in the tracker folder would commit
+        a decider's hand edits under its own change; only task.py commits there."""
+        t = self.tracker
+        for command, cwd in (("git -C ../ws-tracker commit -qam x", self.root),
+                             ("git -C ../ws-tracker add TASKS.md", self.root),
+                             ("cd ../ws-tracker && git commit -am x", self.root),
+                             ("git merge --no-ff side", t),
+                             ("git rebase main", t),
+                             ("git -c user.name=x -C ../ws-tracker cherry-pick abc", self.root),
+                             ("git push origin tracker", t),
+                             ("touch ../ws-tracker/new.md", self.root),
+                             ("ln -s /tmp/x ../ws-tracker/link.md", self.root),
+                             ("patch -p1 < /tmp/fix.diff", t),
+                             ("(cd ../ws-tracker && git commit -qm x)", self.root),
+                             ("git --git-dir=../ws-tracker/.git --work-tree=../ws-tracker add -A", self.root),
+                             ("git --work-tree ../ws-tracker add -A", self.root),
+                             ("git branch -D side", t), ("git worktree remove ../x", t), ("git stash", t),
+                             ("git config user.name x", t), ("git remote add o url", t)):
+            with self.subTest(command=command, cwd=cwd):
+                self.assertTrackerRefused(self.guard(bash_event(command, cwd)))
+
+    def test_git_commands_that_only_read_the_tracker_folder_pass(self):
+        t = self.tracker
+        for command, cwd in (("git status --short", t), ("git -C ../ws-tracker diff HEAD", self.root),
+                             ("git log --oneline -3", t), ("git -C ../ws-tracker show HEAD:TASKS.md", self.root),
+                             ("git fetch origin tracker", t), ("git rev-parse HEAD", t),
+                             ("git branch", t), ("git branch --show-current", t), ("git branch -a -v", t),
+                             ("git worktree list", t), ("git remote -v", t), ("git remote get-url origin", t),
+                             ("git config --get user.name", t), ("git config -l", t), ("git reflog", t),
+                             ("git show-ref", t), ("git stash list", t),
+                             ("git commit -qm x", self.root)):  # a commit in the checkout itself is no business here
+            with self.subTest(command=command, cwd=cwd):
+                self.assertAllowed(self.guard(bash_event(command, cwd)))
 
     def test_reading_the_tracker_and_writing_elsewhere_pass(self):
         t = self.tracker

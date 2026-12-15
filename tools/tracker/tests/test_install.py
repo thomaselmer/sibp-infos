@@ -26,7 +26,8 @@ CHECK_CMD = f'''python3 "{TOP}/{FOLDER}/check_tasks.py"'''
 # The commands the install writes (their behaviour: test_tracker_hooks.py); GUARD_CMD is the guard command of
 # installs before the `--tool` argument.
 NEW_GUARD_CMD = {tool: hookfiles.guard_command(FOLDER, tool) for tool in ("claude", "codex")}
-NEW_CHECK_CMD = hookfiles.run_if_present(f"{FOLDER}/check_tasks.py", "--group-specs --warnings", "task lists not checked")
+NEW_CHECK_CMD = hookfiles.run_if_present(f"{FOLDER}/check_tasks.py", "--group-specs --warnings",
+                                        "task lists not checked")
 MINE = ("[[hooks.PreToolUse]]\nmatcher = \"Edit\"\n[[hooks.PreToolUse.hooks]]\ntype = \"command\"\n"
         "command = 'echo mine'\n\n")
 

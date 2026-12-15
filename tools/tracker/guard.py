@@ -995,14 +995,46 @@ def check_merge(event):
 
 # Named in a command or its cwd before a tracker-folder write is looked for (the folder is `<checkout>-tracker`).
 TRACKER_HINT = "-tracker"
-WRITE_HINT_RE = re.compile(r">|\btee\b|\s-\w*i|--in-place|\b(?:cp|mv|rm|install|truncate|dd|git)\b|open\(|"
-                           r"write_text\(|writeFileSync\(")
+WRITE_HINT_RE = re.compile(r">|\btee\b|\s-\w*i|--in-place|\b(?:cp|mv|rm|install|truncate|dd|git|touch|ln|patch)\b|"
+                           r"open\(|write_text\(|writeFileSync\(")
 HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)(\w+)\1")
 IN_PLACE_FLAG_RE = re.compile(r"^(?:-\w*i|--in-place)")
 # `open(<path>, "w")`, the path may hold one level of calls (`os.path.join(a, b)`)
 SCRIPT_WRITE_RE = re.compile(r"""open\((?:[^()]|\([^()]*\))*?,\s*['"](?:[wax]|r\+)|\.write_text\(|writeFileSync\(""")
-REPLACES_OR_REMOVES = {"cp", "mv", "truncate", "install", "rm"}
+REPLACES_OR_REMOVES = {"cp", "mv", "truncate", "install", "rm", "touch"}
 DISCARDING_GIT = {"checkout", "restore", "stash"}  # git subcommands that reset a named file's uncommitted lines
+# git subcommands that leave a checkout's files, index and branches as they are (`fetch` moves only remote refs): in
+# the tracker folder every other one is refused, so an agent never stages, commits, merges or pushes there and a
+# decider's hand edits are never committed under an agent's change (W-121)
+READING_GIT = {"status", "log", "show", "diff", "rev-parse", "ls-files", "ls-tree", "cat-file", "grep", "blame",
+               "describe", "shortlog", "merge-base", "for-each-ref", "rev-list", "name-rev", "whatchanged",
+               "ls-remote", "fetch", "help", "version", "check-ignore", "count-objects", "show-ref"}
+# subcommands that only read in these forms: `git branch -a`, `worktree list`, `remote -v`, `config --get`, …
+BRANCH_READING = {"-a", "--all", "-r", "--remotes", "-v", "-vv", "--verbose", "--list", "-l", "--show-current",
+                  "--contains", "--merged", "--no-merged", "--points-at", "--sort", "--format", "--no-color"}
+READING_FORMS = {
+    "branch": lambda a: lists_branches(a),
+    "worktree": lambda a: a[:1] == ["list"],
+    "remote": lambda a: not a or a[0] in ("-v", "--verbose", "show", "get-url"),
+    "config": lambda a: bool({"--get", "--get-all", "--get-regexp", "--list", "-l"} & set(a)),
+    "stash": lambda a: a[:1] in (["list"], ["show"]),
+    "reflog": lambda a: not a or a[0] == "show" or a[0].startswith("-"),
+}
+
+
+def lists_branches(args):
+    """Whether `git branch <args>` only lists: listing options only, and names only as patterns of a listing
+    (`--list`, `-l`) or as the commit of a filter (`--contains <commit>`, …)."""
+    options = [w for w in args if w.startswith("-")]
+    names = [w for w in args if not w.startswith("-")]
+    if any(w.split("=")[0] not in BRANCH_READING for w in options):
+        return False
+    return not names or bool({"--list", "-l", "--contains", "--merged", "--no-merged", "--points-at"} & set(options))
+
+
+def reads_only(sub, sub_args):
+    """Whether `git <sub> <sub_args>` leaves the checkout as it is (READING_GIT, READING_FORMS)."""
+    return sub in READING_GIT or (sub in READING_FORMS and READING_FORMS[sub](sub_args))
 TASK_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "task.py")
 
 
@@ -1064,16 +1096,18 @@ def cd_target(cwd, args, in_group):
 
 def shell_write(command, is_target, cwd=None):
     """The word a shell command writes for which `is_target(cwd, word)` holds, or None: a redirect or `tee` onto it,
-    an in-place `sed`/`perl`/`ruby`, `cp`/`install`/`dd` onto it, `mv` of it, `truncate`/`rm`,
-    `git checkout`/`restore`/`stash` of it (git_discards, `-C <dir>` respected), or an interpreter's inline
-    script (`-c`, heredoc) that names it (`script_writes`) and opens a file for writing. A heredoc fed to another
-    program is data; a `sed`/`perl`/`ruby` script is no path (without_script). Paths are taken from `cwd` as moved
-    by `cd`. Known gaps: commands inside `bash -c`/`eval` (only their redirects are seen), a `$(…)` inside double
-    quotes, a script file run with the path as argument, and programs not listed (`touch`, `ln`, `patch`,
-    `git apply`, `awk -i inplace`)."""
+    an in-place `sed`/`perl`/`ruby`, `cp`/`install`/`dd`/`ln` onto it, `mv` of it, `truncate`/`rm`/`touch`, `patch`
+    in it, `git checkout`/`restore`/`stash` of it or any git call run in it that does not only read (git_writes,
+    `-C <dir>` respected; a `cd` inside `( … )` counts for git), or an interpreter's inline script (`-c`, heredoc)
+    that names it (`script_writes`) and opens a file for writing. A heredoc fed to another program is data; a
+    `sed`/`perl`/`ruby` script is no path (without_script). Paths are taken from `cwd` as moved by `cd`. Known gaps:
+    commands inside `bash -c`/`eval` (only their redirects are seen), a `$(…)` inside double quotes, a script file
+    run with the path as argument, `GIT_DIR`/`GIT_WORK_TREE` set in the environment, and programs not listed
+    (`awk -i inplace`, editors)."""
     shell, bodies = split_heredocs(command)
     in_group = SUBSHELL_RE.search(QUOTED_RE.sub("", shell)) is not None
     bodies = iter(bodies)
+    grouped_cwd = cwd
     for words, redirects in shell_segments(shell, keep_redirects=True):
         # each `<<` takes the next heredoc body, so a body belongs to its own command (review P9)
         own_bodies = [next(bodies, "") for op, _ in redirects if op.startswith("<<")]
@@ -1087,6 +1121,9 @@ def shell_write(command, is_target, cwd=None):
         program, args = os.path.basename(words[0]), words[1:]
         if program == "cd":
             cwd = cd_target(cwd, args, in_group)
+            # a `cd` inside `( … )` may move only its group: unknown for paths, yet a git call after it may run there
+            grouped_cwd = (resolve_dir(grouped_cwd, args[-1] if args else "~") if in_group and grouped_cwd
+                           else None)
             continue
         # the interpreter, also behind a launcher (`uv run python3 …`); perl/ruby -i are in-place edits (below)
         at = next((i for i, w in enumerate(words) if INTERPRETERS_RE.match(os.path.basename(w))), None)
@@ -1097,20 +1134,26 @@ def shell_write(command, is_target, cwd=None):
             if name:
                 return name
         if program == "git":
-            written = git_discards(args, cwd, is_target)
+            written = git_writes(args, cwd if cwd or not grouped_cwd else grouped_cwd, is_target)
             if written:
                 return written
             continue
         if program in ("sed", "perl", "ruby"):
             args = without_script(args)
+        if program == "patch" and cwd and is_target(cwd, "."):  # the files it writes are named in the patch
+            return cwd
         hits = [w for w in args if is_target(cwd, w.split("=")[-1])]
         if not hits:
             continue
+        if program == "patch":  # `-d <dir>`, `-o <file>` or the file to patch
+            return hits[-1]
         name = hits[-1]
         if program in ("cp", "install") and not is_target(cwd, args[-1]):
             continue
         if program in REPLACES_OR_REMOVES or program == "tee":
             return name
+        if program == "ln" and is_target(cwd, args[-1]):
+            return args[-1]
         if program == "dd" and any(w.startswith("of=") for w in hits):
             return name
         if program in ("sed", "perl", "ruby") and any(IN_PLACE_FLAG_RE.match(w) for w in args):
@@ -1138,28 +1181,33 @@ def without_script(args):
     return out
 
 
-def git_discards(args, cwd, is_target):
+def git_writes(args, cwd, is_target):
     """The target a `git <args>` call writes, or None: `checkout`/`restore`/`stash` of a target path (its
-    uncommitted lines; `git restore --staged` only unstages), or, in a directory that is a target, those commands,
-    `reset --hard` and `clean` on the whole checkout (the directory is returned). `-C <dir>` moves the directory."""
+    uncommitted lines; `git restore --staged` only unstages), or, in a directory that is a target, every call that
+    does not only read (reads_only; the directory is returned). `-C <dir>`, `--work-tree` and `--git-dir` (its
+    checkout: the folder holding `.git`) move the directory."""
     directory, rest = cwd, list(args)
+
+    def moved(value):
+        return resolve_dir(directory, value) if directory or os.path.isabs(value) else None
     while rest and rest[0].startswith("-"):
-        option = rest.pop(0)
-        if option in ("-C", "-c") and rest:
-            value = rest.pop(0)
-            if option == "-C":
-                directory = resolve_dir(directory, value) if directory or os.path.isabs(value) else None
+        option, _, inline = rest.pop(0).partition("=")
+        if option in ("-C", "-c", "--work-tree", "--git-dir") and not inline and rest:
+            inline = rest.pop(0)
+        if option in ("-C", "--work-tree"):
+            directory = moved(inline)
+        elif option == "--git-dir":
+            directory = moved(os.path.dirname(inline.rstrip("/")) if inline.rstrip("/").endswith(".git") else inline)
     if not rest:
         return None
     sub, sub_args = rest[0], rest[1:]
     unstage_only = sub == "restore" and "--staged" in sub_args and not {"--worktree", "-W"} & set(sub_args)
-    discards = sub in DISCARDING_GIT and not unstage_only
+    discards = sub in DISCARDING_GIT and not unstage_only and not reads_only(sub, sub_args)
     if discards:
         hit = next((w for w in sub_args if is_target(directory, w)), None)
         if hit:
             return hit
-    whole = discards or sub == "clean" or (sub == "reset" and "--hard" in sub_args)
-    return directory if whole and directory and is_target(directory, ".") else None
+    return directory if directory and not reads_only(sub, sub_args) and is_target(directory, ".") else None
 
 
 def check_shell_write(event):

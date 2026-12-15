@@ -1,4 +1,4 @@
-"""Shared parser for task trackers (`TASKS.md`), their markers and spec headers.
+"""Shared parser for task trackers (`TASKS.md`), their markers and spec entries.
 
 The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py`, `install.py`,
 `task.py` and `grilling.py` import it (Python 3.11+ standard library only).
@@ -6,7 +6,7 @@ Everything specific to a repository comes from its `tracker.toml` (see "Config" 
 
 Interface:
     find_up(start, marker, test) -> folder|None  nearest folder upward where `test(folder/marker)` holds
-    find_root(start) -> root|None                nearest folder from `start` upward holding `tracker.toml`
+    find_root(start) -> root|None                nearest folder from `start` upward a `tracker.toml` describes
     config_path(root) -> path                    the `tracker.toml` of `root`: the tracker folder's copy of the same
         folder when there is one (W-117), else `root/tracker.toml`
     load_config(root) -> Config                  reads config_path(root) (a Config passes through); ConfigError
@@ -15,7 +15,8 @@ Interface:
         Config(root, name, deciders (names), task_files (TaskFileRow(pattern, prefix), ...), local_paths|None,
         install_mode, docs_root|None (set by tracker_config))
         Config.in_tracker (moved by tracker_config), Config.docs_top (the checkout's root),
-        Config.docs_folder(folder) (where documents named in a task file in `folder` are read), Config.shown(path) (relative to the checkout the config was found in)
+        Config.docs_folder(folder) (where documents named in a task file in `folder` are read),
+        Config.shown(path) (relative to the checkout the config was found in)
         Config.prefixes, Config.rows_for(ticket_id) -> [TaskFileRow]
     rules(config) -> Rules                       ID pattern, status shapes and evidence validators, override and
         grilled patterns and decider wording of a config (IDs carry its prefixes, markers name its deciders)
@@ -56,6 +57,7 @@ Interface:
         `parsed`: dict path -> TasksFile that keeps each file parsed once across lookups.
         Searched: the task files whose prefix the ID carries; of a `*` row (one file per project folder) only
         `<project>`'s file when a project is given, else every one of them.
+    write_atomic(path, text, executable=False)   write through a temporary file beside it
     read_file(path) -> text|None                 default reader (working tree)
     git_reader(root, ref=None) -> reader         reads the index (ref None) or commit `ref` of a git repository
     spec_entry(tasks_file, spec_id, read=read_file) -> Entry | None   the spec entry a ticket names (W-112)
@@ -69,7 +71,7 @@ Interface:
     staged_tasks_files(root) -> [rel path]       staged task files; check_staged(root) -> [Problem]
         the pre-commit check (errors of the staged files plus the rules that need `HEAD`; with a tracker folder, a
         task file or Done history added outside it, W-113)
-    added_on_working_branch(checkout) -> [Problem]|None   that W-113 refusal alone (None: nothing judged)
+    task_files_on_working_branch(checkout) -> [Problem]|None   that W-113 refusal alone (None: nothing judged)
     check_change(path, old, new, read, *, config) -> [Problem]   the problems that refuse changing one task file from
         text `old` to `new` (errors of the full check, move rules); check_staged and `task.py` apply it
     check_file(tasks_file, read=read_file) -> [Problem]   rules of one file in line order (no comparison with HEAD)
@@ -236,6 +238,17 @@ def shown_path(path, root):
     return os.path.relpath(path, root) if path.startswith(root + os.sep) else path
 
 
+def write_atomic(path, text, executable=False):
+    """Write `text` to `path` through a temporary file beside it, so a reader never sees half a file."""
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        f.write(text)
+    if executable:
+        os.chmod(tmp, 0o755)
+    os.replace(tmp, path)
+
+
 def find_up(start, marker, test=os.path.isfile):
     """The nearest folder from `start` upward (the path as given, made absolute) where `test(<folder>/marker)` holds,
     or None."""
@@ -276,7 +289,7 @@ def git_folders(top):
 def main_checkout(top):
     """The main checkout of the repository whose top level is `top` (the folder holding its common `.git` folder), or
     None: outside a readable repository, or a submodule (its common git folder lies in the superproject). No git
-    run. Twin: `scripts/tracker_tooling.py` of ai-workspace, which must find the tooling before importing it."""
+    run. Twin: `scripts/tracker_tooling.py` where this tooling is kept, which must find it before importing it."""
     folders = git_folders(top)
     if folders is None or os.path.basename(folders[1]) != ".git":
         return None
@@ -387,8 +400,10 @@ def tracker_config(config):
 
 
 def find_root(start):
-    """The nearest folder from `start` upward that holds a `tracker.toml`, or None."""
-    return find_up(start, CONFIG_FILE)
+    """The nearest folder from `start` upward that a `tracker.toml` describes (config_path: its own, or the one in the
+    same folder of the repository's tracker folder, W-121), or None. A checkout whose working branch holds no
+    `tracker.toml` is thus still the root: documents are read there, not where the tooling lies."""
+    return find_up(start, ".", lambda folder: os.path.isfile(config_path(os.path.dirname(folder))))
 
 
 def config_path(root):
@@ -1174,9 +1189,10 @@ def _task_file_for(name, rows):
     return next((c for c in candidates if any(row.matches(c) for row in rows)), None)
 
 
-def added_on_working_branch(checkout):
-    """W-113: in a repository with a tracker folder, a commit in any other checkout may not add a task file or a Done
-    history (ticket state lives only in the tracker folder); [Problem] per file staged as added in the folder
+def task_files_on_working_branch(checkout):
+    """W-113, W-121: in a repository with a tracker folder, a commit in any other checkout may not add or change a task
+    file or a Done history (ticket state lives only in the tracker folder; a branch made before the migration may
+    still carry one, and may only remove it); [Problem] per such file staged as added or changed in the folder
     `checkout` (a repository root), with the task-file patterns of its config (config_path: the tracker folder's).
     None when the repository has no tracker folder or the commit is made in it: nothing is judged here. Paths in the
     problems keep `checkout` as given (a symlink is not resolved). Raises ConfigError for a missing or invalid
@@ -1188,12 +1204,17 @@ def added_on_working_branch(checkout):
         return None
     rows = load_config(root).task_files
     task = shown_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "task.py"), root)
-    names = git_lines(root, "diff", "--cached", "--name-only", "--relative", "--diff-filter=ACR", "-z")
+    lines = git_lines(root, "diff", "--cached", "--name-status", "--relative", "--diff-filter=ACMR", "-z")
+    staged, i = [], 0
+    while i < len(lines):  # -z name-status: status, then one path (two for a copy or rename: the new one counts)
+        status = lines[i]
+        i += 3 if status[:1] in "CR" else 2
+        staged.append(("added" if status[:1] in "ACR" else "changed", lines[i - 1]))
     return [Problem(os.path.join(shown, name), 1, "error",
-                    f"{name} added on a working branch; ticket state lives in the tracker folder "
+                    f"{name} {how} on a working branch; ticket state lives in the tracker folder "
                     f"{os.path.relpath(tracker, root)} and changes only through `{task}`. Way forward: "
                     f"git restore --staged {name}")
-            for name in names if _task_file_for(name, rows)]
+            for how, name in staged if _task_file_for(name, rows)]
 
 
 def _first_entries(path, text, config):
@@ -1269,10 +1290,13 @@ def check_staged(root):
     the rules that need `HEAD` (see `_move_problems`). A valid override in the entry lifts the move rules. An
     existing entry without a valid marker in `HEAD` (new, old style or malformed) is judged as a move from nothing:
     it may start at `new`, `ready` or `merged` (HIGHEST_START), any higher word is a skip. Deleting a whole entry
-    is allowed. In a repository with a tracker folder, a commit outside it may not add a task file or a Done
-    history (W-113)."""
+    is allowed. In a repository with a tracker folder, a commit outside it may not add or change a task file or a
+    Done history, and that refusal is all that is judged there (W-113, W-121)."""
     config = load_config(root)
-    problems = added_on_working_branch(config.root) or []
+    on_branch = task_files_on_working_branch(config.root)
+    if on_branch is not None:
+        return on_branch
+    problems = []
     staged, head = git_reader(config.root), git_reader(config.root, "HEAD")
     for rel in staged_tasks_files(config):
         path = os.path.join(config.root, rel)

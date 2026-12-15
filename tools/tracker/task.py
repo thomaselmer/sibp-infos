@@ -66,12 +66,11 @@ from typing import Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tasklib  # noqa: E402
-from hookfiles import write_atomic  # noqa: E402
 from tasklib import DONE_HISTORY, DONE_SECTION, MAX_DONE, MAX_LINE, parse_tasks, read_file  # noqa: E402
 
 STARTED_RE = re.compile(r"\s+—\s+started\s+\d{4}-\d{2}-\d{2}\s*$")
-HISTORY_INTRO = ("Done entries moved out of `TASKS.md` once it holds more than 10, newest first (W-56). History only: "
-                 "read it when\nneeded, not at session start.\n")
+HISTORY_INTRO = (f"Done entries moved out of `TASKS.md` once it holds more than {MAX_DONE}, newest first (W-56). "
+                 "History only: read it when\nneeded, not at session start.\n")
 
 
 LOCK_FILE = "task.lock"      # in the git folder of the checkout task.py writes in, so no checkout shows it
@@ -265,8 +264,8 @@ def write_changes(config, changes):
                 raise Refusal(f"{tasklib.shown_path(path, config.root)} changed while closing; run again")
     for c in changes:
         if c.history is not None:
-            write_atomic(c.history_path, c.history)
-        write_atomic(c.path, c.text)
+            tasklib.write_atomic(c.history_path, c.history)
+        tasklib.write_atomic(c.path, c.text)
 
 
 def section_end(config, path, lines, section):
@@ -515,9 +514,11 @@ def commit_changes(config, changes, subject, messages):
                     if os.path.exists(path):
                         os.remove(path)
                 else:
-                    write_atomic(path, read)
-        tasklib.git(config.root, "reset", "-q", "--", *paths)
-        raise Refusal(f"git could not commit the change, nothing changed: {one_line(done.stderr)}")
+                    tasklib.write_atomic(path, read)
+        unstaged = tasklib.git(config.root, "reset", "-q", "--", *paths).returncode == 0
+        left = "" if unstaged else (f"; the files are still staged: `git -C {config.root} reset -q -- "
+                                    f"{' '.join(paths)}`")
+        raise Refusal(f"git could not commit the change, nothing changed{left}: {one_line(done.stderr)}")
 
 
 LINE_NO_RE = re.compile(r"\blines? \d+")
@@ -679,8 +680,7 @@ def locked(config):
     top = tasklib.find_up(config.root, ".git", os.path.exists)
     folders = tasklib.git_folders(top) if top else None
     if folders is None:
-        yield
-        return
+        raise Refusal(f"the git folder of {config.root} cannot be read, so task.py cannot lock it")
     with open(os.path.join(folders[0], LOCK_FILE), "a+b") as f:
         deadline = time.monotonic() + LOCK_WAIT
         while not _try_lock(f):
@@ -812,8 +812,11 @@ class Sync:
         if tasklib.git(self.top, "merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD").returncode == 0:
             return False
         if tasklib.git(self.top, "rebase", "-q", "FETCH_HEAD").returncode != 0:
-            tasklib.git(self.top, "rebase", "--abort")
             branch = self.ref.removeprefix("refs/heads/")
+            if tasklib.git(self.top, "rebase", "--abort").returncode != 0:
+                raise Unsynced(f"the tracker branch in {self.top} could not be rebased onto {branch} on {self.name}, "
+                               f"and the rebase could not be aborted: the folder is in the middle of a rebase. "
+                               f"Way forward: `git -C {self.top} rebase --abort`, then run task.py again")
             raise Unsynced(f"the tracker branch in {self.top} and {branch} on {self.name} change the same lines. To "
                            f"resolve: `git -C {self.top} pull --rebase {self.name} {branch}`, fix the conflict, "
                            f"`git -C {self.top} rebase --continue`, `git -C {self.top} push {self.name} "
@@ -867,26 +870,14 @@ def run(config, args):
 
 
 def command(config, args):
-    """Run the command of `args` on `config`; returns its messages."""
-    if args.command == "move":
-        return move(config, args.id, args.section, args.project)
-    if args.command == "add":
-        return add(config, args.prefix, args.text, args.section, args.line, args.project)
-    if args.command == "block":
-        return block(config, args.id, args.blockers, args.project)
-    if args.command == "unblock":
-        return unblock(config, args.id, args.blockers, args.project)
-    if args.command == "line":
-        return add_line(config, args.id, args.text, args.project)
-    if args.command == "claim":
-        return claim(config, args.id, args.route, args.project)
-    if args.command == "status":
-        return set_status(config, args.id, args.word, args.evidence, args.project)
-    if args.command == "spec":
-        return set_spec(config, args.id, args.word, args.evidence, args.doc, args.project)
+    """Run the command of `args` on `config` (its handler, set by its subparser); returns its messages."""
+    return args.handler(config, args)
+
+
+def run_close(config, args):
     closes = [(args.id, args.outcome)] + [tuple(a) for a in args.also]
-    closes = [(tid, one_line_text(outcome, f"{tid}: the outcome")) for tid, outcome in closes]
-    return close(config, closes, args.project)
+    return close(config, [(tid, one_line_text(outcome, f"{tid}: the outcome")) for tid, outcome in closes],
+                 args.project)
 
 
 def run_command(config, args):
@@ -901,34 +892,42 @@ def main(argv=None):
     parser.add_argument("--root")
     parser.add_argument("--project")
     sub = parser.add_subparsers(dest="command", required=True)
-    p_close = sub.add_parser("close", help="turn entries into done lines at the top of Done (overflow to TASKS_Done.md)", description="turn entries into done lines at the top of Done (overflow to TASKS_Done.md)")
-    p_close.add_argument("id")
+
+    def command_parser(name, what, handler):
+        p = sub.add_parser(name, help=what, description=what)
+        p.set_defaults(handler=handler)
+        p.add_argument("id")
+        return p
+
+    p_close = command_parser("close", "turn entries into done lines at the top of Done (overflow to TASKS_Done.md)",
+                             run_close)
     p_close.add_argument("outcome")
     p_close.add_argument("--also", nargs=2, action="append", default=[], metavar=("ID", "OUTCOME"))
-    p_status = sub.add_parser("status", help="set [status: <word> <evidence>]", description="set [status: <word> <evidence>]")
-    p_status.add_argument("id")
+    p_status = command_parser("status", "set [status: <word> <evidence>]",
+                              lambda c, a: set_status(c, a.id, a.word, a.evidence, a.project))
     p_status.add_argument("word")
     p_status.add_argument("evidence", nargs="*")
-    p_spec = sub.add_parser("spec", help="set a spec entry's [spec: <word> <evidence>]; grilled/specced/ticketed need --doc", description="set a spec entry's [spec: <word> <evidence>]; grilled/specced/ticketed need --doc")
-    p_spec.add_argument("id")
+    p_spec = command_parser("spec", "set a spec entry's [spec: <word> <evidence>]; grilled/specced/ticketed need --doc",
+                            lambda c, a: set_spec(c, a.id, a.word, a.evidence, a.doc, a.project))
     p_spec.add_argument("word")
     p_spec.add_argument("evidence", nargs="*")
     p_spec.add_argument("--doc")
-    p_claim = sub.add_parser("claim", help="move an open entry to In progress with — started <today>; spec tickets need --route", description="move an open entry to In progress with — started <today>; spec tickets need --route")
-    p_claim.add_argument("id")
+    p_claim = command_parser("claim", "move an open entry to In progress with — started <today>; spec tickets need "
+                             "--route", lambda c, a: claim(c, a.id, a.route, a.project))
     p_claim.add_argument("--route")
-    p_line = sub.add_parser("line", help="append an indented line; a Next: line replaces the old one", description="append an indented line; a Next: line replaces the old one")
-    p_line.add_argument("id")
+    p_line = command_parser("line", "append an indented line; a Next: line replaces the old one",
+                            lambda c, a: add_line(c, a.id, a.text, a.project))
     p_line.add_argument("text")
-    for name in ("block", "unblock"):
-        what = "add to" if name == "block" else "take out of"
-        p_block = sub.add_parser(name, help=f"{what} the entry's Blocked by: list", description=f"{what} the entry's Blocked by: list")
-        p_block.add_argument("id")
+    for name, what, handler in (("block", "add to", block), ("unblock", "take out of", unblock)):
+        p_block = command_parser(name, f"{what} the entry's Blocked by: list",
+                                 lambda c, a, handler=handler: handler(c, a.id, a.blockers, a.project))
         p_block.add_argument("blockers", nargs="+")
-    p_move = sub.add_parser("move", help="move an open entry to another section (Done only through close)", description="move an open entry to another section (Done only through close)")
-    p_move.add_argument("id")
+    p_move = command_parser("move", "move an open entry to another section (Done only through close)",
+                            lambda c, a: move(c, a.id, a.section, a.project))
     p_move.add_argument("section")
-    p_add = sub.add_parser("add", help="add a new entry with the next ID at the end of a section (default Open)", description="add a new entry with the next ID at the end of a section (default Open)")
+    p_add = sub.add_parser("add", help="add a new entry with the next ID at the end of a section (default Open)",
+                           description="add a new entry with the next ID at the end of a section (default Open)")
+    p_add.set_defaults(handler=lambda c, a: add(c, a.prefix, a.text, a.section, a.line, a.project))
     p_add.add_argument("prefix")
     p_add.add_argument("text")
     p_add.add_argument("--section", default="Open")
