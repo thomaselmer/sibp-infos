@@ -1,5 +1,9 @@
 # Completed tasks — paragraph82b
 
+- [x] T-102 Tracker copy in `tools/tracker` from ai-workspace 9f7accf (no skipped status step, diagnosis passes the gate, grilling records check) — done 2026-12-14 — copy at ai-workspace 9f7accf, 410 tests pass, checker clean; rules in docs/agents/issue-tracker.md
+  Andreas, 2026-12-14: "install it now".
+- [x] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — done 2026-12-14 — tested on dev by Andreas, works: interrupted uploads shown at once (source c2f0ffb, c99b8cf on andreas)
+  Made faster on Andreas's wish, reviewed, merged into `andreas` and pushed 2026-12-07 (`dd2f5bc`; a restore in `6ae6b1d` had put back "not merged"); tested on dev ("yes", Andreas, 2026-12-14).
 - [x] T-88 [status: accepted Andreas 2026-12-14] [route: /implement] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — on dev, accepted ("i accept them")
   Decided (Andreas, 2026-12-14, on the open points 1–7): "1 ok, 2 ok, 3 ok, 4 navy in darkmode, the other is white with maybe navy accents, 5 explain, 6 ok, 7 shared hook" (7: one hook for loading with retry).
   Decided (Andreas, 2026-12-14): "5 yes, 4 dark mode yes, light mode how did the mockup handle it?" (5: keep the class checks; 4: brand navy sidebar in dark mode).
