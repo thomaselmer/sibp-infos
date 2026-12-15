@@ -20,6 +20,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Finding resolved (2026-12-15): not a reset bug — 20 ocr_page jobs wait forever because the model answers not found (rule of 2026-11-23); follow-up T-106. "Änderungen anwenden" opens the run choice (source `c820dfb`, not merged).
   Follow-up of the finding is T-107 (was T-106, renumbered).
   Next: run-choice fix on dev (source `a1362c4`, pushed by the T-89–T-95 session, "yes", Andreas, 2026-12-15); Andreas accepts on dev once gpt-6-luna reads.
+  Acceptance finding (Andreas on dev, 2026-12-15): "the reset cleared it however theres no restart button appearing now, but theres work which could be done, this is a bug" — after the Dokumente bilden reset: 0 documents, stage 4 0/593, "Verarbeitung abgeschlossen", no Verarbeitung starten.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
