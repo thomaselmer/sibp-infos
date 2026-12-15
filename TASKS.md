@@ -86,6 +86,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Grilled with T-105 (Andreas, 2026-12-15), record `docs/Remove_Files_Grilling.md`; goes into the spec of T-105.
   Spec: T-105
   Ticket text in `docs/Remove_Files.md`, "T-104".
+  Blocked by: T-110
 - [ ] T-96 [status: ready] Move a page with "Verschieben nach …": move correction anchored to a page, placement by number (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-93
   Spec: T-86
