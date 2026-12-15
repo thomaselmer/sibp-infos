@@ -1,8 +1,0 @@
-# Task tracker config, read by the tooling in tools/tracker/ (format: tools/tracker/tasklib.py).
-name = "paragraph-82b"
-deciders = ["Andreas", "Thomas"]
-install_mode = "offered"
-
-[[tasks]]
-path = "TASKS.md"
-prefix = "T-"
