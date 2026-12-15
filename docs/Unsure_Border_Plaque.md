@@ -53,3 +53,11 @@ classification menu" ("i like 1 best but still would like some symbols mixed in"
 Batches in "Dokumente" fold again, collapsed at the start, as decided for T-21 ("this was grilled sometime already").
 A closed batch shows a gold pill "n Grenzen prüfen" when unsure borders lie inside; a click opens the batch
 (Andreas: "yes show unsure borders on a closed batch"). Other batch-level summaries stay open (Review_T92 P1).
+
+## Final review of the border UI branch (2026-12-15)
+
+All cases of the border UI are permanent Playwright tests (Andreas: "i want every case tested before you present another
+solution to me"). Final review sorted (Andreas: "ok"): 7 fix now (README, re-renders of the whole list on a save, the API
+states a confirmation, duplicate CSS, first view without flicker and one shared hook, `menuitemradio`, e2e waits ignore
+endless animations), 1 drop (closing a batch drops an open "Rückgängig"), and the first view of "Dokumente": all batches
+closed at the start, as decided for T-21.
