@@ -70,6 +70,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "grill T-105 together with T-104 and T-27" (Andreas, 2026-12-15; scope: one grilling, T-27 with its removal part only; end: grilling confirmed)
   Grilling confirmed: "yes, mark the grilling as confirmed" (Andreas, 2026-12-15); record `docs/Remove_Files_Grilling.md` on branch `andreas-t105` (local), idea I-3 there too.
   Next: Andreas starts /to-spec T-105; the spec covers T-104 and the removal part of T-27; Thomas confirms the limit rule and the removal workflow before prod.
+- [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md` — started 2026-12-15
+  Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -96,8 +98,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-86
 - [ ] T-82 `scripts/checks.sh` runs side by side: each run gets a compose project and ports of its own instead of the fixed `p82b-ci` on 15432, 16379, 13900, which a second run tears down at its start (T-71 retro follow-up, 2026-12-08); keep the deploy workflow and `readme.md` in step
   Instruction: "yes register it as a task" (Andreas, 2026-12-08; scope: register T-82 only, not build it; end: registered)
-- [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md`
-  Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
 - [ ] T-78 Bug: the `api` fixture of the integration tests runs the app startup on the database `DATABASE_NAME` instead of the test database (T-54 retro, 2026-12-08); full text in `docs/TASKS_Details.md`
 - [ ] T-79 Integration tests lock their test database (PostgreSQL advisory lock) and their Redis database (`SET NX` key, renewed) at session start and stop at once when another run holds it (T-54 and T-70 retros, 2026-12-08); full text in `docs/TASKS_Details.md`
   Instruction: "yes 1 and 2" (Andreas, 2026-12-08; scope: T-70 retro: register the Redis lock (2) as part of T-79; (1) is covered by T-82; end: registered)
