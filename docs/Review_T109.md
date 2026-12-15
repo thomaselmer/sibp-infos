@@ -46,7 +46,7 @@ frontend 297); at `90ef8d1`, a frontend change only, frontend 298 passed and typ
 | F7 | Later choice became "now" after a lost or cancelled upload | Fixed: unticked |
 | F8 | Row of an arrived upload opened at every visit, then stayed closed on return | Fixed: closed only when the user closed it |
 | F9 | Names, duplicated code, plan mixed with the upload | Fixed |
-| F10 | Uploads of other tabs or users do not count for the warning | Open for Andreas. Suggestion: warn for them too, but offer "Nach dem Upload starten" only for the own upload |
+| F10 | Uploads of other tabs or users do not count for the warning | Decided (Andreas, 2026-12-15): "1 yes": warn for them too, "Nach dem Upload starten" only for the own upload; being built |
 | F11 | During an upload "Änderungen anwenden", "Fehlgeschlagene erneut versuchen" and open pages alone open the dialog first | Follows from offering the later choice during the whole upload; Andreas sees it on dev |
 | F12 | After the development reset of "Dokumente bilden", borders never tried are planned by a run with failed steps though open pages are left out, and the status does not count them as open | Kept, noted: no other way there found |
 | F13 | `test_document_borders.py::test_a_pdf_starts_and_ends_documents_and_is_split_by_the_rules` failed once in a full run, then passed 3 times alone and in two full runs | Cause unknown, error text not kept; watch |
