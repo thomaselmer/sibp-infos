@@ -120,8 +120,8 @@ one line per problem and is silent when all is well.
   trace, a point with no or several trace rows, a row whose point, words, target or spec sentence do not match, a
   drop without a quote, or the scenarios section, a case or its owner missing.
 - **Pre-commit check** (the install writes it into the clone's shared hooks folder, so every worktree has it):
-  refuses a commit on a working branch that adds `TASKS.md` or `TASKS_Done.md`
-  (`git restore --staged <path>` takes it out again).
+  refuses a commit on a working branch that adds or changes `TASKS.md` or `TASKS_Done.md`
+  (`git restore --staged <path>` takes it out again); removing an old copy passes.
 - **Session-start check:** reports every checker problem as a warning, one line per not-grilled spec; refuses
   nothing. Grilling records are warned about only for specs that already have a `Grilling sources:` line; the
   others are checked at their next change.
@@ -131,7 +131,10 @@ one line per problem and is silent when all is well.
   or Thomas. It reads the ticket, its blockers and its spec entry in the tracker folder, so it judges the same
   state from every worktree.
 - **Tracker writes:** the guard refuses an agent's edit-tool write to any file in the tracker folder and a shell
-  write into it (also `git reset --hard`, `git clean` and discarding `git checkout|restore|stash` there).
+  write into it: also `touch`, `ln`, `patch`, discarding `git checkout|restore|stash`, and every git call there that
+  changes its files, index or branches (`add`, `commit`, `merge`, `rebase`, `push`, `reset --hard`, `clean`, …), also
+  through `-C`, `--work-tree` or a `cd` inside `( … )`. Reading calls pass (`status`, `log`, `diff`, `show`,
+  `fetch`, `branch --show-current`, `worktree list` and the like).
 - **Merge guard** (on shell commands running `git merge`): refused while a ticket is `merged` on the branch
   merged into, or on the branch merged in, and not yet `reviewed`. A directory or branch the guard cannot work
   out is refused; run the merge from the repository directory. There is no override; the way forward is the
