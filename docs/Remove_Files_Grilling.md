@@ -90,3 +90,35 @@ Answers (points 4 to 12 not answered yet, asked again in round 4):
 - **R3.3b** with this functionality the system can maybe even support start and resume of runs in general, note that as idea which needs grilling especially around enlarging batches if paused and more is uploaded
 
 R3.3b is noted as idea I-3 (`ideas/I-3-pause-and-resume-runs.md`).
+
+## Round 4
+
+Questions (2026-12-15):
+1. A menu "Gruppieren nach" replaces the switch "Nach Stapel", each page with its own choices, remembered: "Ihre
+   Uploads": Stapel (default), Upload, Ordner; "Dokumente": Stapel (default), Ohne Gruppierung, later Dokumentart
+   (after T-24). Suggestion: yes.
+2. The menu (a) is its own ticket in the same spec, after removal, (b) is built with it. Suggestion: a.
+3. "Entfernen" on a running batch pauses it: no waiting job starts, running ones finish and keep their results;
+   "Behalten" resumes, "Endgültig löschen" clears; with the browser closed it stays "angehalten" with "Fortsetzen" and
+   "Entfernen"; with nothing running only the warning appears. Suggestion: yes.
+4. A paused batch is woken (a) only by "Fortsetzen" or "Behalten"; the other actions skip it and its changes keep
+   waiting; (b) by any of them. Suggestion: a.
+5. Files uploaded while a batch is paused form the next batch, until I-3 is grilled. Suggestion: yes.
+6. The open suggestions: a) dialog (round 3, 4), b) selecting (round 2, 3), c) marked files (2, 4), d) during a run
+   (2, 5), e) emptied batch, number never reused (2, 6), f) corrections (2, 7), g) same file again (2, 8), h) freed
+   page limit (2, 9), i) history with file name (2, 10). Suggestion: yes to all.
+
+Answers:
+- **R4.1a** 1 yes
+- **R4.2a** 2 yes
+- **R4.3a** 3 yes
+- **R4.4a** 4 a
+- **R4.5a** 5 yes
+- **R4.6a** 6 e) if reusing batch numbers is save id lean towards that
+- **R4.6b** i) make the green bar showing the limit start getting grey to see which pages are in and how many were processed
+
+Read as: R4.2a: its own ticket (a). R4.6: the other suggestions of point 6 are accepted as written.
+
+Looked up for R4.6a (source `848ee0b`): the number is stored only on FILE and DOCUMENT; jobs and events do not carry
+it. So using the number of a removed newest batch again is safe. The number of a removed older batch stays free: the
+numbers give the Akt order, so a new batch must come last.
