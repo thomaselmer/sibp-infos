@@ -1,6 +1,6 @@
 # T-105 grilling: remove files from "Ihre Uploads"
 
-Status: all rounds answered, waiting for Andreas to confirm the summary. Covers T-105, T-104 (group "Abgebrochen (n)") and the removal part of T-27 (Andreas, 2026-12-15:
+Status: answered and confirmed (Andreas, 2026-12-15: "yes, mark the grilling as confirmed"). Covers T-105, T-104 (group "Abgebrochen (n)") and the removal part of T-27 (Andreas, 2026-12-15:
 "grill T-105 together with T-104 and T-27"). Spec: not written yet.
 
 Settled before (`docs/Data_Model.md`): no soft delete, deleting is final after a confirmation; user changes are
