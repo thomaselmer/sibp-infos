@@ -122,6 +122,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Moved from T-106 (Andreas 2026-12-15: "ja, umziehen"): T-106 was already used for the unsure border plaque (cdf56ff), taken back.
   Decided (Andreas, 2026-12-15): "gpt-6-luna" as ocr_page model (dev, local); source branch `andreas-ocr-model`, not merged.
   gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
+- [ ] T-108 [status: ready] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`)
+  Spec: T-105
 
 ## Done
 - [x] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md` — done 2026-12-15 — ok
