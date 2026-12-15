@@ -280,8 +280,15 @@ footer { font-size: 0.85rem; }
     </table></div>
   </section>
 
+  <section id="v49">
+    <div class="head"><h2>v49</h2><span class="tag current">current</span><span class="muted">2026-12-15 · uploads as objects</span></div>
+    <div class="tablebox"><table><tbody>
+      <tr><td><span class="kind chg">changed</span></td><td>Upload path (A9c): the new files of one request form one numbered <code>UPLOAD</code> of the project; a continued file stays in its upload, and an upload goes with its last file (cleared, unreadable or removed). A request first takes a lock per project (<code>pg_advisory_xact_lock</code>) so that taking upload numbers and clearing broken-off files in two requests cannot wait for each other.</td><td>T-108, <code>Remove_Files.md</code>; data model v53. A deadlock between two requests was found in review and reproduced as a test.</td></tr>
+    </tbody></table></div>
+  </section>
+
   <section id="v48">
-    <div class="head"><h2>v48</h2><span class="tag current">current</span><span class="muted">2026-12-08 · side tools read the project export</span></div>
+    <div class="head"><h2>v48</h2><span class="tag">earlier</span><span class="muted">2026-12-08 · side tools read the project export</span></div>
     <div class="tablebox"><table><tbody>
       <tr><td><span class="kind chg">changed</span></td><td>The golden converter and compare read the application's project export instead of a database dump; the temporary dump reader, Docker and the knowledge of database tables leave the side tools. The converter puts the project's corrections on top of the folder classification; compare measures the suggestion and names the models it measured.</td><td>T-66; I-2 round 3 (Andreas, 2026-12-07): the golden reference is the converter's output with the corrections on top, the suggestion is measured.</td></tr>
     </tbody></table></div>

@@ -518,7 +518,10 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
   1. the frontend asks the api for upload slots (file names, relative paths, sizes, types); the api checks access,
      allowed formats, the size per file and the storage of the project's tier, adds a pending FILE per accepted file
      and returns a short-lived signed upload URL per file. Files are taken in the order of the request while the
-     storage lasts; the rest is rejected, so no gap appears;
+     storage lasts; the rest is rejected, so no gap appears. The new files of a request form one UPLOAD, numbered in
+     the project (T-108); a request with no new file makes none. The request first takes a lock per project
+     (`pg_advisory_xact_lock`, held until its transaction ends) so that the upload numbers and the clearing of
+     broken-off files of two requests never wait for each other;
   2. the browser uploads straight to Garage under `projects/<project>/files/…`, a few files at once, with progress.
      The signed URL accepts exactly the declared size and type (Garage refuses anything else, checked 2026-11-23);
      the bucket's CORS rule admits only the frontend's origin (set by the api on start);
@@ -532,7 +535,9 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
   - **Interrupted uploads** (Andreas, 2026-11-23, T-10): the browser sends the files itself, so leaving the page
     stops an upload; the page asks first. Dropping the same files again continues: files of the same path and size
     (the name for a single file; v41) already in the project are skipped ("schon vorhanden"), pending ones continue in their own FILE with a new
-    signed URL.
+    signed URL. A continued file stays in the UPLOAD it came with; the new files of the same request form another. An
+    upload goes with its last file (also when that file is cleared as broken off or turns out unreadable), and its
+    number is then free again.
   - **Sign of life** (Andreas, 2026-11-25): while it sends, the browser reports its running uploads alive, one
     request per batch every `upload.alive_every_seconds` (30 s, YAML); beginning or continuing an upload counts as
     one (FILE.upload_seen_at). A pending upload without a sign of life for `upload.stale_after_seconds` (2 minutes,
