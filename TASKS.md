@@ -100,6 +100,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-25 Slice 7: duplicate checks for files, pages and documents, reusing `NOTE` — needs T-24 — `docs/Grouping_and_Classification.md`; takes T-14 and T-15
 - [ ] T-7 Fill in `config/prod.yaml` in the source submodule before the first deployment (left empty on purpose, 2026-11-23; `dev.yaml` filled in T-9)
 - [ ] T-106 Model unavailable: show the waiting, fail "model not found" after max_attempts (needs grilling; changes the fallback rule of 2026-11-23)
+  Decided (Andreas, 2026-12-15): "id like c but not today, model is under decision" — C = visible state "Modell nicht erreichbar" plus "not found" counted and failed after max_attempts.
 
 ## Done
 - [x] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
