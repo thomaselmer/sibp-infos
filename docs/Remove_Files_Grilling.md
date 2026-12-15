@@ -68,3 +68,25 @@ Answers (points 3 to 10 not answered yet, asked again in round 3):
 Looked up for R2.2a: the run choice dialog (`docs/Retry_and_Run_Choice.md`, T-71): one checkbox per kind of work that
 exists (new work, failures, waiting changes), all ticked, "Ausführen" and "Abbrechen"; with one kind only the button
 acts at once. Since source `c820dfb` (T-57) "Änderungen anwenden" opens it too, on the processing page only.
+
+## Round 3
+
+Questions (2026-12-15):
+1. An upload becomes an object of its own (everything dropped or chosen in one go). Shown (a) only in "Noch nicht
+   gestartet", (b) also inside a batch that holds more than one upload. Suggestion: b.
+2. An upload not started goes at once after a confirmation; a whole batch at once after its warning; an upload, folder
+   or file inside a started batch is marked and goes with "Änderungen anwenden". Suggestion: yes.
+3. The batch warning shows files, pages, pages read, documents and corrections, with "Behalten" and "Endgültig
+   löschen"; meanwhile (a) processing goes on, (b) the batch is paused. Suggestion: a.
+4. The run choice dialog gets "n Dateien endgültig löschen" with the list: ticked at first, unticked files stay marked;
+   opens for removals alone too; opens on the upload page too; order: delete, other changes, new files. Suggestion: yes.
+5. to 12.: points 3 to 10 of round 2 again, with the same suggestions.
+
+Answers (points 4 to 12 not answered yet, asked again in round 4):
+- **R3.1a** 1 b
+- **R3.1b** this also gives the batch toggle a different meaning, maybe it should be a view switch where the user can select grouping like upload batched documents documenttypes etc
+- **R3.2a** 2 yes
+- **R3.3a** 3 b this will also need the support of restarting a paused batch
+- **R3.3b** with this functionality the system can maybe even support start and resume of runs in general, note that as idea which needs grilling especially around enlarging batches if paused and more is uploaded
+
+R3.3b is noted as idea I-3 (`ideas/I-3-pause-and-resume-runs.md`).
