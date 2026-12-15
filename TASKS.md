@@ -46,15 +46,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108, T-109 reviewed on `andreas-t105-slice1` (local); after their merge into `andreas`: T-110 (then T-104, T-111) and T-117.
-- [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md` — started 2026-12-15
-  Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
-  Diagnosed and fixed on `andreas-t72` (source `b68cc00`, local; diagnosis in the ticket document): one product bug (latest job after a clock step), the rest test races.
-  Instruction: "yes, review and merge into andreas, no push" (Andreas, 2026-12-15; scope: T-72; end: merged)
-  Added `test_a_slot_lost_during_the_call_is_taken_back` (T-56/T-57 session, via Andreas 2026-12-15) and six tests with the same margins: fixed on `andreas-t72`, source `ddffe20`, tests only.
-  Next: first part merged into local `andreas` (source `0f0a81d`); Andreas decides on merging `ddffe20`, the push (deploys to dev) and closing.
-  Instruction: "review fix merge and push" (Andreas, 2026-12-15; scope: T-72 `ddffe20`: merge into `andreas` in both repositories, push source `andreas`, deploys to dev; end: pushed)
-  Instruction: "close t72 and clean up once it's pushed" (Andreas, 2026-12-15; scope: T-72; end: done)
-  Outcome: listed tests diagnosed and fixed, product fix (latest job after a clock step), source `2e72cc7` pushed; not reproduced: upload-tree timeout, first-wait failure.
 - [ ] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — started 2026-12-15
   Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
   Suite rewritten (9efeced on andreas-border-e2e): 67/67 twice, desktop and phone; npm test 219, typecheck green. Open: menu wording while removal of a sure-border decision waits (A6/D2 accept both).
@@ -153,6 +144,15 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-105
 
 ## Done
+- [x] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md` — done 2026-12-15 — ok
+  Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
+  Diagnosed and fixed on `andreas-t72` (source `b68cc00`, local; diagnosis in the ticket document): one product bug (latest job after a clock step), the rest test races.
+  Instruction: "yes, review and merge into andreas, no push" (Andreas, 2026-12-15; scope: T-72; end: merged)
+  Added `test_a_slot_lost_during_the_call_is_taken_back` (T-56/T-57 session, via Andreas 2026-12-15) and six tests with the same margins: fixed on `andreas-t72`, source `ddffe20`, tests only.
+  Next: first part merged into local `andreas` (source `0f0a81d`); Andreas decides on merging `ddffe20`, the push (deploys to dev) and closing.
+  Instruction: "review fix merge and push" (Andreas, 2026-12-15; scope: T-72 `ddffe20`: merge into `andreas` in both repositories, push source `andreas`, deploys to dev; end: pushed)
+  Instruction: "close t72 and clean up once it's pushed" (Andreas, 2026-12-15; scope: T-72; end: done)
+  Outcome: listed tests diagnosed and fixed, product fix (latest job after a clock step), source `2e72cc7` pushed; not reproduced: upload-tree timeout, first-wait failure.
 - [x] T-93 [status: reviewed docs/Review_T93.md 1f09fd9 2026-12-14] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — Accepted 2026-12-15; border pills, ✦ menus; 4aea9ec
   Instruction: "yes go ahead" (Andreas, 2026-12-14; scope: /implement-spec T-89 to T-95 on integration branch `andreas-t86-slice1` in source and main repository, local only; end: T-95 reviewed)
   Sorted (Andreas 2026-12-14: "ok, continue"): 5 fix now, 11 keep, 3 wording confirmed, 3 pool, 1 to T-72; list in `docs/Review_T86_Slice1.md`.
@@ -201,5 +201,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-86
 - [x] T-89 [status: reviewed docs/Review_T89.md 05ec9f7 2026-12-14] [route: /implement-spec] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
   Spec: T-86
-- [x] T-103 Tracker copy in `tools/tracker` from ai-workspace e3ace04: the spawn guard reads `TASKS.md` in every worktree (T-90 was refused while T-89 was `reviewed` only on `andreas-t86-slice1`) — done 2026-12-14 — copy at ai-workspace e3ace04; rule in docs/agents/issue-tracker.md
-  Andreas, 2026-12-14: "yes add it, merge and update paragraph copy".
