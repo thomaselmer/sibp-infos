@@ -63,6 +63,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: architecture for the processing unit complete; ADRs 0002–0006 accepted (2026-12-07), 0007 waits for T-44, 0008 for the discussion of encryption; golden dataset format when Andreas says it is ready; full note in `docs/TASKS_Details.md`
 - [ ] T-1 Data model for the clean start — `docs/Data_Model.html` (v32), no open questions for the scope up to key info extraction; deviations from the concept wait for Thomas — started 2026-11-16
   Next: settle the deviations from the concept with Thomas; also pricing (D19) and plan names (D16) for the tiers
+- [ ] T-105 Delete files again from "Ihre Uploads" (Andreas 2026-12-14: "theres a feature missing to delete files again") — started 2026-12-15
+  Decided: `docs/Data_Model.md` "Remove file", no soft delete, apply collects changes. Grill: where it sits, emptied batch, the waiting row.
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -71,8 +73,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 
 ## Open
 - [ ] T-104 Abandoned uploads in "Ihre Uploads": a group "Abgebrochen (n)" with "Entfernen" instead of rows waiting for the next upload (Andreas 2026-12-14: "b", after a reload left "Upload abgebrochen" rows)
-- [ ] T-105 Delete files again from "Ihre Uploads" (Andreas 2026-12-14: "theres a feature missing to delete files again")
-  Decided: `docs/Data_Model.md` "Remove file", no soft delete, apply collects changes. Grill: where it sits, emptied batch, the waiting row.
 - [ ] T-96 [status: ready] Move a page with "Verschieben nach …": move correction anchored to a page, placement by number (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-93
   Spec: T-86
