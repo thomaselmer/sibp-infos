@@ -88,8 +88,7 @@ the next run did it again. The same holds for any correction of the server's clo
 
 **Still on the wall clock, not changed.** User events are consumed in `created_at` order; two events recorded within
 one step (under a second) could change places, and the start time shown for a run comes from the latest start event by
-`created_at`. After a step a job's `finished_at` can lie before its `created_at`; nothing compares the two. Other tests in `test_pool.py` wait 50–150 ms for leases of 20–100 ms on
-the Redis clock and can still fail when a step falls into that window.
+`created_at`. After a step a job's `finished_at` can lie before its `created_at`; nothing compares the two.
 
 **Checked after the fixes.** The repaired backend tests 20 of 20 runs; the full backend suite 3 of 3 (531 passed,
 1 skipped, 8 min each, so not 20 times); the frontend suite 3 of 3 (210 passed) and the two repaired files 4 of 4 under
@@ -100,3 +99,18 @@ Branch `andreas-t72` against `andreas`, source `0f0a81d` (with `andreas` at `4ae
 blocking finding; the wording above was corrected. Left as they are: `max(created_at)` reads all jobs of a project
 once per engine load; a stall of over 500 ms can still fail the delayed-job test; a clock step back within the 80 ms
 of the semaphore test could hide a broken extension; names and small repetitions in test helpers.
+
+## Lease and slot tests in `test_pool.py` (2026-12-15)
+`test_a_slot_lost_during_the_call_is_taken_back` failed once in a full run during T-56/T-57 and passed on the rerun
+(reported by that session, passed on by Andreas). Its own failure was not captured; the cause follows from its
+timing: the slot taken back at about 60 ms ran out again at 90 ms and the test looked at 80 ms. Looking 15 ms later
+failed 149 of 150 runs.
+
+The other tests with such margins, 150 runs each: without load `test_a_worker_that_lost_its_lease_cannot_touch_the_next_attempt`
+failed once; under load it failed once, `test_a_slot_lost_to_another_call_is_reported_once_and_not_taken_later` four
+times and `test_semaphore_limits_slots_and_frees_expired_ones` once. `test_heartbeat_keeps_the_lease`,
+`test_expired_lease_is_reaped_with_its_result_and_cannot_be_completed` and
+`test_a_held_slot_is_kept_alive_while_the_call_runs` did not fail but had the same margins.
+
+All seven now end or take away the lease themselves and wait for what follows: 1050 of 1050 runs passed, without and
+under load. Each still fails when the behaviour it guards is broken (eight mutations). Tests only, no product fault.
