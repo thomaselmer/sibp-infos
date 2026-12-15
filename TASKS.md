@@ -52,6 +52,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Group G with review fixes: checks green (244/290/214); source andreas pushed at a1362c4 with 848ee0b ("push when ready", Andreas 2026-12-15); e2e still broken by G (skip e2e).
   Finding (Andreas on dev 2026-12-15): "this pill is barely visible" — applied-join pill in the strip; fix now with stronger contrast, screenshots.
   Andreas 2026-12-15: "id like the vertical pills being written from bottom to top (180 deg rotation)"; and "no way back to the apps decision" → menu entry that removes the decision (H3, H4).
+  2026-12-15: Andreas "ok": removing an applied Passt applies at once; "↺ Entscheidung aufheben" kept; pushed source andreas 4aea9ec (H1-H4, Stapel label; checks 244/293/219 green). Decisions in docs/Unsure_Border_Plaque.md.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
