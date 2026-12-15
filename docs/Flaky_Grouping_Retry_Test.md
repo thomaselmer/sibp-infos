@@ -72,22 +72,31 @@ at each 32 s poll. Why the clock runs fast between the polls has not been looked
 | `test_semaphore_heartbeat_keeps_the_slot` | 20 ms of margin before the extended lease ran out; red 1 of 300 under load. | test | extends by a long lease, then waits beyond the first |
 | `test_delayed_job_waits_and_keeps_priority` (T-56 review) | A clock step during the 0.6 s wait: Redis uses the same clock, so the 500 ms delay was not over. Red 2 of 100, 29 s apart. | test | waits until the job is ready |
 | stepper test in `page.test.tsx` | The loading skeleton of the document list is a progress bar too and was counted while the list loaded. | test | counts the bars inside the stepper |
-| four tests in `lib/upload.test.ts` (new) | Fixed waits of 30–50 ms taken for "the transfer is under way", and a report counted on arrival instead of on sending. | test | act when the transfer reaches storage; count what is sent |
+| five tests in `lib/upload.test.ts` (new) | Fixed waits of 30–50 ms taken for "the transfer is under way", and a report counted on arrival instead of on sending. | test | act when the transfer reaches storage; count what is sent |
 
 **Product effect of the clock step.** A page, border or assembly tried again across a step stayed shown as failed, and
 the next run did it again. The same holds for any correction of the server's clock. A failing engine test
 (`test_a_job_created_after_the_clock_stepped_back_is_the_latest`, also after a takeover) came before the fix.
 
 **Not reproduced.**
+- The stepper test running into a *timeout*, as first noted: under load it failed at once on the number of bars (4
+  instead of 3), the cause in the table. A timeout was not seen.
 - The first wait of the grouping test running out (noted on 2026-12-07): 25 runs at `550b15d` gave 2 failures, both in
   the second wait with the cause above.
 - The upload-tree test running into its timeout: under heavy load the slowest test took 2.7 s of the 5 s allowed.
   Nothing was changed for it.
 
 **Still on the wall clock, not changed.** User events are consumed in `created_at` order; two events recorded within
-one step (under a second) could change places. Other tests in `test_pool.py` wait 50–150 ms for leases of 20–100 ms on
+one step (under a second) could change places, and the start time shown for a run comes from the latest start event by
+`created_at`. After a step a job's `finished_at` can lie before its `created_at`; nothing compares the two. Other tests in `test_pool.py` wait 50–150 ms for leases of 20–100 ms on
 the Redis clock and can still fail when a step falls into that window.
 
 **Checked after the fixes.** The repaired backend tests 20 of 20 runs; the full backend suite 3 of 3 (531 passed,
 1 skipped, 8 min each, so not 20 times); the frontend suite 3 of 3 (210 passed) and the two repaired files 4 of 4 under
 heavy load.
+
+## Review (2026-12-15)
+Branch `andreas-t72` against `andreas`, source `0f0a81d` (with `andreas` at `4aea9ec` merged in). No rule violated, no
+blocking finding; the wording above was corrected. Left as they are: `max(created_at)` reads all jobs of a project
+once per engine load; a stall of over 500 ms can still fail the delayed-job test; a clock step back within the 80 ms
+of the semaphore test could hide a broken extension; names and small repetitions in test helpers.
