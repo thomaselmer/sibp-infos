@@ -1,5 +1,12 @@
 # Completed tasks — paragraph82b
 
+- [x] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — done 2026-12-14 — spec and tickets cut: docs/T-86_Redesign_Spec.md (grilled, ticketed), T-88 to T-100
+  [spec: ticketed — grilled (docs/T-86_Grilling.md, Andreas 2026-12-14)]
+  Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
+  Grilling rounds 1–15 answered (Andreas, 2026-12-14; verbatim in `docs/T-86_Grilling.md`); spec `docs/T-86_Redesign_Spec.md` (grilled). Slice 1 redesign, slice 2 moves and history with undo; takes T-43 items 1–3.
+  For Thomas: system font instead of Inter from Google Fonts (GDPR); the new design and slice 2's concept before prod.
+  Tickets T-88 to T-100 cut (Andreas, "yes to all", 2026-12-14); the ADR 0009 wording waits for Andreas and Thomas (T-96).
+  Retro (2026-12-14): flow skills typed by Andreas ("ill type them"); lookup line in `AGENTS.md` skill flow; W-105 stale submodule and main-checkout warnings; guard: Andreas ("ill deal with it", W-98); prototype visual check: canvas pages rendered locally (stand-in runtime, Playwright).
 - [x] T-87 Copy the tracker from ai-workspace W-99 into `tools/tracker/` (`task.py close` clears closed IDs from `Blocked by`) — done 2026-12-14 — copy at ai-workspace 5589a1c, compare.py clean, tests pass; no feature
 - [x] T-55 [status: accepted Andreas 757e287 2026-12-14] [route: /implement-spec] Split and join with "Vorschlag", user borders as correction rows (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-14 — accepted by Andreas after his dev test; source 550b1a7; no feature
   Instruction: "/implement-spec t55 t58" (Andreas, 2026-12-08; scope: T-55 and T-58 on integration branch `andreas-t55-58` in both repositories; end: both tickets done)
