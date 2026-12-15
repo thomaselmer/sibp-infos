@@ -504,7 +504,8 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
 **Decided** (Andreas, 2026-11-18, A9):
 - **REST with OpenAPI.** FastAPI describes every endpoint in OpenAPI; the frontend uses a TypeScript client generated
   from it, so types stay in sync. User actions are POST requests that store events (e.g. "Verarbeitung starten" →
-  start_run, data model "User actions on the job pool").
+  start_run, data model "User actions on the job pool"; the request says what the run takes: `new_work`, `failed` and
+  `new_files`, all written into the event's details).
 - **Live progress with Server-Sent Events.** The browser opens one event stream per open project; the api pushes
   progress (e.g. pages read, documents built, key infos found, from the JOB table) whenever the orchestrator reports
   a change through Redis. One direction is enough for progress.
@@ -532,8 +533,9 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
   - One signed PUT per file; multipart only when files get larger than one request handles well.
   - Pending uploads count against the storage from the moment their URL is handed out, so unconfirmed uploads
     cannot exceed it.
-  - **Interrupted uploads** (Andreas, 2026-11-23, T-10): the browser sends the files itself, so leaving the page
-    stops an upload; the page asks first. Dropping the same files again continues: files of the same path and size
+  - **Interrupted uploads** (Andreas, 2026-11-23, T-10; amended 2026-12-15, v50): the browser sends the files itself,
+    so closing or reloading the tab stops an upload (the browser asks first); switching between the pages of the app
+    does not, as the running upload lives in the shell, not in a page (a tab sends one upload at a time). Dropping the same files again continues: files of the same path and size
     (the name for a single file; v41) already in the project are skipped ("schon vorhanden"), pending ones continue in their own FILE with a new
     signed URL. A continued file stays in the UPLOAD it came with; the new files of the same request form another. An
     upload goes with its last file (also when that file is cleared as broken off or turns out unreadable), and its
@@ -549,7 +551,9 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
   - **Folders and order** (Andreas, 2026-11-25, T-18, built in T-19): folders can be dropped or picked; each file
     keeps its path within the folder (`FILE.relative_path`). On "Verarbeitung starten" the api, at the press itself,
     gives every ready file without a batch the next batch number (`FILE.batch`; a file ready after the press waits for
-    the next one, v42) and orders the batch naturally by relative path (folder by
+    the next one, v42; a run can leave the new files out, `new_files` off in the request, and then takes only pages and
+    files already in batches, which the browser uses to start the new files by themselves once its own upload has
+    finished, v50) and orders the batch naturally by relative path (folder by
     folder, then file name, case ignored, numbers compared as numbers and before text at the same place; upload time
     breaks ties) into `upload_position`. Grouping runs within a batch; a later batch never joins an older document.
     Each page gets its place in the original Akt (`PAGE.sequence`), which moving pages never changes: the pages of all

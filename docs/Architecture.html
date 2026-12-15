@@ -280,8 +280,16 @@ footer { font-size: 0.85rem; }
     </table></div>
   </section>
 
+  <section id="v50">
+    <div class="head"><h2>v50</h2><span class="tag current">current</span><span class="muted">2026-12-15 · an upload outlasts the page; a run without the new files</span></div>
+    <div class="tablebox"><table><tbody>
+      <tr><td><span class="kind chg">changed</span></td><td>Interrupted uploads: the running upload and the files that arrived live in the shell, so switching between the pages of the app no longer stops it (and the page asks nothing); closing or reloading the tab still does, and the browser asks first. A tab sends one upload at a time.</td><td>T-105 slice 1 (frontend): the upload outlasts the page.</td></tr>
+      <tr><td><span class="kind add">decided</span></td><td>A run can leave the new files out: <code>new_files</code> off in <code>POST /api/projects/{id}/runs</code> (default on) starts no batch, so only pages and files already in batches are taken; <code>new_files</code> is written into the <code>start_run</code> event's details beside <code>new_work</code> and <code>failed</code>. While its own upload runs, the browser plans the start of the new files for the upload's end and starts them then.</td><td>T-105 slice 1: the files of one upload stay one batch; other work can still run meanwhile.</td></tr>
+    </tbody></table></div>
+  </section>
+
   <section id="v49">
-    <div class="head"><h2>v49</h2><span class="tag current">current</span><span class="muted">2026-12-15 · uploads as objects</span></div>
+    <div class="head"><h2>v49</h2><span class="tag">earlier</span><span class="muted">2026-12-15 · uploads as objects</span></div>
     <div class="tablebox"><table><tbody>
       <tr><td><span class="kind chg">changed</span></td><td>Upload path (A9c): the new files of one request form one numbered <code>UPLOAD</code> of the project; a continued file stays in its upload, and an upload goes with its last file (cleared, unreadable or removed). A request first takes a lock per project (<code>pg_advisory_xact_lock</code>) so that taking upload numbers and clearing broken-off files in two requests cannot wait for each other.</td><td>T-108, <code>Remove_Files.md</code>; data model v53. A deadlock between two requests was found in review and reproduced as a test.</td></tr>
     </tbody></table></div>
