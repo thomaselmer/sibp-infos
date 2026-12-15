@@ -89,6 +89,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Ticket text in `docs/Remove_Files.md`, "T-104".
   Blocked by: T-110
   Finding (Andreas on dev 2026-12-15, wrapped pills "Upload abgebrochen – Datei erneut auswählen"): "i dont like the wrapping of it", "maybe shorten text".
+  So: the row pill reads only "Abgebrochen"; "Datei erneut auswählen" goes once into the group hint; no status pill wraps.
 - [ ] T-96 [status: ready] Move a page with "Verschieben nach …": move correction anchored to a page, placement by number (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-93
   Spec: T-86
