@@ -136,6 +136,9 @@ Limit, grouping, history
 - The dialog "Was soll die Verarbeitung tun?" gets one more choice, "n Dateien endgültig löschen", with up to ten file
   names and "+ n weitere", ticked at first; unticked files stay marked.
 - The dialog also opens when removals are the only kind of work, and it opens on the upload page as well.
+- While files are uploading, the dialog does not offer the new files for now, so that the upload stays one batch; it
+  offers to start their processing once the upload has finished (amended 2026-12-15).
+- "Änderungen anwenden" counts all waiting changes on both pages, borders included (amended 2026-12-15).
 - The order is: removals, other changes, then the run. Removals and changes are one "apply changes" event that says
   which of both it holds, with the ids of the files the user confirmed; a file marked after the dialog opened is not
   deleted. An event without this means changes only (the old behaviour).
@@ -301,6 +304,8 @@ too, exactly as on the processing page. One dialog for both pages; no new kind o
 - [ ] With one kind of work only, both pages act at once, as today.
 - [ ] The notices of lapsed and moved borders, errors and the waiting button behave the same on both pages.
 - [ ] The processing page behaves as before.
+- [ ] While files are uploading, new files are offered only for the time after the upload (amended 2026-12-15).
+- [ ] The button counts all waiting changes on both pages, as the dialog does (amended 2026-12-15).
 
 ### T-110: Remove what is not started
 

@@ -22,7 +22,7 @@ type check clean; no backend change. Spec: `docs/Remove_Files.md`, ticket T-109 
 | # | Finding | Outcome |
 |---|---|---|
 | P1 | Same as S1 | Fixed |
-| P2 | While an upload runs, the dialog offers the files already there; the rest form a later batch. Same rule as on the processing page, but uploads run here | Open for Andreas. Suggestion: leave new files out of the dialog while an upload runs |
+| P2 | While an upload runs, the dialog offers the files already there; the rest form a later batch. Same rule as on the processing page, but uploads run here | Decided (Andreas, 2026-12-15): "ok, but give the option to queue it once finished"; built as a follow-up |
 | P3 | Failed steps, new work alone, moved split, lapsed join with its button and reload untested on the upload page | Fixed |
 | P4 | Bar button not waiting during the change-and-join of the dialog's notice | Fixed, both pages |
-| P5 | Upload page's button counts classifications only, the dialog all changes | Open for Andreas. Suggestion: count all changes in both |
+| P5 | Upload page's button counts classifications only, the dialog all changes | Decided (Andreas, 2026-12-15): "yes", count all changes in both; built as a follow-up |
