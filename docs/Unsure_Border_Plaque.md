@@ -61,3 +61,8 @@ solution to me"). Final review sorted (Andreas: "ok"): 7 fix now (README, re-ren
 states a confirmation, duplicate CSS, first view without flicker and one shared hook, `menuitemradio`, e2e waits ignore
 endless animations), 1 drop (closing a batch drops an open "Rückgängig"), and the first view of "Dokumente": all batches
 closed at the start, as decided for T-21.
+
+## Confirmation after a rerun (2026-12-15)
+
+A confirmation holds while the app still makes its split and the border is still unsure. When a rerun keeps the app's
+split but makes it sure, the confirmation reads as the user's split, "Getrennt" (Andreas: "getrennt wie gebaut").
