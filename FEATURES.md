@@ -13,3 +13,5 @@
 - Uploads survive interruptions: progress is shown, a warning appears before leaving the page, an interrupted upload continues by name and size without duplicates, and abandoned uploads show as "abgebrochen" at once and are cleaned up.
 - On the processing page, pages waiting for "Änderungen anwenden" show a clock, every node above them counts them, and "N wartend · anzeigen" opens them.
 - A switch "Nach Stapel" on both pages: off shows folders across batches ("Ihre Uploads") and one list in Akt order ("Dokumente"); the setting is kept in the browser.
+- In an open document the page strip splits between two pages ("Hier trennen") and the row joins it with the one before ("Mit vorigem zusammenführen"); each decision on a border shows as a pill on that border and can be taken back ("Entscheidung aufheben").
+- A join refused between Aktenseiten and Beilagen offers "n X zu Y ändern und zusammenführen", which changes the pages and joins in one step.

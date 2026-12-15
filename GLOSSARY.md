@@ -35,6 +35,11 @@ _Avoid_: tier limit (that is the page limit)
 One item a user uploaded: an image or a PDF.
 _Avoid_: reference file, upload (for the single item)
 
+**Upload** (Upload):
+The files a user dropped or chose in one go, numbered per project; a file continued after a break stays in its
+upload. Once started, its files belong to a **batch**, which may hold several uploads.
+_Avoid_: batch (for the files of one upload)
+
 **Page** (Seite, D44):
 An image file, or one page of a PDF.
 
@@ -94,6 +99,10 @@ The files that became ready before one press of "Start run" and had no batch yet
 **document** never reaches across the start of a batch. A batch stays when stages are reset.
 _Avoid_: upload (one upload may end up in several batches, and one batch may hold several uploads)
 
+**Paused batch** (angehaltener Stapel):
+A **batch** of which no further job starts until the user resumes or removes it; jobs already running finish.
+_Avoid_: stopped, cancelled
+
 **New work** (neue Arbeit):
 Files and pages never tried, including pages that come within the page limit later (e.g. after a move to a larger
 tier) and pages read before a later step existed; additional data, not failures.
@@ -120,12 +129,17 @@ processed again.
 _Avoid_: label, override (the tracker term [**Override**](#tracker) is something else)
 
 **Waiting change** (wartende Änderung):
-A **correction**, or its undoing, that has not yet been handed to processing with **Apply changes**. Its sign on a
-page is the **waiting mark**; nodes above count their waiting changes.
+A **correction**, or its undoing, or a **removal** that has not yet been handed to processing with **Apply
+changes**. Its sign on a page is the **waiting mark**; nodes above count their waiting changes.
 _Avoid_: pending change, unsaved change
 
+**Removal** (Entfernen):
+The final deletion of files with their pages. In a started **batch** the files are marked first and can be kept until
+**Apply changes**; a whole batch, or files not started, go at once after a confirmation.
+_Avoid_: discard (a **page classification**; the page stays)
+
 **Apply changes** (Änderungen anwenden):
-The user action that hands the collected **corrections** of a project to processing as one event.
+The user action that hands the collected **corrections** and **removals** of a project to processing as one event.
 
 **Move** (Verschieben):
 A **correction** that places a page after another page, in the same or another **document** of the project; it
