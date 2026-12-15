@@ -53,6 +53,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
 - [ ] T-108 [status: ready] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
+  Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
 - [ ] T-109 [status: ready] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
 
