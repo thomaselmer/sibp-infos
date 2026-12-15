@@ -1,7 +1,8 @@
 # T-105 grilling: remove files from "Ihre Uploads"
 
-Status: answered and confirmed (Andreas, 2026-12-15: "yes, mark the grilling as confirmed"). Covers T-105, T-104 (group "Abgebrochen (n)") and the removal part of T-27 (Andreas, 2026-12-15:
-"grill T-105 together with T-104 and T-27"). Spec: not written yet.
+Status: answered and confirmed (Andreas, 2026-12-15: "yes, mark the grilling as confirmed"). Spec: `Remove_Files.md`.
+Covers T-105, T-104 (group "Abgebrochen (n)") and the removal part of T-27 (Andreas, 2026-12-15: "grill T-105 together
+with T-104 and T-27").
 
 Settled before (`docs/Data_Model.md`): no soft delete, deleting is final after a confirmation; user changes are
 collected and processed on "Apply changes"; removing a file removes its pages and rebuilds the affected documents.
@@ -153,3 +154,35 @@ Answers:
 
 Read as: R5.1a: the bar has three parts: read, read and removed (still counted), uploaded and not read. R5.2a: "Upload
 3 · Genehmigungen · 15.12., 14:32 · 152 Dateien"; an upload's number follows the rule of batch numbers (R4.6a).
+
+## Answer trace
+
+| Point | Andreas's words | Landed in | Spec sentence |
+|---|---|---|---|
+| R1.1a | yes, but make the änderungen andwenden then notice the user that [list] is deleted | spec: Applying | The dialog "Was soll die Verarbeitung tun?" gets one more choice, "n Dateien endgültig löschen", with up to ten file names and "+ n weitere", ticked at first; unticked files stay marked. |
+| R1.2a | c however a batch is everything not yet started, so maybe its better to call it upload if you meant that | spec: What can be removed, and when | Files, folders, uploads, "Noch nicht gestartet" and whole batches can be removed in one step. |
+| R1.2b | also id like the selection tools with shift and ctrl again to delete a section of files | spec: Selecting | Ctrl/Cmd-click toggles a row, Shift-click selects the visible rows from the last one, a plain click opens the row. |
+| R1.3a | a and c | spec: Selecting | Each row has a "…" menu with "Entfernen" or "Doch behalten", reachable with the keyboard. |
+| R1.4a | 4b | spec: Page limit | Unread pages are freed, and storage always goes down. |
+| R1.5a | all except clearing out old uploads | spec: Broken-off uploads | A new upload no longer clears broken-off files; they stay until the user removes or continues them. |
+| R1.6a | yes | spec: Out of Scope | Removing single pages: a page set to irrelevant is out of processing and can be brought back. |
+| R2.1a | upload and batch are different things, id like to remove an upload as a whole lets say i took a wrong folder in that should be easy | spec: Uploads | An upload is recorded as an object of its own: project, number, who, when. |
+| R2.1b | however removing a whole batch still should be possible but that includes some sort of warning mechanism for the user as some files already got processed, and this needs totally different handling like clearing all jobs of the batch showing what was already done and asking the user to continue or really delete it etc.. | spec: Removing a batch | The warning names files, pages, pages read, documents and the user's corrections, with "Behalten" and "Endgültig löschen". |
+| R2.2a | the behavior of this was already decided however without removing items, i can remeber it being like that if an ensemble of different tasks comes together (removing, altering, new upload as batch) the user gets a small dialog which actions he wants to take with a selection menu | spec: Applying | The dialog also opens when removals are the only kind of work, and it opens on the upload page as well. |
+| R3.1a | 1 b | spec: Uploads | Upload rows stand inside "Noch nicht gestartet", and inside a batch that holds more than one upload. |
+| R3.1b | this also gives the batch toggle a different meaning, maybe it should be a view switch where the user can select grouping like upload batched documents documenttypes etc | spec: Grouping menu (own ticket) | A menu "Gruppieren nach" replaces the switch "Nach Stapel": "Ihre Uploads" offers Stapel, Upload and Ordner, "Dokumente" offers Stapel and Ohne Gruppierung; Stapel is the default. |
+| R3.2a | 2 yes | spec: What can be removed, and when | Files, folders and uploads in a started batch are marked and deleted on "Änderungen anwenden"; a whole batch is deleted at once after its warning. |
+| R3.3a | 3 b this will also need the support of restarting a paused batch | spec: Removing a batch | "Entfernen" on a batch with open work pauses it at once, then shows the warning; without open work only the warning appears. |
+| R3.3b | with this functionality the system can maybe even support start and resume of runs in general, note that as idea which needs grilling especially around enlarging batches if paused and more is uploaded | spec: Out of Scope | Pausing and resuming runs in general, and enlarging a paused batch with files uploaded meanwhile, are idea I-3 and need their own grilling. |
+| R4.1a | 1 yes | spec: Grouping menu (own ticket) | "Dokumentart" follows once document types exist (T-24). |
+| R4.2a | 2 yes | spec: Further Notes | the grouping menu and the limit bar are separate tickets. |
+| R4.3a | 3 yes | spec: Removing a batch | The batch shows "angehalten" with "Fortsetzen" and "Entfernen". |
+| R4.4a | 4 a | spec: Removing a batch | Only "Fortsetzen" and "Behalten" resume a batch; "Verarbeitung starten", retries and "Änderungen anwenden" skip it, and its changes keep waiting. |
+| R4.5a | 5 yes | spec: Removing a batch | Files that become ready while a batch is paused form the next batch, as today. |
+| R4.6a | 6 e) if reusing batch numbers is save id lean towards that | spec: Uploads | the next number is the highest one in use plus one, so the number of a removed newest batch is used again and that of an older one stays free. |
+| R4.6b | i) make the green bar showing the limit start getting grey to see which pages are in and how many were processed | spec: Limit bar | The bar shows three parts in this order: read, read and removed, uploaded and not read; its full width is the planned pages. |
+| R5.1a | 1 we agreed on pages already read and removed later still counting towards the plans page limit, this should be visible, you can also split between uploaded and processed as well, keep my point in mind otherwise your suggestions sound good | spec: Page limit | Pages read and later removed stay counted: the project keeps their number, and the pages that may be read are the first ones in Akt order up to the limit less this number. |
+| R5.2a | 2 maybe number them as upload n - foldername if present - datetime - filecount | spec: Uploads | It is named "Upload n · folder · date, time · n Dateien"; without one common top folder the folder is left out. |
+| R5.3a | 3 a | spec: Uploads | A continued file stays in its original upload; new files of the same request form a new one. |
+| R5.4a | 4 yes | spec: Uploads | Existing files are grouped once, by project and upload time, in the migration. |
+| R5.5a | 5 yes | spec: Moved pages (T-96) | A page is deleted with its file, also when it lies in a document of another batch; that document is rebuilt with the removal. |
