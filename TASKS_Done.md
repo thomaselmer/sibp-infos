@@ -1,5 +1,9 @@
 # Completed tasks — paragraph82b
 
+- [x] T-101 Logo as in the "paragraph82b" mockup artifact: navy "§" box with gold check badge, "82b" in gold (T-86) — done 2026-12-14 — mockup logo on dev, accepted ("i accept them")
+  Decided (Andreas, 2026-12-14): "b" (switch to the artifact's logo instead of keeping the built one); for Thomas: branding change before prod.
+  Source branch `andreas-t101` at `c9af9a9`; review (standards, spec): no findings beyond judgement calls (19 px word size kept as in the mockup).
+  Merged into source `andreas` (fast-forward) and pushed `andreas` ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
 - [x] T-86 UI redesign of the upload page and the "Dokumente" view (skill `apple-design`) — done 2026-12-14 — spec and tickets cut: docs/T-86_Redesign_Spec.md (grilled, ticketed), T-88 to T-100
   [spec: ticketed — grilled (docs/T-86_Grilling.md, Andreas 2026-12-14)]
   Instruction: "upload and documents for now" (Andreas, 2026-12-14; scope: upload page and documents view; end: none stated)
