@@ -95,6 +95,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-97 [status: ready] Select and move several pages; change and move; "Mitnehmen" (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-96, T-94
   Spec: T-86
+  From T-105: share the selection logic with T-115; whichever comes second reuses it.
 - [ ] T-98 [status: ready] Drag and drop with Motion for React; off check with "Dorthin" (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-97
   Spec: T-86
