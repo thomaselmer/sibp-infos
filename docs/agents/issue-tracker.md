@@ -111,7 +111,7 @@ one line per problem and is silent when all is well.
   - a malformed marker: unknown status word, wrong evidence, status written without `status:`, a second status
     marker, a name outside the deciders in `accepted` or `override`.
 - **Checker, warning:** a ticket marked `ready` or later whose spec is missing, not found or not grilled (or
-  diagnosed); an entry with an override gets none.
+  diagnosed); an entry with an override gets none, nor does a done ticket.
 - **Ticket changes** (`task.py`, the same rules as the pre-commit check): a change that brings in a checker error is
   refused, and so is a status that moves backward or skips a step, a status marker that is removed, and a move to
   `ready` or later whose spec entry is not grilled, unless the entry carries a valid override. Deleting a whole
