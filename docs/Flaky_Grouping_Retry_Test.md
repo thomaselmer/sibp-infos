@@ -55,3 +55,39 @@ Each failed once in a full-suite or full parallel run and passed when run again 
 - `test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]` again (T-90 build, T-91 build)
 - frontend: the stepper test in `app/verarbeitung/page.test.tsx` and one upload-tree test in
   `app/unterlagen/uploads.test.tsx` time out under load in full parallel runs (slice review fixes)
+
+## Diagnosis (2026-12-15)
+Measured on source `848ee0b`, with an own test database and Redis database and a probe that dumped every job at the
+end of each wait. Load means burner processes on the same CPU as the tests.
+
+**The development machine's clock jumps.** Under WSL the wall clock steps back by about 390 ms and then 470 ms, every
+30 s (16 steps in 4 minutes, measured against the monotonic clock). `systemd-timesyncd` reports an offset of −473 ms
+at each 32 s poll. Why the clock runs fast between the polls has not been looked at.
+
+| Test | Cause, with evidence | At fault | Fix |
+|---|---|---|---|
+| grouping retry `[assemble_document]` | The first wait ended when *one* multi-page assembly had failed for good; others were still on their last attempt. The run consumed then retries only what has failed, so those failed afterwards and stayed at 6 of 7. Seen in all 3 captured red runs; 9 of 10 red with the later attempts slowed down. | test | waits until no border or assembly job is open |
+| `test_start_run_retries_pages_whose_reading_failed` | The new `ocr_page` job was created after a clock step and got an earlier `created_at` than the failed job it replaced, so the failed job counted as the latest although the page had been read. | **product** | `created_at` of a project's jobs always increases (engine) |
+| `test_tokens_of_a_result_too_late_count_as_wasted` | The read (1.5 s) ended before the reaping (after 1.2 s, lease 1 s) when the event loop stalled; red 1 of 10 under load. | test | the read ends only after the lease was reaped |
+| `test_semaphore_heartbeat_keeps_the_slot` | 20 ms of margin before the extended lease ran out; red 1 of 300 under load. | test | extends by a long lease, then waits beyond the first |
+| `test_delayed_job_waits_and_keeps_priority` (T-56 review) | A clock step during the 0.6 s wait: Redis uses the same clock, so the 500 ms delay was not over. Red 2 of 100, 29 s apart. | test | waits until the job is ready |
+| stepper test in `page.test.tsx` | The loading skeleton of the document list is a progress bar too and was counted while the list loaded. | test | counts the bars inside the stepper |
+| four tests in `lib/upload.test.ts` (new) | Fixed waits of 30–50 ms taken for "the transfer is under way", and a report counted on arrival instead of on sending. | test | act when the transfer reaches storage; count what is sent |
+
+**Product effect of the clock step.** A page, border or assembly tried again across a step stayed shown as failed, and
+the next run did it again. The same holds for any correction of the server's clock. A failing engine test
+(`test_a_job_created_after_the_clock_stepped_back_is_the_latest`, also after a takeover) came before the fix.
+
+**Not reproduced.**
+- The first wait of the grouping test running out (noted on 2026-12-07): 25 runs at `550b15d` gave 2 failures, both in
+  the second wait with the cause above.
+- The upload-tree test running into its timeout: under heavy load the slowest test took 2.7 s of the 5 s allowed.
+  Nothing was changed for it.
+
+**Still on the wall clock, not changed.** User events are consumed in `created_at` order; two events recorded within
+one step (under a second) could change places. Other tests in `test_pool.py` wait 50–150 ms for leases of 20–100 ms on
+the Redis clock and can still fail when a step falls into that window.
+
+**Checked after the fixes.** The repaired backend tests 20 of 20 runs; the full backend suite 3 of 3 (531 passed,
+1 skipped, 8 min each, so not 20 times); the frontend suite 3 of 3 (210 passed) and the two repaired files 4 of 4 under
+heavy load.
