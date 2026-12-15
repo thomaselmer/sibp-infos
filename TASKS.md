@@ -98,8 +98,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-80 One named function for "a page without an `ocr_page` job lies beyond the tier limit", used by `decide_border` and both planners in `pipeline/grouping.py` instead of three inferences (T-54 retro, 2026-12-08)
 - [ ] T-73 A per-page "reviewed" mark, so an uncorrected suggestion counts as a known value in an export (T-65 Q5: "a now b later", Andreas, 2026-12-07)
 - [ ] T-44 Fair queues per project and all resources busy at once (Andreas, 2026-11-26): grill the design with Andreas first (skill `grilling`), then plan; `project_cap` becomes only a memory guard; ADR-paragraph-82b-0007 stays Proposed until decided; design notes in `docs/TASKS_Details.md`
-- [ ] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md`
-  Decided: "yes close T-43" (Andreas, 2026-12-15): items 1-3 covered by T-89 and T-90, item 4 by T-71.
 - [ ] T-32 Certificate and address for dev: Let's Encrypt via DNS challenge (provider, token) instead of Caddy's own authority, DNS entry for the address (left open in T-11)
 - [ ] T-26 Paged, collapsible groups: files by status on the upload page, pages by classification on the processing page, api paging and group filters — plan in `docs/Previews_and_Paging.md`; after T-19 (batches, paths, `PAGE.sequence`) and T-18 Q11 (document view)
 - [ ] T-27 Files before processing: one WebP preview per file, removal of a file before processing; same file table as T-26, build together; workflow to be confirmed by Thomas; full text in `docs/TASKS_Details.md`
@@ -116,6 +114,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
 
 ## Done
+- [x] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md` — done 2026-12-15 — ok
+  Decided: "yes close T-43" (Andreas, 2026-12-15): items 1-3 covered by T-89 and T-90, item 4 by T-71.
 - [x] T-95 [status: reviewed docs/Review_T95.md dd32e20 2026-12-14] [route: /implement-spec] "Nach Stapel" switch on both pages (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — accepted on dev by Andreas ("i accept t95", 2026-12-15)
   Spec: T-86
 - [x] T-106 Model unavailable: show the waiting, fail "model not found" after max_attempts (needs grilling; changes the fallback rule of 2026-11-23) — done 2026-12-15 — not done: ID reused, entry moved to T-107
@@ -135,8 +135,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Andreas, 2026-12-14: "install it now".
 - [x] T-10 Uploads survive interruptions: clear progress, warning before leaving, continue by name and size without duplicates, clean up abandoned uploads — done 2026-12-14 — tested on dev by Andreas, works: interrupted uploads shown at once (source c2f0ffb, c99b8cf on andreas)
   Made faster on Andreas's wish, reviewed, merged into `andreas` and pushed 2026-12-07 (`dd2f5bc`; a restore in `6ae6b1d` had put back "not merged"); tested on dev ("yes", Andreas, 2026-12-14).
-- [x] T-88 [status: accepted Andreas 2026-12-14] [route: /implement] Look and shell of both pages: tokens, system font, dots with symbols, sticky action bar, message stack, states (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — on dev, accepted ("i accept them")
-  Decided (Andreas, 2026-12-14, on the open points 1–7): "1 ok, 2 ok, 3 ok, 4 navy in darkmode, the other is white with maybe navy accents, 5 explain, 6 ok, 7 shared hook" (7: one hook for loading with retry).
-  Decided (Andreas, 2026-12-14): "5 yes, 4 dark mode yes, light mode how did the mockup handle it?" (5: keep the class checks; 4: brand navy sidebar in dark mode).
-  Light-mode sidebar stays navy ("then leave light mode as is", Andreas, 2026-12-14). Merged into source `andreas` at `21dbc57` (fast-forward, "yes", Andreas, 2026-12-14); pushed for dev ("push it that i can view it on dev", Andreas, 2026-12-14), `scripts/checks.sh` green.
-  Spec: T-86
