@@ -59,7 +59,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-108 [status: reviewed docs/Review_T108.md 0e0fbe1 2026-12-15] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
-- [ ] T-109 [status: reviewed docs/Review_T109.md 31a5146 2026-12-15] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
+- [ ] T-109 [status: reviewed docs/Review_T109.md 90ef8d1 2026-12-15] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Question (Andreas): review P2 (new files offered while an upload runs) and P5 (what the upload page's button counts), in `docs/Review_T109.md`
   Decided (Andreas, 2026-12-15, review P2, P5): "1 ok, but give the option to queue it once finished, 2 yes" (P2: new files left out of the dialog during an upload, with the option to start them once it has finished; P5: the button counts all changes)
