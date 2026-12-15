@@ -132,6 +132,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-111 [status: ready] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-109, T-110
   Spec: T-105
+- [ ] T-112 [status: ready] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`)
+  Blocked by: T-111
+  Spec: T-105
 
 ## Done
 - [x] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md` — done 2026-12-15 — ok
