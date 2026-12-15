@@ -269,3 +269,165 @@ Limit, grouping, history
   a notice says where my split is now.
 
 Owned by: T-105
+
+## Tickets
+
+Cut 2026-12-15 (Andreas: "yes"). Each ticket is tested at the seams in "Testing Decisions"; all test data made up.
+After T-108, T-117 can run beside T-110; after T-111, T-112, T-113 and T-116 can run in parallel. Each ticket brings
+`Data_Model.md` in step with what it builds.
+
+### T-108: Uploads as their own rows
+
+**What to build:** every drop or choice is recorded as a numbered upload and shown as a row "Upload n · folder · date,
+time · n Dateien" in "Noch nicht gestartet" and in a batch that holds more than one upload. See "Uploads".
+
+**Blocked by:** none.
+
+- [ ] One request of the browser is one upload; a request of which no new file is accepted makes none.
+- [ ] The name holds the one common top folder, or none; number, time and file count are right.
+- [ ] A continued file stays in its original upload; new files of the same request form a new one.
+- [ ] A batch with one upload shows no upload row; one with several shows each with its folders and files.
+- [ ] The migration groups existing files once by project and upload time; every file has an upload afterwards.
+- [ ] With the switch "Nach Stapel" off the list looks as before.
+
+### T-109: The run choice dialog on both pages
+
+**What to build:** "Änderungen anwenden" on the upload page opens "Was soll die Verarbeitung tun?" when other work waits
+too, exactly as on the processing page. One dialog for both pages; no new kind of work yet. See "Applying".
+
+**Blocked by:** none.
+
+- [ ] Both pages offer the same kinds of work, all ticked, and do the same for each choice.
+- [ ] With one kind of work only, both pages act at once, as today.
+- [ ] The notices of lapsed and moved borders, errors and the waiting button behave the same on both pages.
+- [ ] The processing page behaves as before.
+
+### T-110: Remove what is not started
+
+**What to build:** a "…" menu on each row with "Entfernen" for files, folders, uploads and "Noch nicht gestartet"; after
+a short confirmation they are gone, with their stored files. See "What can be removed, and when" and "Deleting and
+rebuilding".
+
+**Blocked by:** T-108.
+
+- [ ] The confirmation names the number of files and pages; "Abbrechen" changes nothing.
+- [ ] Rows, storage and counted pages go down at once; the upload goes with its last file.
+- [ ] The number of a removed newest upload is used again, that of an older one stays free.
+- [ ] A file still uploading has no "Entfernen".
+- [ ] The stored originals are gone; a failed deletion is kept on record and tried again.
+- [ ] A removal whose files were started in the meantime is refused with the reason and deletes nothing.
+- [ ] The removal is recorded as an event with file names, files and pages.
+- [ ] The menu works with the keyboard and on a phone.
+
+### T-104: Group "Abgebrochen (n)"
+
+**What to build:** broken-off files stand in a group at the top of "Ihre Uploads" until the user removes or continues
+them. See "Broken-off uploads".
+
+**Blocked by:** T-110.
+
+- [ ] The group shows only while it holds files, with their number and the hint on continuing.
+- [ ] "Entfernen" per row and "Alle entfernen" act without a confirmation and delete what reached the store.
+- [ ] A new upload leaves the group as it is; choosing the same files again continues them in their upload.
+- [ ] Broken-off files do not count towards the storage and are not started.
+
+### T-111: Remove from a started batch
+
+**What to build:** files, folders and uploads of a started batch are marked "wird entfernt", can be kept after all, and
+are deleted with "Änderungen anwenden" after the dialog listed them; the documents around them are built again. See
+"Marking", "Applying", "Deleting and rebuilding" and "Page limit".
+
+**Blocked by:** T-109, T-110.
+
+- [ ] A marked file stays greyed in its place, counts as one waiting change, and survives a stage reset.
+- [ ] The dialog lists up to ten names and "+ n weitere", ticked; unticked files stay marked; it opens for removals
+      alone, on both pages.
+- [ ] Only the files the dialog listed are deleted; removals come before other changes, these before the run.
+- [ ] An "apply changes" event without the new details means changes only.
+- [ ] Afterwards the batch has no gap: later pages moved up in the same order, the next batch takes no place in use.
+- [ ] Documents around the removed pages are built again; other documents stay as they are.
+- [ ] Removing the first page of a batch makes the next one the batch start; an emptied batch disappears.
+- [ ] During a run the file's open jobs go, a late result is ignored, and nothing of the file is left in the store.
+- [ ] Pages read stay counted; unread pages free the limit; pages that move up are read at the next start only.
+- [ ] A started file that could not be read and has no pages goes at once after a confirmation.
+- [ ] Choosing a marked file again keeps it, sends nothing and says so; a deleted one counts as new.
+
+### T-112: Corrections when pages go
+
+**What to build:** the user's splits and joins around removed pages keep their sense, and a notice says what changed.
+See "Corrections of removed pages".
+
+**Blocked by:** T-111.
+
+- [ ] A split on a removed page moves to the next remaining page of the batch, unless that has a user border.
+- [ ] A join lapses when its page or the page before it goes; joins lapse before splits move.
+- [ ] A split with no page left behind it lapses.
+- [ ] The notice names moved splits and lapsed joins with the reason that the page was removed.
+- [ ] Splits and "Passt" on remaining pages stay, applied or waiting.
+
+### T-113: Remove a whole batch
+
+**What to build:** "Entfernen" on a batch shows what would be lost and deletes the batch at once on "Endgültig löschen".
+See "Removing a batch" (the pause follows in T-114).
+
+**Blocked by:** T-111.
+
+- [ ] The warning names files, pages, pages read, documents and the user's corrections.
+- [ ] "Behalten" changes nothing; "Endgültig löschen" removes files, pages, documents, jobs and stored objects.
+- [ ] Other batches keep their documents and numbers; their pages move up within the limit.
+- [ ] The number of a removed newest batch is used again, that of an older one stays free.
+- [ ] The event names the batch.
+
+### T-114: Pause and resume a batch
+
+**What to build:** "Entfernen" on a batch with open work pauses it at once; it goes on with "Behalten" or "Fortsetzen",
+also after the browser was closed. See "Removing a batch".
+
+**Blocked by:** T-113.
+
+- [ ] After the pause no waiting job of the batch starts; running ones finish, their results are kept, and follow-ups
+      wait.
+- [ ] Jobs taken back from their lanes lose no attempt; jobs of other batches run on.
+- [ ] The batch shows "angehalten" with "Fortsetzen" and "Entfernen"; this survives a reload and an engine restart.
+- [ ] "Verarbeitung starten", retries and "Änderungen anwenden" skip it; its changes keep waiting and do not count in
+      the bar.
+- [ ] A project with only paused work does not show "läuft".
+- [ ] Files that become ready meanwhile form the next batch.
+- [ ] A batch without open work only shows the warning.
+
+### T-115: Select several rows
+
+**What to build:** rows are selected with Ctrl/Cmd, Shift or checkboxes, and a bar at the bottom removes or keeps them.
+See "Selecting".
+
+**Blocked by:** T-113.
+
+- [ ] Ctrl/Cmd-click toggles, Shift-click selects the visible rows from the last one, a plain click opens the row.
+- [ ] "Auswählen" shows checkboxes, usable with the keyboard and on a phone.
+- [ ] A folder, upload or batch selects everything in it and shows when only part is selected.
+- [ ] The bar shows the number of files and the actions that fit; Escape and "Auswahl aufheben" clear it.
+- [ ] One confirmation says how many files go at once and how many are marked; only marking asks nothing.
+- [ ] A selection that covers a whole batch gets the warning of the batch.
+- [ ] The selection logic can be used by the page selection of T-97.
+
+### T-116: Limit bar in three parts
+
+**What to build:** the bar shows pages read, read and removed, and uploaded but not read. See "Limit bar".
+
+**Blocked by:** T-111.
+
+- [ ] Three parts in this order over the planned pages, told apart by more than colour, in light and dark.
+- [ ] The text names pages, pages read and, when there are any, those of deleted files.
+- [ ] Nearing or passing the limit shows in the label and the notice; the bar keeps its colours.
+- [ ] No number or part goes beyond the planned pages, also in the answer of the api.
+
+### T-117: "Gruppieren nach" menu
+
+**What to build:** a menu in place of the switch "Nach Stapel" on both pages. See "Grouping menu".
+
+**Blocked by:** T-108.
+
+- [ ] "Ihre Uploads": Stapel, Upload, Ordner; "Dokumente": Stapel, Ohne Gruppierung; Stapel is the default.
+- [ ] Each page remembers its own choice; the stored switch is taken over.
+- [ ] With Upload each upload is one group whatever its batches, its files with the batch tag.
+- [ ] Ordner and Ohne Gruppierung look as the switched-off view does today.
