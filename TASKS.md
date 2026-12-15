@@ -66,7 +66,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-105 Delete files again from "Ihre Uploads" (Andreas 2026-12-14: "theres a feature missing to delete files again") — started 2026-12-15
   Decided: `docs/Data_Model.md` "Remove file", no soft delete, apply collects changes. Grill: where it sits, emptied batch, the waiting row.
   Instruction: "grill T-105 together with T-104 and T-27" (Andreas, 2026-12-15; scope: one grilling, T-27 with its removal part only; end: grilling confirmed)
-  Next: grilling round 2 asked; record in `docs/Remove_Files_Grilling.md` on branch `andreas-t105` (local).
+  Next: grilling round 3 asked (uploads, batch removal, dialog, open points of round 2); record in `docs/Remove_Files_Grilling.md` on branch `andreas-t105` (local).
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
