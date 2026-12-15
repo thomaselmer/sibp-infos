@@ -72,3 +72,21 @@ split but makes it sure, the confirmation reads as the user's split, "Getrennt" 
 After "Zusammenführen" on an unsure border, the gold pill and gold line go at once; the border shows the user's choice
 as a waiting join (chip "👤 🕐 ⤒ Zusammen") with "Rückgängig", as after "Passt". Gold means "still to decide", a chip
 means "decided" (Andreas, on dev: "for combine it does not look that good and the decision pill stays"; proposal: "yes").
+
+## Border decisions live on the border (2026-12-15)
+
+Andreas on dev, image of a "Bestätigt" chip in the row above the next plaque: "there are 4 cases … an unsure border
+which is either settled or combined, as well as both cases either applied or pending changes". Decided:
+
+1. "Passt" waits for apply like "Zusammenführen" (replaces the "at once" of decision 4). Andreas: "yes let it wait,
+   this leaves a possibility for unsure borders still open for future jobs".
+2. While waiting, the pill stays on the line: neutral, with the clock and the choice ("🕐 ┃ Getrennt" /
+   "🕐 ⤒ Zusammen"); the line stays thin gold; a click opens "Getrennt" / "Zusammen" and "↺ Zurücknehmen". No separate
+   "Rückgängig", no border chips in the Zustand column. ("2 yes")
+3. Applied split: the pill stays on the line, grey, "✓ Getrennt"; its menu offers "Zusammen" (waits again). ("3 yes")
+4. Applied join: the pill moves inward, onto the gap between the two pages in the open document's strip, grey,
+   "✓ ⤒ Zusammen"; its menu offers "Getrennt" (waits again); not shown while the document is closed. ("4 yes")
+5. The same for borders the app drew as sure and the user changed, but told apart by tone: a resolved unsure border in
+   a silent grey; a decision of the user's alone, with no evidence behind it, stays gold. Andreas: "yes but maybe let
+   them look slightly different to still be able to tell hard user decisions apart maybe a uncertain border resolved
+   in a silent tone like the grey and if its only the users decision with no evidence behind it maybe keep it gold".
