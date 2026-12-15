@@ -46,7 +46,21 @@ frontend 297); at `90ef8d1`, a frontend change only, frontend 298 passed and typ
 | F7 | Later choice became "now" after a lost or cancelled upload | Fixed: unticked |
 | F8 | Row of an arrived upload opened at every visit, then stayed closed on return | Fixed: closed only when the user closed it |
 | F9 | Names, duplicated code, plan mixed with the upload | Fixed |
-| F10 | Uploads of other tabs or users do not count for the warning | Decided (Andreas, 2026-12-15): "1 yes": warn for them too, "Nach dem Upload starten" only for the own upload; being built |
+| F10 | Uploads of other tabs or users do not count for the warning | Decided (Andreas, 2026-12-15): "1 yes": warn for them too, "Nach dem Upload starten" only for the own upload; built, see below |
 | F11 | During an upload "Änderungen anwenden", "Fehlgeschlagene erneut versuchen" and open pages alone open the dialog first | Follows from offering the later choice during the whole upload; Andreas sees it on dev |
 | F12 | After the development reset of "Dokumente bilden", borders never tried are planned by a run with failed steps though open pages are left out, and the status does not count them as open | Kept, noted: no other way there found |
 | F13 | `test_document_borders.py::test_a_pdf_starts_and_ends_documents_and_is_split_by_the_rules` failed once in a full run, then passed 3 times alone and in two full runs | Cause unknown, error text not kept; watch |
+
+## Uploads of other tabs and users (F10)
+
+Source `90ef8d1..16028e4`, documents `a62fec1` (Architecture v51), reviewed on both axes; fixes `c5c5f74` and `873a91f`.
+`scripts/checks.sh` green at `c5c5f74`. Not tried in a browser.
+
+| # | Finding | Outcome |
+|---|---|---|
+| G1 | Two booleans for three states, a value passed through, constant rebuilt, type against comment, stale comment | Fixed |
+| G2 | A file of another's running upload dropped here too makes that upload count as this tab's own: no warning until it ends | Kept as a known limit, in the readme and `Architecture.md` |
+| G3 | Own upload shown as another's for up to 30 s when the answer of its request was lost or the tab reloaded before it | Kept as a known limit, documented |
+| G4 | Own and other uploads together: only the own warning shows, and a planned start can split the other upload | Kept as built; Andreas told |
+| G5 | `Architecture.md` gave old times for the sign of life | Fixed (10 s and 30 s, from the config files) |
+| G6 | `uploads_open` counts files, `uploads_sending` lists uploads | Kept: the older name is used in several places |
