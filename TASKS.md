@@ -49,6 +49,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Group G review sorted (Andreas 2026-12-15: "yes"): 9 fix now, 1 kept as built (a user split stops counting as changed once the app splits there too).
   Instruction: "push when ready" (Andreas, 2026-12-15; scope: group G with its review fixes, after checks.sh, without screenshots; end: that push).
   Andreas 2026-12-15: "yes" — the push of source andreas may carry 848ee0b (run-choice fix of the T-56/T-57 session).
+  Group G with review fixes: checks green (244/290/214); source andreas pushed at a1362c4 with 848ee0b ("push when ready", Andreas 2026-12-15); e2e still broken by G (skip e2e).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
