@@ -53,6 +53,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Added `test_a_slot_lost_during_the_call_is_taken_back` (T-56/T-57 session, via Andreas 2026-12-15) and six tests with the same margins: fixed on `andreas-t72`, source `ddffe20`, tests only.
   Next: first part merged into local `andreas` (source `0f0a81d`); Andreas decides on merging `ddffe20`, the push (deploys to dev) and closing.
   Instruction: "review fix merge and push" (Andreas, 2026-12-15; scope: T-72 `ddffe20`: merge into `andreas` in both repositories, push source `andreas`, deploys to dev; end: pushed)
+  Instruction: "close t72 and clean up once it's pushed" (Andreas, 2026-12-15; scope: T-72; end: done)
 - [ ] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — started 2026-12-15
   Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
   Suite rewritten (9efeced on andreas-border-e2e): 67/67 twice, desktop and phone; npm test 219, typecheck green. Open: menu wording while removal of a sure-border decision waits (A6/D2 accept both).
