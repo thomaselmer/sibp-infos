@@ -18,6 +18,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-21
   Acceptance finding (Andreas on dev, 2026-12-14): "files not ingested will keep the app running if a reset to docs of previous files is done" — diagnosis on source `andreas-t57-accept`.
   Next: no local repro of the endless run (17 variants); "Änderungen anwenden" now opens the run choice when open pages wait too (source `c820dfb` on `andreas-t57-accept`, not merged); need dev facts from Andreas (logs, job counts, commit).
+  Finding resolved (2026-12-15): not a reset bug — 20 ocr_page jobs wait forever because the model answers not found (rule of 2026-11-23); follow-up T-106. "Änderungen anwenden" opens the run choice (source `c820dfb`, not merged).
 - [ ] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — started 2026-12-14
   Blocked by: T-93
   Spec: T-86
