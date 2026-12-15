@@ -46,6 +46,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Acceptance finding on dev (Andreas 2026-12-15, image): Zustand cell of a joined document with counts overflows the row under the next plaque; fix now, case F1 tested at 1280/1670/390.
   Decision 4 changed (Andreas 2026-12-15: "yes"): a join on an unsure border replaces the plaque by the join chip at once; fix now, case F2.
   F1 (Zustand cell) and F2 (join shown as the user's choice) fixed, 65 e2e, checks green; source andreas pushed at 2775b39 ("ok", Andreas 2026-12-15).
+  Decided (Andreas 2026-12-15, "1 yes … 2 yes, 3 yes, 4 yes, yes but …"): border decisions live on the border as pills (waiting/applied, split/join; resolved unsure grey, user-only gold); Passt waits for apply; fix now, case group G, docs/Unsure_Border_Plaque.md.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
