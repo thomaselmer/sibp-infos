@@ -4,7 +4,7 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-56 [status: reviewed docs/Review_T56.md 4ab82fb 2026-12-14] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-14
+- [ ] T-56 [status: accepted Andreas 0c5966d 2026-12-15] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-14
   Instruction: "/implement-spec t56 t57 wait for T-92 review on their own integration branch" (Andreas, 2026-12-14; scope: T-56, T-57 on branch `andreas-t56-57` in source and main repository, local only; end: both reviewed)
   Decided (Andreas, 2026-12-14, review Q1–Q4, R1 in `docs/T-56_Review_Grilling.md`): "1 yes keep, 2 yes with the notice and the force apply button we already had in the prototype, 3 yes, 4 yes"
   Decided (Andreas, 2026-12-14, R2.1 in `docs/T-56_Review_Grilling.md`): "move with a notic" (a split on a page that became discard moves to the next page, with a notice).
