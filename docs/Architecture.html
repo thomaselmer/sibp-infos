@@ -280,8 +280,15 @@ footer { font-size: 0.85rem; }
     </table></div>
   </section>
 
+  <section id="v51">
+    <div class="head"><h2>v51</h2><span class="tag current">current</span><span class="muted">2026-12-15 · own and other uploads told apart</span></div>
+    <div class="tablebox"><table><tbody>
+      <tr><td><span class="kind add">decided</span></td><td>The live status names the uploads that still have files under way (<code>uploads_sending</code>, in the query that counts them), and the answer of <code>POST /api/projects/{id}/uploads</code> the uploads its files belong to (<code>upload_ids</code>). A tab tells its own uploads from those of other tabs and users by them: "Verarbeitung starten" warns during any upload, and offers the start after it only for the tab's own. Files left by its cancelled or incomplete upload stay its own until a status no longer counts them.</td><td>Andreas, 2026-12-15 (T-109): warn for uploads of other tabs and users too.</td></tr>
+    </tbody></table></div>
+  </section>
+
   <section id="v50">
-    <div class="head"><h2>v50</h2><span class="tag current">current</span><span class="muted">2026-12-15 · an upload outlasts the page; a run without the new files or without open pages</span></div>
+    <div class="head"><h2>v50</h2><span class="tag">earlier</span><span class="muted">2026-12-15 · an upload outlasts the page; a run without the new files or without open pages</span></div>
     <div class="tablebox"><table><tbody>
       <tr><td><span class="kind chg">changed</span></td><td>Interrupted uploads: the running upload and the files that arrived live in the shell, so switching between the pages of the app no longer stops it (and the page asks nothing); closing or reloading the tab still does, and the browser asks first. A tab sends one upload at a time.</td><td>T-105 slice 1 (frontend): the upload outlasts the page.</td></tr>
       <tr><td><span class="kind add">decided</span></td><td>A run can leave the new files out: <code>new_files</code> off in <code>POST /api/projects/{id}/runs</code> (default on) starts no batch, so only pages and files already in batches are taken. It can also leave the open pages of earlier files out: <code>open_pages</code> off (default on) takes only files never split, whose pages are read and grouped as they are split. New work with both off is refused (422). Both are written into the <code>start_run</code> event's details beside <code>new_work</code> and <code>failed</code>; an event without them means both on. While its own upload runs, the browser plans the start of the new files for the upload's end and starts them then, without the open pages.</td><td>T-105 slice 1: the files of one upload stay one batch; other work can still run meanwhile.</td></tr>

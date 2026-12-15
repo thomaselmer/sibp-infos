@@ -548,6 +548,13 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     see an upload going straight to Garage. Replaces the hour after the start, which kept reloaded uploads showing
     as running and blocking the storage. The order of continued files no longer matters: the order is set per batch
     (below). **Open:** the cleanup of other unreferenced files.
+  - **Own and other uploads** (Andreas, 2026-12-15, T-109, v51): the live status names the uploads that still have files
+    under way (`uploads_sending`, grouped in the query that counts them), and the answer with the upload slots names the
+    uploads its files belong to (`upload_ids`, the new one and those continued). A tab tells its own uploads from those
+    of other tabs and users by them, so "Verarbeitung starten" warns during any upload, but offers the start after it
+    only for the tab's own. Files left by its cancelled or incomplete upload stay its own until a status no longer
+    counts them. Not told apart: another tab that continues files of an upload this tab still counts as its own, and an
+    upload nobody sends any more (browser crashed), which counts as another one until `upload.stale_after_seconds`.
   - **Folders and order** (Andreas, 2026-11-25, T-18, built in T-19): folders can be dropped or picked; each file
     keeps its path within the folder (`FILE.relative_path`). On "Verarbeitung starten" the api, at the press itself,
     gives every ready file without a batch the next batch number (`FILE.batch`; a file ready after the press waits for
