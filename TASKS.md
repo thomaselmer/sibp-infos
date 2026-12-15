@@ -80,8 +80,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md` — started 2026-12-15
   Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
   Diagnosed and fixed on `andreas-t72` (source `b68cc00`, local; diagnosis in the ticket document): one product bug (latest job after a clock step), the rest test races.
-  Next: Andreas decides on review and merge into `andreas`; open: the WSL clock steps back every 30 s.
   Instruction: "yes, review and merge into andreas, no push" (Andreas, 2026-12-15; scope: T-72; end: merged)
+  Next: merged into local `andreas` (source `0f0a81d`), reviewed, `scripts/checks.sh` green, not pushed; Andreas decides on the push (deploys to dev) and on closing.
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
