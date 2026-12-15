@@ -72,8 +72,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "grill T-105 together with T-104 and T-27" (Andreas, 2026-12-15; scope: one grilling, T-27 with its removal part only; end: grilling confirmed)
   Grilling confirmed: "yes, mark the grilling as confirmed" (Andreas, 2026-12-15); record `docs/Remove_Files_Grilling.md` on branch `andreas-t105` (local), idea I-3 there too.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
-  Next: Andreas approves the ticket breakdown of /to-tickets; then publish the tickets.
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
+  Next: merge `andreas-t105` (spec, glossary, idea I-3; main repository) into `andreas`; then T-108 and T-109 can start.
 - [ ] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md` — started 2026-12-15
   Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
 
