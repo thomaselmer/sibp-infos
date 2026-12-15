@@ -49,6 +49,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Diagnosed and fixed on `andreas-t72` (source `b68cc00`, local; diagnosis in the ticket document): one product bug (latest job after a clock step), the rest test races.
   Instruction: "yes, review and merge into andreas, no push" (Andreas, 2026-12-15; scope: T-72; end: merged)
   Next: merged into local `andreas` (source `0f0a81d`), reviewed, `scripts/checks.sh` green, not pushed; Andreas decides on the push (deploys to dev) and on closing.
+- [ ] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — started 2026-12-15
+  Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -133,8 +135,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-117 [status: ready] "Gruppieren nach" menu instead of the switch "Nach Stapel" (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-108
   Spec: T-105
-- [ ] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up)
-  Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
 
 ## Done
 - [x] T-93 [status: reviewed docs/Review_T93.md 1f09fd9 2026-12-14] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — Accepted 2026-12-15; border pills, ✦ menus; 4aea9ec
