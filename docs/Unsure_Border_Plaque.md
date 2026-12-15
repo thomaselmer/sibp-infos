@@ -90,3 +90,15 @@ which is either settled or combined, as well as both cases either applied or pen
    a silent grey; a decision of the user's alone, with no evidence behind it, stays gold. Andreas: "yes but maybe let
    them look slightly different to still be able to tell hard user decisions apart maybe a uncertain border resolved
    in a silent tone like the grey and if its only the users decision with no evidence behind it maybe keep it gold".
+
+## Back to the app's decision, reading direction (2026-12-15)
+
+Andreas on dev: "also theres no way back to the apps decision" and "id like the vertical pills being written from
+bottom to top (180 deg rotation)". Built, and confirmed with "ok":
+
+1. Every pill with a user decision offers "↺ Entscheidung aufheben"; it removes the user's border.
+2. Removing it waits for apply only when the applied grouping differs from the app's. When nothing changes in the
+   documents (an applied "Passt" on a split the app drew too), it applies at once and "Grenze prüfen" returns.
+3. "↺ Zurücknehmen" stays only for a change that waits on a border applied before; it returns to that border.
+4. On a sure border the menu notes "Vorschlag der App: Getrennt" (replaces "✦ Vorschlag").
+5. The pill in the page strip reads bottom to top (rotated 180°), solid, with readable contrast.
