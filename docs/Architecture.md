@@ -504,8 +504,8 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
 **Decided** (Andreas, 2026-11-18, A9):
 - **REST with OpenAPI.** FastAPI describes every endpoint in OpenAPI; the frontend uses a TypeScript client generated
   from it, so types stay in sync. User actions are POST requests that store events (e.g. "Verarbeitung starten" →
-  start_run, data model "User actions on the job pool"; the request says what the run takes: `new_work`, `failed` and
-  `new_files`, all written into the event's details).
+  start_run, data model "User actions on the job pool"; the request says what the run takes: `new_work` and `failed`,
+  with `new_files` and `open_pages` to leave one part of the new work out, all written into the event's details).
 - **Live progress with Server-Sent Events.** The browser opens one event stream per open project; the api pushes
   progress (e.g. pages read, documents built, key infos found, from the JOB table) whenever the orchestrator reports
   a change through Redis. One direction is enough for progress.
@@ -552,8 +552,10 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     keeps its path within the folder (`FILE.relative_path`). On "Verarbeitung starten" the api, at the press itself,
     gives every ready file without a batch the next batch number (`FILE.batch`; a file ready after the press waits for
     the next one, v42; a run can leave the new files out, `new_files` off in the request, and then takes only pages and
-    files already in batches, which the browser uses to start the new files by themselves once its own upload has
-    finished, v50) and orders the batch naturally by relative path (folder by
+    files already in batches; or it leaves the open pages of earlier files out, `open_pages` off, and then takes only
+    files never split, whose pages are read and grouped as they are split; new work with both off is refused. The
+    browser uses both to run open pages while its own upload goes on and to start the new files by themselves once it
+    has finished, v50) and orders the batch naturally by relative path (folder by
     folder, then file name, case ignored, numbers compared as numbers and before text at the same place; upload time
     breaks ties) into `upload_position`. Grouping runs within a batch; a later batch never joins an older document.
     Each page gets its place in the original Akt (`PAGE.sequence`), which moving pages never changes: the pages of all
