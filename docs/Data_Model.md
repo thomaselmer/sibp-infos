@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v52** · 2026-12-08
+Status: **draft** · current version **v53** · 2026-12-15
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -22,7 +22,7 @@ An orchestrator reacts to events (job finished, user action), checks each job ty
 | Cancel | Nothing; the pool is cleared and the orchestrator adds nothing new; at most some token usage remains. No cancel of single jobs (Andreas, 2026-11-17) | – |
 | Rerun | Everything processing made (with warning); the users' corrections (CORRECTION) stay (ADR-paragraph-82b-0009) | Everything, from OCR; new suggestions are written beside the corrections |
 | Reset to before a job type (development tool; only with `stage_reset` in local and dev, never in prod) | That job type and every later one: their results and jobs are deleted (Andreas, 2026-11-23); the users' corrections, applied or waiting, stay (v48) | Nothing; Start run queues them again |
-| Upload files | – | OCR of the new pages; grouping of the new pages per batch on the next start (v42) |
+| Upload files | Nothing; the new files of one drop or choice form one UPLOAD (v53) | OCR of the new pages; grouping of the new pages per batch on the next start (v42) |
 | Upload files into a document | The page, then its document as far as the page influences it | The steps the new pages need (OCR, embedding …), then the document; the user chooses the place in the document; no batch, no grouping (Andreas, 2026-11-25, v42) |
 | Remove file | Its pages, then as "remove page" | Rebuild of affected documents |
 | Remove page | Its document from sections down | Same |
@@ -104,7 +104,9 @@ Every suggestion of a page's classification carries the model that made it (`PAG
 
 A project agrees, or not, that its users' corrections may be used to tune the processing (`PROJECT.agrees_to_tuning`, off by default; v49). It counts only where the environment allows tuning with corrections (`tuning_with_corrections` in `config/<env>.yaml`, never in prod); set by hand with an admin command until a screen exists (ADR-paragraph-82b-0009).
 
-## Entity-relationship diagram (v52)
+Built with uploads (v53, T-108, `Remove_Files.md`): UPLOAD is what a user dropped or chose in one go, one request of the browser, with a number unique in the project, who and when. Every FILE belongs to one; a file continued after a break stays in its upload, and the new files of the same request form another. A request of which no new file is accepted makes none, and an upload goes with its last file. The next number is the highest one in use plus one. An upload is not a batch: its files may be started in several batches, and a batch may hold several uploads. The folder in its name (the one common top folder of its files) is derived from their paths, not stored.
+
+## Entity-relationship diagram (v53)
 
 ```mermaid
 erDiagram
@@ -112,6 +114,9 @@ USER ||--o{ PROJECT : owns
 TIER ||--o{ PROJECT : limits
 USER ||--o{ PROJECT_ACCESS : receives
 PROJECT ||--o{ PROJECT_ACCESS : grants
+PROJECT ||--o{ UPLOAD : receives
+USER o|--o{ UPLOAD : makes
+UPLOAD ||--|{ FILE : brings
 PROJECT ||--o{ FILE : receives
 USER o|--o{ FILE : uploads
 FILE ||--|{ PAGE : yields
@@ -200,9 +205,17 @@ uuid project_id FK
 uuid user_id FK
 string access_tier
 }
+UPLOAD {
+uuid id PK
+uuid project_id FK
+int number "unique per project; the highest in use plus one"
+uuid uploaded_by_user_id FK "nullable"
+datetime uploaded_at
+}
 FILE {
 uuid id PK
 uuid project_id FK
+uuid upload_id FK "the upload it first came with"
 uuid uploaded_by_user_id FK "nullable"
 string file_type "image or pdf"
 string original_name "confidential"
