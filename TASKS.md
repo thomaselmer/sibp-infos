@@ -111,6 +111,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Origin: dev 2026-12-14, 20 ocr_page jobs put back forever (model gpt-5-mini answers not found, no fallback); run shows "läuft". Model for ocr_page is under decision (Andreas).
   Moved from T-106 (Andreas 2026-12-15: "ja, umziehen"): T-106 was already used for the unsure border plaque (cdf56ff), taken back.
   Decided (Andreas, 2026-12-15): "gpt-6-luna" as ocr_page model (dev, local); source branch `andreas-ocr-model`, not merged.
+  gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
 
 ## Done
 - [x] T-106 Model unavailable: show the waiting, fail "model not found" after max_attempts (needs grilling; changes the fallback rule of 2026-11-23) — done 2026-12-15 — not done: ID reused, entry moved to T-107
