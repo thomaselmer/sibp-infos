@@ -56,7 +56,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-108 [status: ready] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
-- [ ] T-109 [status: merged 5130eff andreas-t105-slice1 2026-12-15] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
+- [ ] T-109 [status: reviewed docs/Review_T109.md 31a5146 2026-12-15] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
 
 ## Blocked
