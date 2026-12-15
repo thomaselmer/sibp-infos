@@ -541,8 +541,8 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     upload goes with its last file (also when that file is cleared as broken off or turns out unreadable), and its
     number is then free again.
   - **Sign of life** (Andreas, 2026-11-25): while it sends, the browser reports its running uploads alive, one
-    request per batch every `upload.alive_every_seconds` (30 s, YAML); beginning or continuing an upload counts as
-    one (FILE.upload_seen_at). A pending upload without a sign of life for `upload.stale_after_seconds` (2 minutes,
+    request per batch every `upload.alive_every_seconds` (10 s, YAML); beginning or continuing an upload counts as
+    one (FILE.upload_seen_at). A pending upload without a sign of life for `upload.stale_after_seconds` (30 s,
     at least two intervals) is interrupted: shown as such, no longer counted against the storage, and removed with
     whatever reached Garage on the next upload to the project. This holds across tabs and devices; the api cannot
     see an upload going straight to Garage. Replaces the hour after the start, which kept reloaded uploads showing
@@ -555,6 +555,9 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     only for the tab's own. Files left by its cancelled or incomplete upload stay its own until a status no longer
     counts them. Not told apart: another tab that continues files of an upload this tab still counts as its own, and an
     upload nobody sends any more (browser crashed), which counts as another one until `upload.stale_after_seconds`.
+    Also not told apart: an upload request whose answer never reached the tab (its upload counts as another one's), and a
+    file of another running upload dropped here too (that upload then counts as this tab's own until it ends, so there
+    is no warning).
   - **Folders and order** (Andreas, 2026-11-25, T-18, built in T-19): folders can be dropped or picked; each file
     keeps its path within the folder (`FILE.relative_path`). On "Verarbeitung starten" the api, at the press itself,
     gives every ready file without a batch the next batch number (`FILE.batch`; a file ready after the press waits for
