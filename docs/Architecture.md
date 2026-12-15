@@ -422,7 +422,7 @@ stateDiagram-v2
 - **Configuration** (Andreas, 2026-11-23): in `config/<environment>.yaml`. `providers` names each provider, its kind
   (`openai`; `openai_compatible` for a local server, which is planned) and the secret holding its key; `models`
   names each model's provider, its `fallbacks` and optionally `max_parallel`; `job_models` names the model of each job type (`ocr_page`:
-  `gpt-5-mini`; `embed_page`, `embed_keyinfo`: `text-embedding-3-small`, 1536 dimensions, Andreas, 2026-11-25). Choosing a model chooses its provider and lane.
+  `gpt-6-luna`, Andreas, 2026-12-15, was `gpt-5-mini`; `embed_page`, `embed_keyinfo`: `text-embedding-3-small`, 1536 dimensions, Andreas, 2026-11-25). Choosing a model chooses its provider and lane.
 - **Fallback when a model is unavailable** (Andreas, 2026-11-23): each model has an ordered list of fallback models
   (empty for now). On no connection, timeout, server error (5xx, including 503 overload) or model not found, the same
   call goes to the next model in the list; when all fail, the job waits and is tried again later, not counted as
