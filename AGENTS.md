@@ -122,8 +122,8 @@ Core rules of the tracker (full text, status markers and what the checker and gu
 - **Parent:** a parent entry does not repeat the state of its children.
 - **Edges** only as `Blocked by: T-<n>`; no `TASKS.md` line over 300 characters.
 - **Status:** a ticket cut from a spec carries one marker `[status: new|ready|merged|reviewed|accepted ...]`,
-  forward only (`task.py status`); `ready` or later needs a grilled spec entry. Only Andreas or Thomas accept a ticket or write an
-  override, in their own words. A ticket is started only when it is `ready` or later; otherwise report to them.
+  forward only (`task.py status`); `ready` or later needs a grilled spec entry. Only Andreas or Thomas accept a
+  ticket or write an override, in their own words. A ticket is started only when it is `ready` or later; otherwise report to them.
 - **Merge:** no `git merge` while a merged ticket on the branch is not `reviewed`.
 
 ## Finishing a task
