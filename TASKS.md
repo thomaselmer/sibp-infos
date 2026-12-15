@@ -102,6 +102,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-99 [status: ready] History panel, read only (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-96
   Spec: T-86
+  From T-105 (`docs/Remove_Files.md`, "History"): show removals with file name, pages and time, no undo; built by whichever comes second.
 - [ ] T-100 [status: ready] Undo with dependent steps (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-99, T-97
   Spec: T-86
