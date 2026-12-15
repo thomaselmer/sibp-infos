@@ -66,3 +66,9 @@ closed at the start, as decided for T-21.
 
 A confirmation holds while the app still makes its split and the border is still unsure. When a rerun keeps the app's
 split but makes it sure, the confirmation reads as the user's split, "Getrennt" (Andreas: "getrennt wie gebaut").
+
+## Decision 4 changed (2026-12-15)
+
+After "Zusammenführen" on an unsure border, the gold pill and gold line go at once; the border shows the user's choice
+as a waiting join (chip "👤 🕐 ⤒ Zusammen") with "Rückgängig", as after "Passt". Gold means "still to decide", a chip
+means "decided" (Andreas, on dev: "for combine it does not look that good and the decision pill stays"; proposal: "yes").
