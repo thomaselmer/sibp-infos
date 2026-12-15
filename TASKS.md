@@ -43,6 +43,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Every border UI case tested (59 e2e, 1280/390); final review fixes; folding batches with 'n Grenzen prüfen'; andreas at 5119e50, checks green; awaiting push
   Source andreas pushed at 5119e50 ("ja", Andreas 2026-12-15); Next: Andreas accepts T-93 to T-95 on dev; open: confirmation after a rerun makes the border sure
   Decided (Andreas 2026-12-15): "getrennt wie gebaut" — a confirmed border that a rerun makes sure reads "Getrennt".
+  Acceptance finding on dev (Andreas 2026-12-15, image): Zustand cell of a joined document with counts overflows the row under the next plaque; fix now, case F1 tested at 1280/1670/390.
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
