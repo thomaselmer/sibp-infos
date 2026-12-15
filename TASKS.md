@@ -133,6 +133,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-117 [status: ready] "Gruppieren nach" menu instead of the switch "Nach Stapel" (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-108
   Spec: T-105
+- [ ] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up)
+  Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
 
 ## Done
 - [x] T-93 [status: reviewed docs/Review_T93.md 1f09fd9 2026-12-14] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — Accepted 2026-12-15; border pills, ✦ menus; 4aea9ec
