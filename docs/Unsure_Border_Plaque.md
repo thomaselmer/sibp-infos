@@ -100,5 +100,7 @@ bottom to top (180 deg rotation)". Built, and confirmed with "ok":
 2. Removing it waits for apply only when the applied grouping differs from the app's. When nothing changes in the
    documents (an applied "Passt" on a split the app drew too), it applies at once and "Grenze prüfen" returns.
 3. "↺ Zurücknehmen" stays only for a change that waits on a border applied before; it returns to that border.
-4. On a sure border the menu notes "Vorschlag der App: Getrennt" (replaces "✦ Vorschlag").
+4. On a sure border, while the user's decision stands, the menu notes "Vorschlag der App: Getrennt" instead of the
+   app's own entry. While its removal waits, the app's entry is back, checked and marked "✦ Vorschlag", with no
+   note (Andreas: "leave it as is").
 5. The pill in the page strip reads bottom to top (rotated 180°), solid, with readable contrast.
