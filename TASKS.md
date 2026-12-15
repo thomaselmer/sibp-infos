@@ -91,6 +91,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-96 [status: ready] Move a page with "Verschieben nach …": move correction anchored to a page, placement by number (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-93
   Spec: T-86
+  From T-105 (`docs/Remove_Files.md`, "Moved pages"): removing files or a batch with moved pages; built by whichever comes second.
 - [ ] T-97 [status: ready] Select and move several pages; change and move; "Mitnehmen" (T-86 slice 2, spec `docs/T-86_Redesign_Spec.md`)
   Blocked by: T-96, T-94
   Spec: T-86
