@@ -112,5 +112,11 @@ times and `test_semaphore_limits_slots_and_frees_expired_ones` once. `test_heart
 `test_expired_lease_is_reaped_with_its_result_and_cannot_be_completed` and
 `test_a_held_slot_is_kept_alive_while_the_call_runs` did not fail but had the same margins.
 
-All seven now end or take away the lease themselves and wait for what follows: 1050 of 1050 runs passed, without and
-under load. Each still fails when the behaviour it guards is broken (eight mutations). Tests only, no product fault.
+None of the seven depends any more on looking just before or after a lease ends: they wait until it has ended, take it
+away themselves, or wait for the extension. 1050 of 1050 runs passed, without and under load. Each still fails when
+the behaviour it guards is broken (nine mutations). Tests only, no product fault.
+
+Review (source `ddffe20`): the kept-alive test passed after a single extension, so a heartbeat that stops early went
+unnoticed; fixed in the following source commit (three extensions expected), then `test_pool.py` 20 of 20 runs. Left: a
+clock step between `push` and the directly following `take` can still fail a test of this file (about one Redis round
+trip wide).
