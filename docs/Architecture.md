@@ -524,7 +524,8 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
      (`pg_advisory_xact_lock`, held until its transaction ends) so that two requests never take the same
      upload number or wait for each other's files. Everything else that changes several files of a project
      takes the same lock first (T-110, v52): "Verarbeitung starten", removing files, the signs of life below and deleting
-     an unreadable file. Only making a single file ready does without it;
+     an unreadable file. Making a file ready takes it after the check of the file, so the
+     storage limit holds also when the file was given up meanwhile (T-104, v53);
   2. the browser uploads straight to Garage under `projects/<project>/files/…`, a few files at once, with progress.
      The signed URL accepts exactly the declared size and type (Garage refuses anything else, checked 2026-11-23);
      the bucket's CORS rule admits only the frontend's origin (set by the api on start);
