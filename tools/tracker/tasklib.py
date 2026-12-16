@@ -1,7 +1,7 @@
 """Shared parser for task trackers (`TASKS.md`), their markers and spec entries.
 
-The one place that parses task files and runs git; `check_tasks.py`, `guard.py`, `compare.py`, `install.py`,
-`task.py` and `grilling.py` import it (Python 3.11+ standard library only).
+The one place that parses task files and runs git; `check_tasks.py`, the guard (`guard_*.py`), `compare.py`,
+`install.py`, `task.py` and `grilling.py` import it (Python 3.11+ standard library only).
 Everything specific to a repository comes from its `tracker.toml` (see "Config" below), read in its tracker folder.
 
 Interface:
@@ -18,8 +18,14 @@ Interface:
         Config.docs_folder(folder) (where documents named in a task file in `folder` are read),
         Config.shown(path) (relative to the checkout the config was found in)
         Config.prefixes, Config.rows_for(ticket_id) -> [TaskFileRow]
-    rules(config) -> Rules                       ID pattern, status shapes and evidence validators, override and
-        grilled patterns and decider wording of a config (IDs carry its prefixes, markers name its deciders)
+    rules(config) -> Rules                       ID pattern, the formats and evidence checks of every marker and the
+        decider wording of a config (IDs carry its prefixes, markers name its deciders)
+        Rules.worded {"status"|"spec": WordedMarker(forms {word: (shape, validator)}, ...)}; .shapes, .validators:
+        those of the status marker
+    markers(text) -> (match, head, value) ...    every marker `[<head>: <value>]` of a line, head in MARKER_HEADS, and
+        a bare `[override]` (a malformed one)
+    tick_spans(text) -> [(start, end)], outside_ticks(text, matches) -> match ...   the backtick spans of a line; the
+        matches that do not start inside one
     shown_path(path, root) -> str                path relative to root when inside it, else absolute (messages)
     git(directory, *args, text=False, network=False, timeout=NETWORK_WAIT) -> CompletedProcess   the one git runner
         (`git -C directory <args>`); `network`: a fetch or push that never prompts (no terminal, no stdin) and gives
@@ -43,12 +49,11 @@ Interface:
         TasksFile(path, entries: [Entry], config)
         Entry(id "<prefix><n>" or "", done bool, title str, section str, line int,
               lines [(line no, text)], status Status|None, override Override|None, issues [(line no, message)],
-              legacy str|None, route str|None, bad_route str|None, spec SpecMarker|None, spec_ref str|None)
+              route str|None, bad_route str|None, spec SpecMarker|None, spec_ref str|None)
             spec: the valid `[spec: <word> <evidence>]` of a spec's entry; spec_ref: the ID of a `Spec: <ID>` line
             (the entry of the ticket's spec; W-112)
-        SpecMarker(word in SPEC_WORDS, evidence str, line), .passes_gate
-            route: the valid `[route: ...]` value; bad_route: the value of an invalid one (an issue too);
-            legacy: first old-style marker, "ready-for-agent" or a bare status word ("merged")
+        SpecMarker(word (new or one of GATE_WORDS), evidence str, line), .passes_gate
+            route: the valid `[route: ...]` value; bad_route: the value of an invalid one (an issue too)
         Status(word in STATUS_ORDER, evidence [tokens, backticks stripped], line)
             .branch: branch of a `merged` marker; .commit: commit of a `reviewed`/`accepted` marker, else None
         Override(date "YYYY-MM-DD", words str, line)
@@ -78,8 +83,10 @@ Interface:
     check_workspace(root) -> [Problem]           check_file over tasks_files(root)
     done_history_path(tasks_path), history_ids(tasks_path, read, *, config) -> {id: line}   the `TASKS_Done.md` beside
         a task file; check_file reports IDs found in both and more than MAX_DONE Done entries
-        Problem(path, line, severity "error"|"warning", message, group str|None)
+        Problem(path, line, severity "error"|"warning", message, group str|None, long_in Entry|None)
             group: the shared reason of spec-gate warnings (same spec, same reason), for grouped reports
+            long_in: the entry whose line is over MAX_LINE
+    long_lines(entry) -> [(line no, characters)]   the entry's lines over MAX_LINE
     split_blocked_by(text) -> (label match, [item]) | None   the `Blocked by:` list of one line
     blocked_by_items(entry) -> [(line no, item)]   the items of the entry's `Blocked by:` lists
     blocking_edge_problems(tasks_file, history, first) -> [Problem]   the blocking-edge errors of check_file: an item
@@ -103,8 +110,10 @@ Config (`tracker.toml` at the repository root on branch `tracker`, outside this 
     path = "TASKS.md"                   relative to the root; one `*` may stand for a whole folder name
     prefix = "T-"                       the ID prefix of its entries ("projects/*/TASKS.md": one file per project)
 
-Only valid markers become `status` / `override`; malformed ones land in `issues` (legacy markers also set
-`legacy`). Markers inside backtick spans and markdown link text (`[text](url)`) are ignored.
+Only valid markers become `status`, `spec`, `route` or `override`; malformed ones land in `issues`. Markers inside
+backtick spans and markdown link text (`[text](url)`) are ignored; so is text in brackets that `markers` does not yield.
+A new marker of word and evidence: its head in MARKER_HEADS, its WordedMarker in Rules.worded and an Entry field named
+like the head. Any other marker: its head, its format in the Rules and a branch in _parse_markers.
 
 Spec entries (W-112): a ticket names its spec entry on a line `Spec: <ID>` and is gated by that entry's `[spec: …]`
 marker (same task file, else its Done history); no document is opened (W-117). Marker shapes:
@@ -119,7 +128,7 @@ import signal
 import subprocess
 from collections import namedtuple
 from dataclasses import dataclass, field, replace
-from typing import Optional
+from typing import Callable, Optional
 
 STATUS_ORDER = ("new", "ready", "merged", "reviewed", "accepted")
 NO_RANK = -1  # rank of "no status yet": below every word of STATUS_ORDER
@@ -352,16 +361,19 @@ def tracker_folder(top):
     return None
 
 
+def repository_tracker(path):
+    """The tracker folder (tracker_folder) of the repository with a checkout that holds `path` (which need not exist
+    yet), or None: without a checkout on `tracker`, or when no checkout of it holds `tracker.toml` at its top level
+    (another repository's branch named `tracker` is not a tracker). No git run (W-129)."""
+    top = find_up(os.path.realpath(path), ".git", os.path.exists)
+    folder = tracker_folder(top) if top else None
+    return folder if folder and any(os.path.isfile(os.path.join(c, CONFIG_FILE)) for c, _ in _checkouts(top)) else None
+
+
 def tracker_folder_of(path):
-    """The tracker folder (tracker_folder) that `path` is or lies in, or None: the top level of the checkout holding
-    `path` (which need not exist yet) when its branch is `tracker` and one checkout of the repository holds
-    `tracker.toml` at its top level
-    (another repository's branch named `tracker` is not a tracker). No git run (W-113)."""
-    real = os.path.realpath(path)
-    top = find_up(real, ".git", os.path.exists)
-    if top is None or tracker_folder(top) != top:
-        return None
-    return top if any(os.path.isfile(os.path.join(c, CONFIG_FILE)) for c, _ in _checkouts(top)) else None
+    """The tracker folder (repository_tracker) that `path` is or lies in, or None (W-113)."""
+    folder = repository_tracker(path)
+    return folder if folder and find_up(os.path.realpath(path), ".git", os.path.exists) == folder else None
 
 
 def _same_folder(config):
@@ -475,18 +487,37 @@ def find_config(root, start):
 
 
 @dataclass(frozen=True)
+class WordedMarker:
+    """The format of a marker `[<head>: <word> <evidence>]` (status, spec) and how it is read."""
+    label: str                      # in front of the word in messages: "", "spec "
+    forms: dict                     # word -> (marker shape, validator: judged text -> bool), in order
+    read: Callable                  # the text after `<head>:` -> (word in lower case, what its validator judges)
+    make: Callable                  # (word, what was judged, line) -> the parsed marker (Status, SpecMarker)
+    deciders_note: tuple = ()       # the words whose message ends in "(<repository> deciders)"
+
+
+@dataclass(frozen=True)
 class Rules:
     """The marker rules for a config's ID prefixes and deciders, and the wording that names the deciders."""
     id_re: re.Pattern
     override_re: re.Pattern
-    grilled_re: re.Pattern
-    diagnosed_re: re.Pattern
     spec_ref_re: re.Pattern         # `Spec: <ID>`: the entry of the spec a ticket names (W-112)
-    shapes: dict                    # status word -> marker shape, for every word of STATUS_ORDER
-    validators: dict                # status word -> (evidence -> bool), for every word of STATUS_ORDER
+    worded: dict                    # marker head -> WordedMarker: "status", "spec"
+    override_shape: str             # the shape of an override marker
+    route_shape: str                # the shapes of a route marker, "… or …"
     marker_name: str                # "Andreas", "<Andreas|Thomas>", "<decider>"
     who: str                        # "Andreas", "Andreas or Thomas", "a decider"
     words: str                      # "Andreas's words", "the words of Andreas or Thomas", "a decider's words"
+
+    @property
+    def shapes(self):
+        """Status word -> marker shape, for every word of STATUS_ORDER."""
+        return {word: shape for word, (shape, _) in self.worded["status"].forms.items()}
+
+    @property
+    def validators(self):
+        """Status word -> (evidence -> bool), for every word of STATUS_ORDER."""
+        return {word: valid for word, (_, valid) in self.worded["status"].forms.items()}
 
 
 @functools.lru_cache(maxsize=None)
@@ -499,18 +530,59 @@ def _rules_for(prefixes, deciders):
     else:
         marker_name, who = "<" + "|".join(deciders) + ">", " or ".join(deciders)
         words = f"the words of {who}"
-    shapes = {word: shape for word, (shape, _) in STATUS_RULES.items()}
-    validators = {word: valid for word, (_, valid) in STATUS_RULES.items()}
-    shapes["accepted"] = f"[status: accepted {marker_name} <commit> <date>]"
-    validators["accepted"] = lambda ev: bool(ev) and ev[0] in deciders and _commit_and_date(ev[1:])
     return Rules(
         id_re=re.compile(rf"^(?P<id>(?:{ids})\d+)\b"),
         override_re=re.compile(rf'^override:\s*(?:{names})\s+(\S+)\s+"([^"]*\S[^"]*)"\s*$'),
-        # grilled evidence may follow a later word (`ticketed — grilled (…)`); diagnosed is the status word itself
-        grilled_re=re.compile(rf"grilled \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)"),
-        diagnosed_re=re.compile(rf"^diagnosed \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)"),
-        spec_ref_re=re.compile(rf"\bSpec:\s*(?P<id>(?:{ids})\d+)\b"),
-        shapes=shapes, validators=validators, marker_name=marker_name, who=who, words=words)
+        # text in backticks between `Spec:` and the ID (the spec's path, say) is passed over
+        spec_ref_re=re.compile(rf"\bSpec:(?:\s|`[^`]*`)*(?P<id>(?:{ids})\d+)\b"),
+        worded={"status": _status_marker(marker_name, deciders), "spec": _spec_marker(marker_name, names)},
+        override_shape=f'[override: {marker_name} <date> "<their words>"]',
+        route_shape=" or ".join(f"[route: {r}]" for r in ROUTES),
+        marker_name=marker_name, who=who, words=words)
+
+
+def _status_marker(marker_name, deciders):
+    """The WordedMarker of `[status: …]`; judged are the tokens after the word, backticks stripped."""
+    def read(value):
+        tokens = [t.strip("`") for t in value.split()]
+        return (tokens[0].lower(), tokens[1:]) if tokens else ("", [])
+
+    return WordedMarker("", {                                   # in STATUS_ORDER
+        "new": ("[status: new]", lambda ev: not ev),
+        "ready": ("[status: ready]", lambda ev: not ev),
+        "merged": ("[status: merged <commit> <branch> <date>]",
+                   lambda ev: len(ev) == 3 and bool(COMMIT_RE.match(ev[0])) and _is_date(ev[2])),
+        "reviewed": ("[status: reviewed <review doc> <commit> <date>]",
+                     lambda ev: bool(ev) and ev[0].endswith(".md") and _commit_and_date(ev[1:])),
+        "accepted": (f"[status: accepted {marker_name} <commit> <date>]",
+                     lambda ev: bool(ev) and ev[0] in deciders and _commit_and_date(ev[1:])),
+    }, read, Status, deciders_note=("accepted",))
+
+
+def _spec_marker(marker_name, names):
+    """The WordedMarker of `[spec: …]` (W-112); judged is the whole text after `spec:`, word included, since the
+    evidence of a later word names `grilled` itself (`ticketed — grilled (…)`)."""
+    grilled_re = re.compile(rf"grilled \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)")
+    diagnosed_re = re.compile(rf"^diagnosed \([^()]*, (?:{names}) \d{{4}}-\d{{2}}-\d{{2}}\)")
+
+    def grilled(text):
+        return grilled_re.search(text) is not None
+
+    def read(value):
+        text = value.strip()
+        return (text.split(None, 1)[0].lower() if text else ""), text
+
+    def make(word, text, line):
+        return SpecMarker(word, text[len(word):].strip(), line)
+
+    who = f"{marker_name} <YYYY-MM-DD>"
+    return WordedMarker("spec ", {                              # in the order of the flow
+        "new": ("[spec: new]", lambda text: len(text.split()) == 1),
+        "grilled": (f"[spec: grilled (<where>, {who})]", grilled),
+        "specced": (f"[spec: specced — grilled (<where>, {who})]", grilled),
+        "ticketed": (f"[spec: ticketed — grilled (<where>, {who})]", grilled),
+        DIAGNOSED_WORD: (f"[spec: diagnosed (<where>, {who})]", lambda text: diagnosed_re.search(text) is not None),
+    }, read, make)
 
 
 def rules(config):
@@ -531,7 +603,6 @@ class Entry:
     route: Optional[str] = None  # the valid `[route: ...]` value, else None
     bad_route: Optional[str] = None  # the value of an invalid `[route: ...]` marker (also in issues), else None
     issues: list = field(default_factory=list)  # [(line number, message)] found while parsing markers
-    legacy: Optional[str] = None  # old-style marker: "ready-for-agent", "merged", … (first one); None
     spec: Optional["SpecMarker"] = None  # the valid `[spec: …]` marker of a spec's entry (W-112), else None
     spec_ref: Optional[str] = None  # the ID after `Spec:`: the entry of the spec this ticket names (W-112), else None
 
@@ -623,16 +694,31 @@ def _is_date(token):
         return False
 
 
-def _brackets(text):
-    """Bracketed spans of a line that do not start inside a backtick span and are not markdown link text;
-    skips the entry checkbox."""
-    ticks = [m.span() for m in re.finditer(r"`[^`]*`", text)]
-    start = len("- [ ]") if ENTRY_RE.match(text) else 0
-    for m in BRACKET_RE.finditer(text, start):
-        if text.startswith("(", m.end()):
-            continue
-        if not any(a <= m.start() < b for a, b in ticks):
-            yield m.group(1).strip()
+def tick_spans(text):
+    """The (start, end) of every backtick span of a line."""
+    return [m.span() for m in re.finditer(r"`[^`]*`", text)]
+
+
+def outside_ticks(text, matches):
+    """The regex `matches` of `text` that do not start inside a backtick span: text in backticks is quoted code, no
+    marker and no reference."""
+    ticks = tick_spans(text)
+    return (m for m in matches if not any(a <= m.start() < b for a, b in ticks))
+
+
+MARKER_HEADS = ("status", "spec", "route", "override")
+
+
+def markers(text):
+    """(match, head in lower case, value) of every marker `[<head>: <value>]` of a line, head in MARKER_HEADS: not in
+    backticks and not markdown link text. A bracket without a colon is no marker, except a bare `[override]`, which
+    counts as a malformed one."""
+    start = len("- [ ]") if ENTRY_RE.match(text) else 0     # skips the entry checkbox
+    for m in outside_ticks(text, BRACKET_RE.finditer(text, start)):
+        head, colon, value = m.group(1).partition(":")
+        head = head.strip().lower()
+        if head in MARKER_HEADS and (colon or head == "override") and not text.startswith("(", m.end()):
+            yield m, head, value.strip()
 
 
 # Where each word's marker holds the commit and branch: word -> (evidence tokens needed, {field: position}).
@@ -653,109 +739,47 @@ def _commit_and_date(ev):
     return (len(ev) == 2 and bool(COMMIT_RE.match(ev[0])) and _is_date(ev[1])) or (len(ev) == 1 and _is_date(ev[0]))
 
 
-# The status words that name no decider, in STATUS_ORDER: (marker shape, evidence validator). `accepted` names a
-# decider of the config, so its shape and validator are made with the Rules (see _rules_for).
-STATUS_RULES = {
-    "new": ("[status: new]", lambda ev: not ev),
-    "ready": ("[status: ready]", lambda ev: not ev),
-    "merged": ("[status: merged <commit> <branch> <date>]",
-               lambda ev: len(ev) == 3 and bool(COMMIT_RE.match(ev[0])) and _is_date(ev[2])),
-    "reviewed": ("[status: reviewed <review doc> <commit> <date>]",
-                 lambda ev: bool(ev) and ev[0].endswith(".md") and _commit_and_date(ev[1:])),
-}
-LEGACY_READY = "ready-for-agent"
 # The values of the `[route: ...]` marker a claimed spec ticket carries (W-77).
 ROUTES = ("/implement-spec", "/implement")
-ROUTE_SHAPES = " or ".join(f"[route: {r}]" for r in ROUTES)
 
 
 def _parse_markers(e, marker_rules, repo):
-    statuses = []
+    """Read every marker of an entry and its `Spec: <ID>` reference; a malformed marker becomes an issue."""
+    found = {head: [] for head in marker_rules.worded}
+    deciders = f" ({repo} deciders)"
     for no, text in e.lines:
-        for inner in _brackets(text):
-            head = inner.split(":", 1)[0].strip().lower()
-            if head == "status":
-                tokens = [t.strip("`") for t in inner.split(":", 1)[1].split()]
-                word, ev = (tokens[0].lower(), tokens[1:]) if tokens else ("", [])
-                if word not in marker_rules.validators:
-                    e.issues.append((no, f"unknown status word '{word}' (allowed: {', '.join(STATUS_ORDER)})"))
-                elif not marker_rules.validators[word](ev):
-                    where = f" ({repo} deciders)" if word == "accepted" else ""
-                    e.issues.append((no, f"wrong evidence for '{word}': write {marker_rules.shapes[word]}{where}"))
+        for m, head, value in markers(text):
+            if head in found:
+                kind = marker_rules.worded[head]
+                word, judged = kind.read(value)
+                shape, valid = kind.forms.get(word, (None, None))
+                if valid is None:
+                    e.issues.append((no, f"unknown {head} word '{word}' (allowed: {', '.join(kind.forms)})"))
+                elif not valid(judged):
+                    e.issues.append((no, f"wrong evidence for {kind.label}'{word}': write {shape}"
+                                         f"{deciders if word in kind.deciders_note else ''}"))
                 else:
-                    statuses.append(Status(word, ev, no))
+                    found[head].append(kind.make(word, judged, no))
             elif head == "route":
-                value = inner.split(":", 1)[1].strip().strip("`")
+                value = value.strip("`")
                 if value in ROUTES:
                     e.route = value
                 else:
                     e.bad_route = value
-                    e.issues.append((no, f"unknown route '{value}': write {ROUTE_SHAPES}"))
+                    e.issues.append((no, f"unknown route '{value}': write {marker_rules.route_shape}"))
             elif head == "override":
-                m = marker_rules.override_re.match(inner)
-                if m and _is_date(m.group(1)):
-                    e.override = Override(m.group(1), m.group(2), no)
+                o = marker_rules.override_re.match(m.group(1).strip())
+                if o and _is_date(o.group(1)):
+                    e.override = Override(o.group(1), o.group(2), no)
                 else:
-                    e.issues.append(
-                        (no, f'override must read [override: {marker_rules.marker_name} <date> "<their words>"]'
-                             f" ({repo} deciders)"))
-            else:
-                first = re.split(r"[\s\-:,;]", inner, 1)[0].lower()
-                if first in marker_rules.shapes:
-                    e.issues.append((no, f"status written without 'status:': write {marker_rules.shapes[first]}"))
-                    if e.legacy is None:
-                        whole = re.split(r"[\s:,;]", inner, 1)[0].lower()
-                        e.legacy = LEGACY_READY if whole == LEGACY_READY else first
-    if len(statuses) > 1:
-        e.issues.append((statuses[1].line, "an entry carries at most one status marker"))
-    e.status = statuses[0] if statuses else None
-    _parse_spec(e, marker_rules)
-
-
-def _parse_spec(e, marker_rules):
-    """The `[spec: …]` marker (validated as SPEC_SHAPES says) and the `Spec: <ID>` reference of an entry (W-112);
-    both are read outside backtick spans only."""
-    markers = []
-    for no, text in e.lines:
-        for inner in _brackets(text):
-            head, colon, rest = inner.partition(":")
-            if head.strip().lower() != "spec" or not colon:
-                continue
-            rest = rest.strip()
-            word = rest.split(None, 1)[0].lower() if rest else ""
-            evidence = rest[len(word):].strip()
-            if word not in SPEC_WORDS:
-                e.issues.append((no, f"unknown spec word '{word}' (allowed: {', '.join(SPEC_WORDS)})"))
-            elif not _spec_evidence_ok(word, rest, evidence, marker_rules):
-                e.issues.append((no, f"wrong evidence for spec '{word}': write {_spec_shape(word, marker_rules)}"))
-            else:
-                markers.append(SpecMarker(word, evidence, no))
+                    e.issues.append((no, f"override must read {marker_rules.override_shape}{deciders}"))
         if e.spec_ref is None:
-            outside = re.sub(r"`[^`]*`", lambda m: " " * len(m.group(0)), text)
-            m = marker_rules.spec_ref_re.search(outside)
-            if m:
-                e.spec_ref = m.group("id")
-    if len(markers) > 1:
-        e.issues.append((markers[1].line, "an entry carries at most one spec marker"))
-    e.spec = markers[0] if markers else None
-
-
-def _spec_evidence_ok(word, text, evidence, marker_rules):
-    if word == "new":
-        return not evidence
-    if word == DIAGNOSED_WORD:
-        return marker_rules.diagnosed_re.search(text) is not None
-    return marker_rules.grilled_re.search(text) is not None
-
-
-def _spec_shape(word, marker_rules):
-    who = f"{marker_rules.marker_name} <YYYY-MM-DD>"
-    if word == "new":
-        return "[spec: new]"
-    if word == DIAGNOSED_WORD:
-        return f"[spec: diagnosed (<where>, {who})]"
-    lead = "grilled" if word == "grilled" else f"{word} — grilled"
-    return f"[spec: {lead} (<where>, {who})]"
+            ref = next(outside_ticks(text, marker_rules.spec_ref_re.finditer(text)), None)
+            e.spec_ref = ref.group("id") if ref else None
+    for head, parsed in found.items():
+        if len(parsed) > 1:
+            e.issues.append((parsed[1].line, f"an entry carries at most one {head} marker"))
+        setattr(e, head, parsed[0] if parsed else None)
 
 
 GRILLED_WORDS = ("grilled", "specced", "ticketed")
@@ -764,14 +788,13 @@ GRILLED_WORDS = ("grilled", "specced", "ticketed")
 # check it.
 DIAGNOSED_WORD = "diagnosed"
 GATE_WORDS = GRILLED_WORDS + (DIAGNOSED_WORD,)   # the status words that pass the spec gate with their evidence
-SPEC_WORDS = ("new",) + GATE_WORDS               # the words of a `[spec: …]` marker (W-112)
 
 
 TICK_RE = re.compile(r"`([^`]+)`")
 
 
 def one_line(text):
-    """`text` on one line, runs of white space made one space (for messages)."""
+    """`text` on one line, runs of white space made one space (messages, marker texts)."""
     return " ".join(text.split())
 
 
@@ -907,6 +930,7 @@ class Problem:
     severity: str  # "error" or "warning"
     message: str
     group: Optional[str] = None  # shared reason of spec-gate warnings, so a report can group them per spec
+    long_in: Optional[Entry] = None  # the entry whose line is too long (W-127), None for every other problem
 
 
 SPEC_MISSING, SPEC_NOT_FOUND, SPEC_NOT_GRILLED = "no spec", "not found", "not grilled"
@@ -931,7 +955,7 @@ def spec_gate(tf, entry, read=read_file):
     spec = spec_entry(tf, spec_id, read)
     if spec is None:
         return SpecGate(SPEC_NOT_FOUND, f"spec entry {spec_id} not found")
-    shape = _spec_shape("grilled", rules(tf.config))
+    shape, _ = rules(tf.config).worded["spec"].forms["grilled"]
     if spec.spec is None:
         return SpecGate(SPEC_NOT_GRILLED, f"spec entry {spec_id} carries no valid [spec: …] marker; it passes with "
                                           f"{shape}")
@@ -962,8 +986,8 @@ IN_PROGRESS = "In progress"
 
 def split_blocked_by(text):
     """(label match, [item]) of the `Blocked by:` list on one line, None without one: the rest of the line, split at
-    commas, "&" and "and" ("a, b, and c" too); empty items are dropped."""
-    m = BLOCKED_BY_RE.search(text)
+    commas, "&" and "and" ("a, b, and c" too); empty items are dropped. A label in backticks is text."""
+    m = next(outside_ticks(text, BLOCKED_BY_RE.finditer(text)), None)
     if not m:
         return None
     return m, [i.strip() for i in BLOCKED_BY_SEP_RE.split(text[m.end():]) if i.strip()]
@@ -1088,11 +1112,16 @@ def _first_by_id(entries):
     return found
 
 
+def long_lines(entry):
+    """[(line number, characters)] of the entry's lines over MAX_LINE: warned about, never refused (W-127)."""
+    return [(no, len(text)) for no, text in entry.lines if len(text) > MAX_LINE]
+
+
 def check_file(tf, read=read_file):
     problems = []
 
-    def add(line, message, severity="error", group=None):
-        problems.append(Problem(tf.path, line, severity, message, group))
+    def add(line, message, severity="error", group=None, long_in=None):
+        problems.append(Problem(tf.path, line, severity, message, group, long_in))
 
     first_seen = {}         # ID -> line of its first entry
     first = _first_by_id(tf.entries)
@@ -1109,10 +1138,11 @@ def check_file(tf, read=read_file):
             done_seen += 1
             if done_seen == MAX_DONE + 1:
                 total = sum(1 for x in tf.entries if x.section == DONE_SECTION)
-                add(e.line, f"{total} Done entries (keep {MAX_DONE}); move the oldest to {DONE_HISTORY}")
-        for no, text in e.lines:
-            if len(text) > MAX_LINE:
-                add(no, f"line has {len(text)} characters (limit {MAX_LINE}); move long material into a linked doc")
+                add(e.line, f"{total} Done entries (keep {MAX_DONE}); move the oldest to {DONE_HISTORY}",
+                    "warning")
+        for no, length in long_lines(e):
+            add(no, f"line has {length} characters (limit {MAX_LINE}); move long material into a linked doc",
+                "warning", long_in=e)
         for no, message in e.issues:
             add(no, f"{e.id}: {message}")
         if e.status and e.status.word in COMMIT_WORDS and e.status.commit is None and not is_done(e):
@@ -1128,9 +1158,9 @@ def check_file(tf, read=read_file):
                     group=gate.reason if not_grilled else None)
         if e.section == IN_PROGRESS and e.status is not None and e.route is None and e.bad_route is None:
             add(e.line, f"{e.id}: under {IN_PROGRESS} with a status marker but no route marker: write "
-                        f"{ROUTE_SHAPES}", "warning")
+                        f"{rules(tf.config).route_shape}", "warning")
         if e.done and e.section != DONE_SECTION:
-            add(e.line, f"{e.id or 'entry'} is [x] outside Done (section {e.section or 'none'})")
+            add(e.line, f"{e.id or 'entry'} is [x] outside Done (section {e.section or 'none'})", "warning")
     problems += blocking_edge_problems(tf, history, first)
     return sorted(problems, key=lambda p: p.line)
 
@@ -1288,7 +1318,7 @@ def check_staged(root):
     """Pre-commit check (`root`: a repository root or its Config): the problems that refuse a commit. For every
     staged task file all full-check errors (judged against the staged version of its spec and ticket docs), plus
     the rules that need `HEAD` (see `_move_problems`). A valid override in the entry lifts the move rules. An
-    existing entry without a valid marker in `HEAD` (new, old style or malformed) is judged as a move from nothing:
+    existing entry without a valid marker in `HEAD` (none or malformed) is judged as a move from nothing:
     it may start at `new`, `ready` or `merged` (HIGHEST_START), any higher word is a skip. Deleting a whole entry
     is allowed. In a repository with a tracker folder, a commit outside it may not add or change a task file or a
     Done history, and that refusal is all that is judged there (W-113, W-121)."""

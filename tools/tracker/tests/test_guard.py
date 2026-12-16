@@ -9,10 +9,11 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
-from helpers import (GUARD, GUARD_COMMAND, WORKSPACE_CONFIG, add_tracker, claude_spawn, codex_spawn, git, guard_process,
-                     install_guard, write_config, write_file)
+from helpers import (GUARD, WORKSPACE_CONFIG, add_tracker, claude_spawn, codex_spawn, git, guard_process, write_config,
+                     write_file)
 
 GRILLED = "[spec: grilled (docs/Design.md, Andreas 2026-11-30)]"
 SPEC_ID = "T-99"   # the spec entry every fixture ticket names (`Spec: T-99`, W-112)
@@ -53,9 +54,9 @@ class GuardCase(unittest.TestCase):
     def ticket(self, tid, marker="", extra=""):
         return f"- [ ] {tid} Ticket {marker}{extra} (`docs/t/{tid}.md`) — Spec: {SPEC_ID}"
 
-    def guard(self, event, raw=None, start=None, args=()):
-        """The guard's stdout for `event` (or the text `raw`); `start`: the session's start folder (helpers)."""
-        r = guard_process(self.root, raw if raw is not None else json.dumps(event), start, args)
+    def guard(self, event, raw=None):
+        """The guard's stdout for `event` (or the text `raw`)."""
+        r = guard_process(self.root, raw if raw is not None else json.dumps(event))
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
@@ -94,6 +95,12 @@ class GuardTest(GuardCase):
     def test_plain_task_without_status_is_refused(self):
         self.project("p", "- [ ] T-1 Plain fix")
         self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.elsewhere)), "T-1", "no status")
+
+    def test_the_refusal_for_a_plain_task_says_a_reviewer_carries_no_ticket_line(self):  # W-108 scenario 4
+        self.project("p", "- [ ] T-1 Plain fix", self.ticket("T-2", "[status: new]"))
+        hint = "a reviewer or research prompt carries no `Ticket:` line"
+        self.assertDenied(self.guard(claude_spawn("Review.\nTicket: T-1", self.elsewhere)), hint)
+        self.assertNotIn(hint, self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.elsewhere))))
 
     def test_ready_ticket_with_confirmed_diagnosis_passes(self):
         # W-104: a /diagnosing-bugs fix whose diagnosis Andreas confirmed needs no grilled spec.
@@ -206,19 +213,44 @@ class GuardTest(GuardCase):
                                    capture_output=True, text=True, timeout=30)
                 self.assertEqual(r.stdout, "[]\n", (event["tool_name"], args, r.stdout, r.stderr))
 
+    def test_a_call_loads_only_the_topic_modules_it_needs(self):
+        probe = ("import runpy, sys\n"
+                 "sys.argv = sys.argv[1:]\n"
+                 "try:\n    runpy.run_path(sys.argv[0], run_name='__main__')\nexcept SystemExit:\n    pass\n"
+                 "print(*sorted(m for m in sys.modules if m.startswith('guard_')), file=sys.stderr)\n")
+        tracker = os.path.join(self._tmp.name, "ws-tracker", "TASKS.md")
+        reading = "guard_repos guard_shell"
+        cases = (("a plain command", bash_event("ls -la && git status > out.txt", self.elsewhere), ""),
+                 ("reading tickets", bash_event(f"grep -n T-1 {tracker}", self.elsewhere), ""),
+                 ("a merge", bash_event("git merge topic", self.elsewhere), f"guard_merges {reading}"),
+                 ("a push", bash_event("git push origin x", self.elsewhere), f"{reading} guard_tracker"),
+                 ("a tracker write", bash_event(f"rm {tracker}", self.elsewhere), f"{reading} guard_tracker"),
+                 ("a spawn", claude_spawn("No ticket line here.", self.elsewhere), "guard_repos guard_spawns"),
+                 ("another tool", {"tool_name": "Read", "tool_input": {"file_path": "x"}, "cwd": self.elsewhere}, ""))
+        for name, event, modules in cases:
+            with self.subTest(name):
+                r = subprocess.run([sys.executable, "-c", probe, GUARD, "--root", self.root], input=json.dumps(event),
+                                   capture_output=True, text=True, timeout=30)
+                self.assertEqual((r.stdout, r.stderr), ("", modules + "\n"))
+
     def test_a_bad_argument_never_blocks_and_the_guard_still_judges(self):
         self.project("p", self.ticket("T-1", "[status: new]"))
-        for args in (("--tool", "vim"), ("--tool",), ("--bogus", "x"), ("--root",), ("stray",)):
+        for args in (("--tool",), ("--bogus", "x"), ("--root",), ("stray",)):
             with self.subTest(args=args):
                 r = guard_process(self.root, json.dumps(claude_spawn("Ticket: T-1", self.elsewhere)), args=args)
                 self.assertEqual(r.returncode, 0, r.stderr)
                 self.assertDenied(r.stdout, "T-1")
                 self.assertIn("ignored", r.stderr)
 
-    def test_the_tool_names_match_those_of_hookfiles(self):
-        import guard
-        import hookfiles
-        self.assertEqual((guard.CLAUDE, guard.CODEX), (hookfiles.CLAUDE, hookfiles.CODEX))
+    def test_the_tool_argument_of_installed_hook_commands_is_accepted_and_ignored(self):
+        self.project("p", self.ticket("T-1", "[status: new]"))
+        event = json.dumps(claude_spawn("Ticket: T-1", self.elsewhere))
+        without = guard_process(self.root, event)
+        self.assertDenied(without.stdout, "T-1")
+        for tool in ("claude", "codex", "vim"):
+            with self.subTest(tool=tool):
+                r = guard_process(self.root, event, args=("--tool", tool))
+                self.assertEqual((r.returncode, r.stdout, r.stderr), (0, without.stdout, ""))
 
     def test_other_tools_pass_silently(self):
         self.project("p", self.ticket("T-1", "[status: new]"))
@@ -579,6 +611,18 @@ class MergeGuardTest(GuardCase):
                     "git fetch\ngit merge topic"):
             self.assertDenied(self.guard(bash_event(cmd, self.repo)), "T-1")
 
+    def test_merge_is_found_behind_shell_keywords_comments_and_groups(self):  # W-108 whole review
+        self.project("p", self.merged("T-1"))
+        for cmd in ("for b in a c; do git merge --no-ff topic; done", "if git merge topic; then echo; fi",
+                    "# Andreas's merge\ngit merge topic", f"(cd {self.other} && git status); git merge topic",
+                    "bash <<'E'\ngit merge topic\nE", "echo 'a << b'\ngit merge topic"):
+            with self.subTest(cmd=cmd):
+                self.assertDenied(self.guard(bash_event(cmd, self.repo)), "T-1")
+        for cmd in ("cat > notes.md <<'E'\ngit merge topic\nE", "git commit -F - <<'E'\ngit merge topic\nE",
+                    "git status # git merge topic"):
+            with self.subTest(cmd=cmd):
+                self.assertAllowed(self.guard(bash_event(cmd, self.repo)))
+
     def test_git_dash_c_directory_decides_the_branch(self):
         self.project("p", self.merged("T-1"))
         self.assertDenied(self.guard(bash_event(f"git -C {self.repo} merge topic", self.other)), "T-1")
@@ -923,40 +967,23 @@ class MergeGuardTest(GuardCase):
         self.assertIn("T-1", run("git merge topic"))  # the wrapper itself works
         self.assertTrue(os.path.exists(log))
 
-    # --- step aside: a repository with its own config and its own guard installed is judged by that guard ----------
-
-    def give_tracker_toml(self, repo, installed=True):
-        """A valid config at `repo`; with `installed`, its own guard entry (as the install writes it) for both tools:
-        in `.claude/settings.json` and `.codex/config.toml`."""
-        write_config(repo)
-        if installed:
-            self.install_both(repo)
-
-    @staticmethod
-    def install_both(repo):
-        """The repository's own guard entry, as the install writes it, for both tools."""
-        install_guard(repo, ".claude/settings.json")
-        install_guard(repo, ".codex/config.toml")
+    # --- another repository with its own config: judged with that config, whatever guards run there (W-125) ---------
 
     def own_repository(self, repo, *entries):
-        """`repo` with a config of its own (name `own`, decider Thomas, one TASKS.md of T- IDs) and these entries;
-        its own guard is not installed."""
+        """`repo` with a config of its own (name `own`, decider Thomas, one TASKS.md of T- IDs) and these entries."""
         write_config(repo, OWN_CONFIG)
         write_file(repo, "TASKS.md", "# Tasks\n\n## Open\n" + "".join(e + "\n" for e in entries))
-        write_file(repo, "docs/S.md", "# Spec\n\n" + GRILLED)
-        for e in entries:
-            tid = e.split()[3]
-            write_file(repo, f"docs/t/{tid}.md", f"# {tid}\n\nSpec: `docs/S.md`.\n")
 
-    # --- judged unguarded: a repository with a valid config but no own guard in the checkout ----------------------
-
-    def test_spawn_in_a_repository_without_its_own_guard_is_judged_with_its_config(self):
+    def test_spawn_in_a_repository_with_its_own_config_is_judged_with_it(self):
+        self.project("p", self.ticket("T-1", "[status: ready]"))  # the guard's own entry does not count there
         self.own_repository(self.repo, self.ticket("T-1", "[status: new]"))
-        reason = self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.repo)), "T-1", "new", "Thomas")
-        self.assertTrue(reason.startswith("own guard ("), reason)
-        self.assertNotIn("Andreas", reason)
+        os.makedirs(os.path.join(self.repo, "src"))
+        for cwd in (self.repo, os.path.join(self.repo, "src")):
+            reason = self.assertDenied(self.guard(claude_spawn("Ticket: T-1", cwd)), "T-1", "new", "Thomas")
+            self.assertTrue(reason.startswith("own guard ("), reason)
+            self.assertNotIn("Andreas", reason)
 
-    def test_merge_in_a_repository_without_its_own_guard_is_judged_with_its_config_also_via_cd_and_git_c(self):
+    def test_merge_in_a_repository_with_its_own_config_is_judged_with_it_also_via_cd_and_git_c(self):
         self.project("p", self.merged("T-1"))  # the guard's own repository: not what judges here
         self.own_repository(self.repo, self.merged("T-7"))
         for cmd, cwd in (("git merge topic", self.repo), (f"cd {self.repo} && git merge topic", self.elsewhere),
@@ -965,55 +992,40 @@ class MergeGuardTest(GuardCase):
             self.assertTrue(reason.startswith("own guard ("), reason)
             self.assertNotIn("T-1", reason)
 
-    def test_the_own_guard_counts_only_in_the_claude_code_settings_files(self):
-        self.own_repository(self.repo, self.ticket("T-1", "[status: new]"), self.merged("T-7"))
-        claude = (claude_spawn("Ticket: T-1", self.repo), bash_event("git merge topic", self.repo))
-        for settings, steps_in in ((".claude/settings.json", True), (".claude/settings.local.json", True),
-                                   (".codex/config.toml", False)):
-            with self.subTest(settings=settings):
-                install_guard(self.repo, settings)
-                for event in claude:
-                    out = self.guard(event, start=self.repo)
-                    self.assertAllowed(out) if steps_in else self.assertDenied(out, "Thomas")
-                os.remove(os.path.join(self.repo, settings))
+    def test_a_merge_the_own_config_allows_passes(self):
+        self.project("p", self.merged("T-1"))
+        self.own_repository(self.repo)
+        self.assertAllowed(self.guard(bash_event("git merge topic", self.repo)))
 
-    def test_settings_without_the_guard_entry_do_not_count_as_installed(self):
-        self.own_repository(self.repo, self.ticket("T-1", "[status: new]"))
-        write_file(self.repo, ".claude/settings.json", json.dumps({"hooks": {"PreToolUse": [{"matcher": "Bash",
-                   "hooks": [{"type": "command", "command": "python3 /elsewhere/guard.py"}]}]}}))
-        write_file(self.repo, ".claude/settings.local.json", "{broken")
-        write_file(self.repo, ".codex/config.toml", f"# {GUARD_COMMAND}\n")
-        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.repo)), "T-1", "Thomas")
-
-    def test_a_fresh_worktree_of_a_repository_with_its_own_guard_installed_is_judged(self):
+    def test_a_linked_worktree_of_a_repository_with_its_own_config_is_judged_with_it(self):
         self.own_repository(self.repo, self.ticket("T-1", "[status: new]"), self.merged("T-7", branch="side"))
-        install_guard(self.repo, ".claude/settings.local.json")  # personal, not in the commit
-        git(self.repo, "add", "TASKS.md", "tracker.toml", "docs")
+        git(self.repo, "add", "TASKS.md", "tracker.toml")
         git(self.repo, "commit", "-q", "-m", "tracker")
         tree = os.path.join(self._tmp.name, "repo-tree")
         git(self.repo, "worktree", "add", "-q", "-b", "side", tree)
-        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", self.repo), start=self.repo))
-        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", tree), start=tree), "T-1", "Thomas")
-        self.assertDenied(self.guard(bash_event("git merge topic", tree), start=tree), "T-7", "Thomas")
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", tree)), "T-1", "Thomas")
+        self.assertDenied(self.guard(bash_event("git merge topic", tree)), "T-7", "Thomas")
 
-    def test_a_named_project_ticket_of_a_repository_without_its_own_guard_is_judged_with_its_config(self):
+    def test_a_named_project_ticket_is_judged_with_the_config_of_its_source_repository(self):
         self.write("local-paths.md", f"| Item | Path |\n|---|---|\n| p (main) | `{self.repo}` |\n")
         self.project("p", self.ticket("T-1", "[status: ready]"))  # the workspace's own entry does not count here
+        self.project("q", self.ticket("T-2", "[status: new]"))
         self.own_repository(self.repo, self.ticket("T-1", "[status: new]"))
-        self.assertDenied(self.guard(claude_spawn("Ticket: p T-1", self.root)), "T-1", "new", "Thomas")
-        install_guard(self.repo)
-        self.assertAllowed(self.guard(claude_spawn("Ticket: p T-1", self.root), start=self.repo))
+        reason = self.assertDenied(self.guard(claude_spawn("Ticket: p T-1\nTicket: q T-2", self.root)),
+                                   "T-1", "T-2", "Thomas", "Andreas")
+        self.assertIn("own guard (", reason)
+        self.assertIn("ws guard (", reason)
 
     def multi_repository(self, repo, **projects):
         """`repo` with a config of its own (name `multi`, decider Thomas, `projects/*/TASKS.md` of T- IDs) and these
-        entries per project; its own guard is not installed."""
+        entries per project."""
         write_config(repo, 'name = "multi"\ndeciders = ["Thomas"]\n\n[[tasks]]\npath = "projects/*/TASKS.md"\n'
                      'prefix = "T-"\n')
         for name, entries in projects.items():
             base = f"projects/{name}"
             write_file(repo, f"{base}/TASKS.md", tasks_text(*entries, spec=GRILLED.replace("Andreas", "Thomas")))
 
-    def test_tickets_in_an_unguarded_repository_are_looked_up_in_the_project_of_the_cwd_or_the_named_one(self):
+    def test_tickets_in_another_repository_are_looked_up_in_the_project_of_the_cwd_or_the_named_one(self):
         self.multi_repository(self.repo, a=[self.ticket("T-1", "[status: ready]")],
                               b=[self.ticket("T-1", "[status: new]")])
         in_a, in_b = os.path.join(self.repo, "projects", "a"), os.path.join(self.repo, "projects", "b")
@@ -1022,22 +1034,21 @@ class MergeGuardTest(GuardCase):
         self.assertAllowed(self.guard(claude_spawn("Ticket: a T-1", in_b)))
         self.assertDenied(self.guard(claude_spawn("Ticket: b T-1", self.repo)), "T-1", "new", "Thomas")
 
-    def test_a_named_project_ticket_judged_in_its_unguarded_repository_is_looked_up_in_that_project(self):
+    def test_a_named_project_ticket_judged_in_its_source_repository_is_looked_up_in_that_project(self):
         self.write("local-paths.md", f"| Item | Path |\n|---|---|\n| a (main) | `{self.repo}` |\n")
         self.project("a")
         self.multi_repository(self.repo, a=[self.ticket("T-1", "[status: ready]")],
                               b=[self.ticket("T-1", "[status: new]")])
         self.assertAllowed(self.guard(claude_spawn("Ticket: a T-1", self.root)))
 
-    def test_a_project_with_two_source_repositories_steps_aside_when_either_has_its_own_guard_whatever_the_order(self):
-        self.give_tracker_toml(self.repo)  # its own guard installed
-        self.own_repository(self.other, self.ticket("T-1", "[status: new]"))  # its own guard not installed
+    def test_of_two_source_repositories_the_one_with_a_config_judges_whatever_the_order(self):
+        self.own_repository(self.other, self.ticket("T-1", "[status: new]"))  # self.repo has no config
         self.project("p")
         rows = [f"| p (main) | `{self.repo}` |", f"| p (source) | `{self.other}` |"]
         for order in (rows, rows[::-1]):
             with self.subTest(first=order[0]):
                 self.write("local-paths.md", "| Item | Path |\n|---|---|\n" + "\n".join(order) + "\n")
-                self.assertAllowed(self.guard(claude_spawn("Ticket: p T-1", self.root), start=self.repo))
+                self.assertDenied(self.guard(claude_spawn("Ticket: p T-1", self.root)), "T-1", "new", "Thomas")
 
     def test_refusals_of_two_repositories_carry_each_name(self):
         self.project("p", self.merged("T-1", branch="dev"))
@@ -1047,45 +1058,21 @@ class MergeGuardTest(GuardCase):
         self.assertTrue(reason.startswith("ws guard ("), reason)
         self.assertIn("\nown guard (", reason)
 
-    def test_spawn_in_a_repository_with_its_own_config_passes(self):
+    def test_spawn_in_a_repository_without_a_config_is_judged_with_the_guards_own(self):
         self.project("p", self.ticket("T-1", "[status: new]"))
-        self.give_tracker_toml(self.repo)
-        os.makedirs(os.path.join(self.repo, "src"))
-        for cwd in (self.repo, os.path.join(self.repo, "src")):
-            self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", cwd), start=self.repo))
+        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.repo)), "T-1", "Andreas")
 
-    def test_a_session_started_in_a_subfolder_of_a_guarded_checkout_does_not_step_aside(self):
-        # where Claude Code loads project settings from in a subfolder is not known: judged, possibly twice
-        self.own_repository(self.repo, self.ticket("T-1", "[status: new]"), self.merged("T-7"))
-        install_guard(self.repo)
-        sub = os.path.join(self.repo, "src")
-        os.makedirs(sub)
-        for event in (claude_spawn("Ticket: T-1", sub), bash_event("git merge topic", sub)):
-            self.assertAllowed(self.guard(event, start=self.repo))
-            self.assertDenied(self.guard(event, start=sub), "Thomas")
-
-    def test_spawn_without_give_tracker_toml_is_judged_as_before(self):
-        self.project("p", self.ticket("T-1", "[status: new]"))
-        self.assertDenied(self.guard(claude_spawn("Ticket: T-1", self.repo)), "T-1")
-
-    def test_merge_in_a_repository_with_its_own_config_passes_also_via_cd_and_git_c(self):
-        self.project("p", self.merged("T-1"))
-        self.give_tracker_toml(self.repo)
-        self.assertAllowed(self.guard(bash_event("git merge topic", self.repo), start=self.repo))
-        self.assertAllowed(self.guard(bash_event(f"cd {self.repo} && git merge topic", self.other), start=self.repo))
-        self.assertAllowed(self.guard(bash_event(f"git -C {self.repo} merge topic", self.other), start=self.repo))
-
-    def test_give_tracker_toml_does_not_hide_a_merge_in_another_repository_of_the_same_command(self):
+    def test_an_allowed_merge_does_not_hide_one_in_another_repository_of_the_same_command(self):
         self.project("p", self.merged("T-1", branch="dev"))
-        self.give_tracker_toml(self.repo)
+        self.own_repository(self.repo)
         self.assertDenied(self.guard(bash_event(f"git -C {self.repo} merge a; git -C {self.other} merge b",
                                                 self.elsewhere)), "T-1")
 
     def test_a_directory_that_cannot_be_resolved_is_still_refused(self):
-        self.give_tracker_toml(self.repo)
+        self.own_repository(self.repo)
         self.assertDenied(self.guard(bash_event("cd $SOMEWHERE && git merge topic", self.repo)), "cannot work out")
 
-    def test_the_guards_own_repository_and_its_worktrees_are_not_stepped_aside(self):
+    def test_the_guards_own_repository_and_its_worktrees_are_judged_with_its_own_config(self):
         self.project("p", self.merged("T-1"))
         git(self.root, "init", "-q", "-b", "feature/x")
         git(self.root, "add", "-A")
@@ -1097,49 +1084,28 @@ class MergeGuardTest(GuardCase):
         self.project("p", self.ticket("T-2", "[status: new]"))
         self.assertDenied(self.guard(claude_spawn("Ticket: T-2", tree)), "T-2")
 
-    def test_merge_in_a_repository_with_its_own_config_passes_although_the_workspace_config_is_broken(self):
-        self.give_tracker_toml(self.repo)
+    def test_a_merge_in_another_repository_is_judged_although_the_workspace_config_is_broken(self):
+        self.own_repository(self.repo, self.merged("T-7"))
         write_file(self.root, "tracker.toml", "name = [broken\n")
-        self.assertAllowed(self.guard(bash_event("git merge topic", self.repo), start=self.repo))
+        self.assertDenied(self.guard(bash_event("git merge topic", self.repo)), "T-7", "Thomas")
+        self.own_repository(self.repo)
+        self.assertAllowed(self.guard(bash_event("git merge topic", self.repo)))
 
-    def test_a_submodule_with_its_own_config_steps_aside(self):
-        self.project("p", self.merged("T-1"))
+    def test_a_submodule_with_its_own_config_is_judged_with_it(self):
+        self.project("p", self.merged("T-1"), self.merged("T-2", branch="dev"))
         sub = os.path.join(self.repo, "sub")
         git(self.repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", self.other, "sub")
-        self.give_tracker_toml(sub)
-        self.assertAllowed(self.guard(bash_event("git merge topic", sub), start=sub))
-        self.assertDenied(self.guard(bash_event("git merge topic", self.repo), start=sub), "T-1")
-
-    def test_a_worktree_of_another_repository_with_its_own_config_steps_aside(self):
-        self.project("p", self.merged("T-1", branch="dev"))
-        self.give_tracker_toml(self.other)
-        git(self.other, "add", "-A")
-        git(self.other, "commit", "-q", "-m", "config")
-        tree = os.path.join(self._tmp.name, "other-tree")
-        git(self.other, "worktree", "add", "-q", "-b", "side", tree)
-        self.assertAllowed(self.guard(bash_event("git merge topic", tree), start=tree))
-
-    def test_a_symlinked_path_into_a_repository_with_its_own_config_steps_aside(self):
-        self.project("p", self.merged("T-1"))
-        self.give_tracker_toml(self.repo)
-        link = os.path.join(self._tmp.name, "link")
-        os.symlink(self.repo, link)
-        self.assertAllowed(self.guard(bash_event("git merge topic", link), start=link))
-
-    def test_an_empty_or_invalid_tracker_toml_does_not_step_aside(self):
-        self.project("p", self.merged("T-1"), self.ticket("T-2", "[status: new]"))
-        for text in ("", "name = [broken\n", 'name = "own"\n'):
-            write_config(self.repo, text)
-            self.assertDenied(self.guard(bash_event("git merge topic", self.repo)), "T-1")
-            self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.repo)), "T-2")
+        self.own_repository(sub, self.merged("T-7", branch="dev"))
+        self.assertNotIn("T-2", self.assertDenied(self.guard(bash_event("git merge topic", sub)), "T-7", "Thomas"))
+        self.assertDenied(self.guard(bash_event("git merge topic", self.repo)), "T-1")
 
     def test_a_submodule_belongs_to_its_superproject_with_a_valid_config(self):
         self.project("p", self.merged("T-1", branch="dev"))
         sub = os.path.join(self.repo, "sub")
         git(self.repo, "-c", "protocol.file.allow=always", "submodule", "add", "-q", self.other, "sub")
         self.assertDenied(self.guard(bash_event("git merge dev", sub)), "T-1")  # superproject has no config
-        self.give_tracker_toml(self.repo)
-        self.assertAllowed(self.guard(bash_event("git merge dev", sub), start=self.repo))
+        self.own_repository(self.repo, self.merged("T-7", branch="dev"))
+        self.assertNotIn("T-1", self.assertDenied(self.guard(bash_event("git merge dev", sub)), "T-7", "Thomas"))
         write_config(self.repo, "")  # an invalid superproject config does not count
         self.assertDenied(self.guard(bash_event("git merge dev", sub)), "T-1")
 
@@ -1151,80 +1117,18 @@ class MergeGuardTest(GuardCase):
         git(self.root, "-c", "protocol.file.allow=always", "submodule", "add", "-q", self.other, "sub")
         self.assertDenied(self.guard(bash_event("git merge dev", os.path.join(self.root, "sub"))), "T-1")
 
-    def test_a_ticket_of_a_project_whose_source_repository_has_its_own_config_is_left_to_it(self):
-        self.write("local-paths.md", f"| Item | Path |\n|---|---|\n| p (main) | `{self.repo}` |\n")
-        self.project("p", self.ticket("T-1", "[status: new]"))
-        self.project("q", self.ticket("T-2", "[status: new]"))
-        self.assertDenied(self.guard(claude_spawn("Ticket: p T-1", self.root)), "T-1")
-        self.give_tracker_toml(self.repo)
-        self.assertAllowed(self.guard(claude_spawn("Ticket: p T-1", self.root), start=self.repo))
-        self.assertDenied(self.guard(claude_spawn("Ticket: q T-2", self.root), start=self.repo), "T-2")
-        self.assertDenied(self.guard(claude_spawn("Ticket: p T-1\nTicket: q T-2", self.root), start=self.repo), "T-2")
-
-    # --- step aside only for the session's own checkout: Claude Code's CLAUDE_PROJECT_DIR ----------------------------
-
-    def guarded_repository_with_worktree(self):
-        """self.repo with its own config, an unready T-1 and T-7 merged on `side` but not reviewed, its own guard
-        installed in the personal settings file (not committed); a fresh worktree of it on `side`, returned."""
-        self.own_repository(self.repo, self.ticket("T-1", "[status: new]"), self.merged("T-7", branch="side"))
-        install_guard(self.repo, ".claude/settings.local.json")
-        git(self.repo, "add", "TASKS.md", "tracker.toml", "docs")
-        git(self.repo, "commit", "-q", "-m", "tracker")
-        tree = os.path.join(self._tmp.name, "repo-tree")
-        git(self.repo, "worktree", "add", "-q", "-b", "side", tree)
-        return tree
-
-    def test_a_merge_in_a_guarded_checkout_from_a_session_in_a_fresh_worktree_is_judged(self):  # finding case a
-        tree = self.guarded_repository_with_worktree()
-        self.assertDenied(self.guard(bash_event(f"git -C {self.repo} merge side", tree), start=tree), "T-7", "Thomas")
-
-    def test_a_merge_in_a_fresh_worktree_from_the_guarded_checkouts_session_is_left_to_its_guard(self):  # case b
-        tree = self.guarded_repository_with_worktree()
-        self.assertAllowed(self.guard(bash_event(f"git -C {tree} merge main", self.repo), start=self.repo))
-        self.assertAllowed(self.guard(claude_spawn("Ticket: T-1", tree), start=self.repo))
-
-    def test_a_project_ticket_from_a_workspace_session_is_judged_although_its_checkout_is_guarded(self):  # case c
-        self.write("local-paths.md", f"| Item | Path |\n|---|---|\n| p (main) | `{self.repo}` |\n")
-        self.project("p")
-        self.own_repository(self.repo, self.ticket("T-1", "[status: new]"))
-        install_guard(self.repo)
-        self.assertDenied(self.guard(claude_spawn("Ticket: p T-1", self.root), start=self.root), "T-1", "Thomas")
-        self.assertAllowed(self.guard(claude_spawn("Ticket: p T-1", self.root), start=self.repo))
-
-    def test_a_session_of_another_repository_does_not_step_aside(self):
+    def test_a_symlinked_path_into_a_repository_with_its_own_config_is_judged_with_it(self):
         self.own_repository(self.repo, self.merged("T-7"))
-        install_guard(self.repo)
-        self.give_tracker_toml(self.other)
-        self.assertDenied(self.guard(bash_event("git merge topic", self.repo), start=self.other), "T-7")
+        link = os.path.join(self._tmp.name, "link")
+        os.symlink(self.repo, link)
+        self.assertDenied(self.guard(bash_event("git merge topic", link)), "T-7", "Thomas")
 
-    def test_without_the_sessions_start_folder_the_guard_never_steps_aside(self):
-        self.own_repository(self.repo, self.ticket("T-1", "[status: new]"), self.merged("T-7"))
-        self.install_both(self.repo)
-        for event in (claude_spawn("Ticket: T-1", self.repo), bash_event("git merge topic", self.repo)):
-            self.assertDenied(self.guard(event), "Thomas")
-
-    def test_a_codex_session_never_steps_aside(self):
-        self.own_repository(self.repo, self.ticket("T-1", "[status: new]"), self.merged("T-7"))
-        self.install_both(self.repo)
-        for event in (codex_spawn({"message": "Ticket: T-1"}, self.repo),
-                      bash_event("git merge topic", self.repo, "codex")):
-            for start in (None, self.repo):  # a start folder inherited by a Codex process does not count
-                self.assertDenied(self.guard(event, start=start), "Thomas")
-
-    # --- the session's tool from the install's `--tool` argument; inferred from the input without it -----------------
-
-    def test_the_tool_argument_names_the_sessions_tool(self):
-        self.own_repository(self.repo, self.merged("T-7"))
-        install_guard(self.repo, ".claude/settings.json")
-        claude_shape, codex_shape = bash_event("git merge topic", self.repo), bash_event("git merge topic", self.repo,
-                                                                                          "codex")
-        self.assertAllowed(self.guard(claude_shape, start=self.repo))  # no argument: inferred as Claude Code
-        self.assertDenied(self.guard(codex_shape, start=self.repo), "T-7")  # no argument: inferred as Codex
-        self.assertDenied(self.guard(claude_shape, start=self.repo, args=("--tool", "codex")), "T-7")
-        self.assertAllowed(self.guard(codex_shape, start=self.repo, args=("--tool", "claude")))
-        # an unknown tool counts as none: inferred from the input
-        self.assertAllowed(self.guard(claude_shape, start=self.repo, args=("--tool", "vim")))
-        self.assertDenied(self.guard(codex_shape, start=self.repo, args=("--tool", "vim")), "T-7")
+    def test_an_empty_or_invalid_tracker_toml_counts_as_none(self):
+        self.project("p", self.merged("T-1"), self.ticket("T-2", "[status: new]"))
+        for text in ("", "name = [broken\n", 'name = "own"\n'):
+            write_config(self.repo, text)
+            self.assertDenied(self.guard(bash_event("git merge topic", self.repo)), "T-1")
+            self.assertDenied(self.guard(claude_spawn("Ticket: T-2", self.repo)), "T-2")
 
     def test_non_string_command_passes(self):
         event = bash_event("x", self.repo)
@@ -1243,6 +1147,8 @@ class ShellWriteFormsTest(GuardCase):
         git(self.root, "add", "-A")
         git(self.root, "commit", "-q", "-m", "init")
         self.tracker = add_tracker(self.root, os.path.join(self._tmp.name, "ws-tracker"))
+        for rel in ("TASKS.md", "TASKS_Done.md", "projects/p/TASKS.md"):  # script text counts only for these
+            write_file(self.tracker, rel, "# Tasks\n")
 
     def assertWriteRefused(self, command):
         self.assertDenied(self.guard(bash_event(command, self.tracker)), "tracker folder", "task.py")
@@ -1285,6 +1191,55 @@ class ShellWriteFormsTest(GuardCase):
             with self.subTest(command=command):
                 self.assertWriteRefused(command)
 
+    def test_a_script_that_joins_a_tracker_folder_and_a_file_name_is_refused(self):
+        for script in (f"T = '{self.tracker}'\nopen(T + '/projects/p/TASKS.md', 'w')",
+                       f"T = '{self.tracker}'\nopen(f'{{T}}/projects/p/TASKS.md', 'w')",
+                       f"import os\nopen(os.path.join('{self.tracker}', 'TASKS.md'), 'w')",
+                       f"from pathlib import Path\n(Path('{self.tracker}') / 'TASKS.md').write_text('')"):
+            with self.subTest(script=script):
+                self.assertDenied(self.guard(bash_event(f"python3 - <<'EOF'\n{script}\nEOF", self.root)), "TASKS.md")
+
+    def test_a_script_that_names_existing_files_by_a_pattern_is_refused(self):
+        opens_all = "import sys\nfor p in sys.argv[1:]: open(p, 'w')"
+        for args, script in (("- projects/*/TASKS.md", opens_all),
+                             (f"- {self.tracker}/TASKS{{,_Done}}.md", opens_all),
+                             ("-", "import glob\nfor f in glob.glob('projects/*/TASKS.md'): open(f, 'w')"),
+                             ("-", f"for f in Path('{self.tracker}').rglob('*.md'): f.write_text('')"),
+                             ("-", f"T = '{self.tracker}'\nopen('%s/TASKS.md' % T, 'w')")):
+            with self.subTest(args=args, script=script):
+                self.assertWriteRefused(f"python3 {args} <<'EOF'\n{script}\nEOF")
+
+    def test_a_script_that_puts_a_path_together_from_several_parts_is_refused(self):  # W-129
+        write_file(self.tracker, "tools/tracker/task.py", "")
+        for script in (f"T = Path('{self.tracker}')\n(T / 'tools' / 'tracker' / 'task.py').write_text('')",
+                       f"open(os.path.join('{self.tracker}', 'projects', 'p', 'TASKS_Done.md'), 'w')"):
+            with self.subTest(script=script):
+                self.assertDenied(self.guard(bash_event(f"python3 - <<'EOF'\n{script}\nEOF", self.root)),
+                                  "tracker folder")
+
+    def test_folder_links_in_the_tracker_folder_do_not_multiply_the_paths_of_a_script(self):  # W-129
+        os.symlink(".", os.path.join(self.tracker, "a"))
+        os.symlink("..", os.path.join(self.tracker, "projects", "up"))
+        script = f"T = '{self.tracker}'\nx = ['a', 'projects', 'up', 'p']\nopen('/tmp/x', 'w').write('')"
+        started = time.monotonic()
+        self.assertAllowed(self.guard(bash_event(f"python3 - <<'EOF'\n{script}\nEOF", self.root)))
+        self.assertLess(time.monotonic() - started, 5)
+
+    def test_script_text_naming_no_existing_tracker_file_passes(self):  # W-120, W-108 scenario 3
+        write_file(self.tracker, "tools/tracker/task.py", "")
+        for script in ("open('/tmp/agents.md', 'w').write(s.replace('projects/p', 'x'))",        # a folder there
+                       "s = s.replace('see tools/tracker', 'tools/tracker')\nopen('/tmp/agents.md', 'w').write(s)",
+                       "folder = 'tools/tracker'\nopen('/tmp/agents.md', 'w').write(folder)",
+                       "open('/tmp/x', 'w').write('')",                                        # the open mode 'w'
+                       "open('/tmp/x', 'w').write(s.replace('**', '*'))",                      # no file pattern
+                       "import glob\nopen('/tmp/x', 'w').write(str(glob.glob('docs/*.md')))",   # matches nothing
+                       "open('new.md', 'w').write('')"):                                       # a new file
+            for command in (f"python3 - <<'EOF'\n{script}\nEOF", f'python3 -c "{script}"'):
+                with self.subTest(command=command):
+                    self.assertAllowed(self.guard(bash_event(command, self.tracker)))
+        self.assertAllowed(self.guard(bash_event("python3 - projects/p <<'EOF'\nopen('/tmp/x', 'w')\nEOF",
+                                                 self.tracker)))  # an argument naming a folder
+
     def test_a_heredoc_body_belongs_to_its_own_command(self):
         # review P9: the text of a file written by `cat` is no part of the script that runs after it.
         command = ("cat > /tmp/x.py <<'A'\np = '../ws-tracker/TASKS.md'\nA\npython3 - <<'EOF'\n"
@@ -1325,6 +1280,7 @@ class TrackerWriteGuardTest(GuardCase):
         git(self.root, "commit", "-q", "-m", "init")
         self.tracker = add_tracker(self.root, os.path.join(self._tmp.name, "ws-tracker"))
         write_file(self.tracker, "TASKS.md", "# Tasks\n\n## Open\n- [ ] W-1 Plain workspace task\n")
+        write_file(self.tracker, "projects/p/TASKS.md", "# Tasks\n")
 
     def assertTrackerRefused(self, out):
         return self.assertDenied(out, "tracker folder", "task.py")
@@ -1393,7 +1349,6 @@ class TrackerWriteGuardTest(GuardCase):
                              ("git merge --no-ff side", t),
                              ("git rebase main", t),
                              ("git -c user.name=x -C ../ws-tracker cherry-pick abc", self.root),
-                             ("git push origin tracker", t),
                              ("touch ../ws-tracker/new.md", self.root),
                              ("ln -s /tmp/x ../ws-tracker/link.md", self.root),
                              ("patch -p1 < /tmp/fix.diff", t),
@@ -1404,6 +1359,171 @@ class TrackerWriteGuardTest(GuardCase):
                              ("git config user.name x", t), ("git remote add o url", t)):
             with self.subTest(command=command, cwd=cwd):
                 self.assertTrackerRefused(self.guard(bash_event(command, cwd)))
+
+    def test_fast_forward_pulls_and_pushes_without_force_pass_in_the_tracker_folder(self):  # W-108 scenario 2
+        t = self.tracker
+        for command, cwd in (("git pull --ff-only", t), ("git -C ../ws-tracker pull --ff-only -q", self.root),
+                             ("cd ../ws-tracker && git pull --ff-only origin tracker", self.root),
+                             ("git pull -q --ff-only 2>&1 | tail -1", t),
+                             ("git pull --ff-only -qv --all --jobs=4 --no-edit --no-autostash -4", t),
+                             ("git pull --ff-only origin", t), ("git pull --ff-only origin refs/heads/tracker", t),
+                             ("git push", t), ("git push origin tracker", t), ("git push -u origin HEAD:tracker", t),
+                             ("git -C ../ws-tracker push -q", self.root), ("git push --follow-tags", t),
+                             ("git push -o ci.skip-fd origin tracker", t), ("git push --no-force-with-lease", t)):
+            with self.subTest(command=command, cwd=cwd):
+                self.assertAllowed(self.guard(bash_event(command, cwd)))
+
+    def test_other_pulls_are_refused_naming_ff_only(self):
+        for command in ("git pull", "git pull origin tracker", "git pull --rebase", "git pull --no-ff",
+                        "git pull --ff-only --no-ff", "git pull --ff-only --rebase", "git pull --ff-only --autostash",
+                        "git pull --ff-only origin tracker:other", "git pull --ff-only origin a/x:b/y",
+                        "git pull --ff-only $X", "git pull --ff-only origin +tracker",
+                        "git pull -- --ff-only"):
+            with self.subTest(command=command):
+                reason = self.assertTrackerRefused(self.guard(bash_event(command, self.tracker)))
+                self.assertIn("git pull --ff-only", reason)
+
+    def test_a_pull_from_anywhere_but_the_tracker_branch_of_a_remote_is_refused(self):  # W-129: a merge in disguise
+        for words in (". topic", "origin topic", "origin tracker topic", "../ws tracker", "/tmp/ws tracker", "..",
+                      "git@example.invalid:ws.git tracker", "file:///tmp/ws tracker", "origin HEAD"):
+            with self.subTest(words=words):
+                self.assertTrackerRefused(self.guard(bash_event(f"git pull --ff-only {words}", self.tracker)))
+
+    def test_pushes_that_force_or_delete_are_refused(self):
+        for options in ("-f", "--force", "--force-with-lease", "--force-with-lease=tracker:abc", "--forc",
+                        "-uf origin x", "-fu origin x", "--force-if-includes", "-d origin x", "--delete origin x",
+                        "--del origin x", "--mirror", "--prune", "origin +tracker", "origin +HEAD:tracker",
+                        "origin :tracker", "origin HEAD:x +tracker", "origin $REF", "origin {+tracker,x}",
+                        "origin {--force,tracker}"):
+            with self.subTest(options=options):
+                self.assertTrackerRefused(self.guard(bash_event(f"git push {options}", self.tracker)))
+
+    def test_a_push_or_pull_with_remote_settings_of_its_own_is_refused(self):  # they can force or mirror
+        for command in ("git -c remote.origin.mirror=true push", "git -c Remote.origin.push=+refs/heads/tracker push",
+                        "git --config-env=remote.origin.mirror=X push",
+                        "git -c remote.origin.fetch=+a:b pull --ff-only",
+                        "git -c include.path=/tmp/x pull --ff-only",
+                        "git -c branch.tracker.merge=refs/heads/topic pull --ff-only",
+                        "git -c url./tmp/ws.insteadOf=git@x:ws pull --ff-only"):
+            with self.subTest(command=command):
+                self.assertTrackerRefused(self.guard(bash_event(command, self.tracker)))
+        self.assertAllowed(self.guard(bash_event("git -c user.name=x push", self.tracker)))
+
+    def test_a_push_of_other_work_to_the_tracker_branch_is_refused_from_every_checkout(self):  # W-129 F4
+        side = os.path.join(self._tmp.name, "ws-side")
+        git(self.root, "worktree", "add", "-q", "-b", "side", side)
+        for cwd in (self.root, side, self.tracker):
+            for words in ("origin side:tracker", "origin side:refs/heads/tracker", "origin x side:heads/tracker",
+                          "-o ci.skip origin side:tracker", "origin $B:tracker", "origin {side:tracker,x}",
+                          "origin abc1234:tracker", "git@example.invalid:ws.git side:tracker",
+                          "origin refs/heads/s*:refs/heads/t*"):
+                with self.subTest(words=words, cwd=cwd):
+                    reason = self.assertTrackerRefused(self.guard(bash_event(f"git push {words}", cwd)))
+                    if not (cwd == self.tracker and {"$", "{"} & set(words)):  # the folder's own rule comes first
+                        self.assertIn("Andreas to land it", reason)
+        for command in ("git push origin HEAD:tracker", "git push origin @:tracker",
+                        "cd ../ws-side && git push origin HEAD:tracker", "bash -c 'git push origin HEAD:tracker'",
+                        "git -C ../ws-side push origin HEAD:tracker", "cd $X && git push origin HEAD:tracker",
+                        "git fetch && git push origin HEAD:tracker"):
+            with self.subTest(command=command):
+                self.assertTrackerRefused(self.guard(bash_event(command, self.root)))
+
+    def test_a_push_that_overwrites_or_deletes_the_tracker_branch_is_refused_from_every_checkout(self):  # W-129 F4
+        for words in ("-f origin tracker", "--force origin tracker:tracker", "origin +tracker", "origin :tracker",
+                      "--delete origin tracker", "-d origin x refs/heads/tracker", "--force-with-lease origin tracker",
+                      "--mirror", "--mir", "--all --force", "-f --branches", "-f origin :", "origin +:",
+                      "origin +refs/heads/*:refs/heads/*"):
+            with self.subTest(words=words):
+                self.assertTrackerRefused(self.guard(bash_event(f"git push {words}", self.root)))
+
+    def test_other_pushes_pass_outside_the_tracker_folder(self):
+        for command in ("git push", "git push origin main", "git push -f origin side", "git push -u origin HEAD",
+                        "git push origin tracker", "git push -u origin tracker:refs/heads/tracker", "git push --all",
+                        "git push origin side:tracker-x", "git push origin tracker:backup", "git push --force",
+                        "git push --delete origin side", "git push origin $B", "git push -o HEAD:tracker origin main",
+                        "git push origin refs/heads/*:refs/heads/*", "git stash push -m x:tracker",
+                        "git commit -F - <<E\ngit push origin side:tracker\nE",
+                        "git commit -m 'git push origin side:tracker'"):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.root)))
+
+    def test_git_calls_behind_shell_keywords_groups_and_comments_are_judged(self):  # W-108 whole review
+        for command in ("for i in 1 2; do git push origin HEAD:tracker && break; done",
+                        "if true; then git -C ../ws-tracker reset --hard; fi",
+                        "while ! git push origin x:tracker; do :; done",
+                        "if true; then :; else sed -i s/a/b/ ../ws-tracker/TASKS.md; fi",
+                        "(cd ../ws-tracker && git pull --ff-only) && git push origin HEAD:tracker",
+                        "# don't\ngit push origin main:tracker", "git push origin main:tracker # fine",
+                        "git push origin $(git rev-parse HEAD):tracker", "git push origin HEAD:tracker>/dev/null",
+                        "bash <<'E'\ngit push origin main:tracker\nE", "echo \"a << b\"\ngit push origin main:tracker",
+                        "git commit -m \"$(cat <<'E'\nmsg\nE\n)\" && bash <<'E'\ngit push origin main:tracker\nE",
+                        "cat <<\\E\nx\nE\nbash <<'X'\ngit push origin main:tracker\nX",
+                        "(cd ../ws-tracker && case $x in a) git commit -qam x;; esac)",
+                        "bash -c \"$(cat <<'E'\ngit push origin main:tracker\nE\n)\"",
+                        "eval \"$(cat <<'E'\ngit push origin main:tracker\nE\n)\"",
+                        "cat <<E | bash\ngit push origin main:tracker\nE",
+                        "sudo bash <<E\ngit push origin x:tracker\nE",
+                        "bash <(cat <<E\ngit push origin x:tracker\nE\n)", "git push tag x:tracker",
+                        "source /dev/stdin <<E\ngit push origin x:tracker\nE",
+                        "echo ${X:-\"${Y}\"}; git push origin HEAD:tracker",
+                        "B=${1:-\"${B}\"}\ngit push origin HEAD:tracker", "echo ${X%'}'}; git push origin @:tracker",
+                        "echo \"uses <<E\"\ngit push origin x:tracker\ncat <<E\nx\nE",
+                        "echo 'a' # uses <<E\ngit push origin x:tracker\ncat <<E\nx\nE",
+                        "cat <<E 2>/dev/null | bash\ngit push origin x:tracker\nE",
+                        "bash -euo pipefail <<E\ngit push origin x:tracker\nE",
+                        "cat <<E | bash -eu -o pipefail\ngit push origin x:tracker\nE",
+                        "bash +x <<E\ngit push origin x:tracker\nE",
+                        "tee x.sh <<E | bash\ngit push origin x:tracker\nE",
+                        "echo ${x/ #/-}; git push origin HEAD:tracker",
+                        "bash -c 'cd ../ws-tracker'; git push origin HEAD:tracker",
+                        "# uses <<E\ngit push origin x:tracker\ncat <<E\nx\nE",
+                        "cat <<< foo\ngit push origin main:tracker", "(cd ../ws-tracker; git commit -qam x)"):
+            with self.subTest(command=command):
+                self.assertTrackerRefused(self.guard(bash_event(command, self.root)))
+        self.assertTrackerRefused(self.guard(bash_event(
+            f"git --git-dir={self.root}/.git push origin main:tracker", self.elsewhere)))
+
+    def test_a_group_that_pulls_the_tracker_leaves_the_rest_of_the_command_alone(self):  # W-108 scenario 2
+        for command in ("(cd ../ws-tracker && git pull --ff-only); git commit -m x",
+                        "(cd ../ws-tracker && git pull --ff-only -q) && git add -A && git commit -qm x",
+                        "X=$(cd ../ws-tracker && git rev-parse HEAD); git commit -m $X",
+                        "git commit -m \"$(cat <<'E'\ngit push origin x:tracker\nE\n)\" && bash <<'E'\necho\nE",
+                        "cat > n.md <<'E'\ngit push origin x:tracker\nE\nbash tests.sh",
+                        "cat <<'E'\ngit push origin x:tracker\nE\nbash tests.sh",
+                        "cat <<'E' | tee n.md\ngit push origin x:tracker\nE\nbash tests.sh",
+                        "echo ${X:-\"${Y}\"}; echo \"; git push origin x:tracker ;\"",
+                        "git push --dry-run origin side:tracker", "git push -n origin side:tracker",
+                        "git push -f origin side # leave tracker alone", "git push -f origin tag tracker"):
+            with self.subTest(command=command):
+                self.assertAllowed(self.guard(bash_event(command, self.root)))
+
+    def test_a_script_path_with_a_placeholder_in_its_middle_is_refused(self):  # lost in W-125
+        t = "../ws-tracker"
+        for script in (f"p='p'\nopen(f'{t}/projects/{{p}}/TASKS.md', 'w').write('')",
+                       f"open('{t}/projects/%s/TASKS.md' % 'p', 'w').write('')",
+                       f"open('{t}/projects/{{}}/TASKS.md'.format('p'), 'w').write('')",
+                       f"from pathlib import Path\nPath(f'{self.tracker}/projects/{{p}}/TASKS.md').write_text('')",
+                       f"T='{t}'\nopen(f'{{T}}/projects/{{p}}/TASKS.md', 'w').write('')",
+                       f"from pathlib import Path\nPath('{t}/TASKS.md').open('w').write('')",
+                       f"open('{t}/TASKS.md', mode='w').write('')"):
+            with self.subTest(script=script):
+                self.assertTrackerRefused(self.guard(bash_event(f"python3 - <<'E'\n{script}\nE", self.root)))
+        for script in (f"T='{t}'\nopen(f'/tmp/{{n}}/notes.md', 'w').write(T)",
+                       f"s=open('{t}/TASKS.md', mode='r').read()\nprint(f'{{s}}.md')"):
+            with self.subTest(script=script):
+                self.assertAllowed(self.guard(bash_event(f"python3 - <<'E'\n{script}\nE", self.elsewhere)))
+
+    def test_a_long_command_that_names_git_on_every_line_is_judged_fast(self):
+        start = time.monotonic()
+        self.assertAllowed(self.guard(bash_event("cat > notes.md <<'E'\n" + "git status\n" * 5000 + "E", self.root)))
+        self.assertLess(time.monotonic() - start, 5)
+
+    def test_a_branch_named_tracker_of_a_repository_without_a_tracker_is_no_concern(self):
+        other = os.path.join(self._tmp.name, "other")
+        os.makedirs(other)
+        git(other, "init", "-q", "-b", "tracker")
+        for cwd in (other, self.elsewhere):
+            self.assertAllowed(self.guard(bash_event("git push -f origin side:tracker", cwd)))
 
     def test_git_commands_that_only_read_the_tracker_folder_pass(self):
         t = self.tracker

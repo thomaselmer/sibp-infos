@@ -305,21 +305,14 @@ class InstallTest(InstallFixture):
         with open(os.path.join(clone, ".githooks/pre-commit"), encoding="utf-8") as f:
             self.assertEqual(f.read(), before[".githooks/pre-commit"])
 
-    def test_the_global_guard_steps_aside_where_the_install_wrote_the_claude_code_guard_of_the_sessions_checkout(self):
+    def test_the_global_guard_judges_also_where_the_install_wrote_the_repositorys_own_guard(self):
         write_file(self.root, "projects/p/TASKS.md", tasks("- [ ] T-1 Ticket [status: new]"))
-        claude, codex = claude_spawn("Ticket: p T-1", self.root), codex_spawn({"message": "Ticket: p T-1"}, self.root)
+        self.assertEqual(self.install().returncode, 0)
         with tempfile.TemporaryDirectory() as other:  # the global guard's own repository, elsewhere
             write_config(other)
-
-            def global_guard(event):  # a session started in the installed checkout
-                return run_guard(other, event, start=self.root)
-
-            self.assertTrue(global_guard(claude))
-            self.assertEqual(self.install().returncode, 0)
-            self.assertEqual(global_guard(claude), "")
-            self.assertTrue(global_guard(codex))  # a Codex session names no checkout of its own: judged
-            os.remove(self.path(".claude/settings.json"))
-            self.assertIn("T-1", global_guard(claude))  # the Codex config's entry does not count for Claude Code
+            for event in (claude_spawn("Ticket: p T-1", self.root),
+                          codex_spawn({"message": "Ticket: p T-1"}, self.root)):
+                self.assertIn("T-1", run_guard(other, event))
 
     def test_refuses_a_folder_that_is_no_repository(self):
         with tempfile.TemporaryDirectory() as d:

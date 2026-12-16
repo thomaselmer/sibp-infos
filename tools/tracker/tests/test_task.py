@@ -56,6 +56,26 @@ class TaskRepo(unittest.TestCase):
 
 
 class Close(TaskRepo):
+    def test_a_quoted_marker_in_the_outcome_goes_into_backticks(self):  # W-126 review P6
+        self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Build", "- [ ] W-4 Also"]))
+        self.commit()
+        r = self.run_task("close", "W-3", 'fixed "[status: bogus]"', "--also", "W-4", 'and "[route: x]"')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.read("TASKS.md"), task_file(done=[
+            f'- [x] W-3 Build — done {TODAY} — fixed "`[status: bogus]`"',
+            f'- [x] W-4 Also — done {TODAY} — and "`[route: x]`"']))
+
+    def test_a_done_line_of_341_characters_is_saved_with_a_warning(self):  # W-108 scenario 1
+        self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Build"]))
+        self.commit()
+        head = f"- [x] W-3 Build — done {TODAY} — "
+        outcome = "x" * (341 - len(head))
+        r = self.run_task("close", "W-3", outcome)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.read("TASKS.md"), task_file(done=[head + outcome]))
+        self.assertIn("warning: W-3: the line at TASKS.md:12 has 341 characters", r.stdout)
+        self.assertNotIn("warning", git(self.root, "log", "-1", "--format=%B").stdout)
+
     def test_in_progress_entry_becomes_the_top_done_line(self):
         self.write("TASKS.md", task_file(in_progress=["- [ ] W-3 Build the thing — started 2026-12-01"],
                                          done=["- [x] W-2 Older — done 2026-11-30 — fine"]))
@@ -206,9 +226,6 @@ class CloseRefuses(TaskRepo):
 
     def test_unknown_also_id_closes_nothing(self):
         self.assert_refused(self.run_task("close", "W-3", "x", "--also", "W-9", "y"), "W-9: no entry")
-
-    def test_done_line_over_the_limit(self):
-        self.assert_refused(self.run_task("close", "W-3", "x" * 300), "(limit 300)")
 
     def test_an_id_named_twice(self):
         self.assert_refused(self.run_task("close", "W-3", "a", "--also", "W-3", "b"), "W-3 named more than once")

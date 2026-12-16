@@ -64,20 +64,15 @@ def add_tracker(repo, folder):
     return folder
 
 
-def guard_process(root, raw, start=None, args=()):
-    """guard.py `--root root <args>` run on the hook input text `raw`; the completed process (text output). `start`
-    is the folder a Claude Code session started in (`CLAUDE_PROJECT_DIR`); None: the variable is not set, also when
-    the tests themselves run in such a session."""
-    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
-    if start is not None:
-        env["CLAUDE_PROJECT_DIR"] = start
+def guard_process(root, raw, args=()):
+    """guard.py `--root root <args>` run on the hook input text `raw`; the completed process (text output)."""
     return subprocess.run([sys.executable, GUARD, "--root", root, *args], capture_output=True, text=True,
-                          input=raw, env=env, timeout=30)
+                          input=raw, timeout=30)
 
 
-def run_guard(root, event, start=None, args=()):
+def run_guard(root, event):
     """The stdout of guard.py (see guard_process) for the hook input `event`: the deny JSON, or "" when it passes."""
-    return guard_process(root, json.dumps(event), start, args).stdout
+    return guard_process(root, json.dumps(event)).stdout
 
 
 def run_check(root, *args):
@@ -161,12 +156,3 @@ class InstallFixture(unittest.TestCase):
 
 
 GUARD_COMMAND = f'python3 "{hookfiles.TOP}/{FOLDER}/guard.py"'  # the guard command of an install before `--tool`
-
-
-def install_guard(repo, settings=".claude/settings.json"):
-    """The guard entry the install writes, in `repo`'s Claude Code settings file or Codex config, written by the
-    install's own writer (hookfiles), so a format change shows in the guard tests."""
-    tool = hookfiles.CODEX if settings.endswith(".toml") else hookfiles.CLAUDE
-    hookfiles.upsert_file(tool, os.path.join(repo, settings), [
-        ("PreToolUse", hookfiles.MATCHERS["guard"][tool], hookfiles.GUARD_MARKER, hookfiles.guard_command(FOLDER, tool),
-         "tracker hook")])

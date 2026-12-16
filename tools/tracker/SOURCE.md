@@ -6,10 +6,10 @@ Copy of Andreas's tracker tooling; no file of it is edited here. A needed change
 | Field | Value |
 |---|---|
 | Origin | `scripts/tracker` |
-| Commit | `48041c66dc63528a7a10f6d68c44ba54a355d26b` |
+| Commit | `db438225f7b7c91a835e5cea127b856d2acacdfb` |
 | Rules | `docs/agents.md` |
 | Rules section | `Issue tracker = `TASKS.md`` |
-| Rules commit | `4c25c088e5b19ada30e5b2b939a24d7b8ae4afdb` |
+| Rules commit | `e1a753209fd009444f4d64da5145b908d1996b3a` |
 
 ## Kept differences
 

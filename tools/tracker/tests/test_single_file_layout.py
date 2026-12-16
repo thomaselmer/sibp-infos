@@ -12,7 +12,7 @@ import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import helpers  # noqa: E402
-from helpers import (GUARD, claude_spawn, git, guard_process, install_guard, run_check,  # noqa: E402
+from helpers import (GUARD, claude_spawn, git, guard_process, run_check,  # noqa: E402
                      write_config, write_file)
 
 SINGLE_CONFIG = """\
@@ -43,8 +43,24 @@ class SingleFileCase(unittest.TestCase):
     def tearDown(self):
         self._tmp.cleanup()
 
+    @staticmethod
+    def reason(out):
+        """The text of the guard's deny JSON `out`."""
+        return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
+
     def git(self, *args):
         return git(self.root, *args)
+
+
+class SessionStartTest(SingleFileCase):  # W-127
+    def test_the_only_task_file_counts_without_a_named_session(self):
+        for count, told in ((5, 0), (6, 1)):
+            with self.subTest(count=count):
+                write_file(self.root, "TASKS.md", tasks(*(f"- [ ] T-{n} " + "a" * 300 for n in range(1, count + 1))))
+                out = run_check(self.root, "--group-specs", "--warnings").stdout
+                self.assertEqual(out.count("reword"), told, out)
+                self.assertEqual(out.count("characters (limit 300)"), 0 if told else 5)
+                self.assertEqual(out.count("Andreas or Thomas"), told)
 
 
 class FullCheckTest(SingleFileCase):
@@ -129,9 +145,6 @@ class GuardTest(SingleFileCase):
     def entry(self, marker):
         write_file(self.root, "TASKS.md", tasks(f"- [ ] T-1 Ticket [status: ready] {marker} — Spec: T-91"))
 
-    def reason(self, out):
-        return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"]
-
     def test_ticket_with_grilled_spec_passes(self):
         write_file(self.root, "TASKS.md", tasks("- [ ] T-1 Ticket [status: ready] — Spec: T-90"))
         self.assertEqual(self.guard("Ticket: T-1"), "")
@@ -167,18 +180,19 @@ class GuardTest(SingleFileCase):
         self.assertIn("plain task", reason)
 
 
-class StepAsideTest(SingleFileCase):
-    def test_spawn_and_merge_in_a_repository_with_its_own_config_and_guard_installed_pass(self):
+class OwnConfigTest(SingleFileCase):
+    def test_spawn_and_merge_in_another_repository_are_judged_with_its_config(self):
         own = os.path.join(self._tmp.name, "own")
         os.makedirs(own)
         git(own, "init", "-q", "-b", "main")
-        write_config(own)
-        install_guard(own)
-        write_file(self.root, "TASKS.md", tasks("- [ ] T-1 Ticket [status: new] (`docs/t/T-1.md`)"))
-        for event in (claude_spawn("Ticket: T-1", own),
-                      {"tool_name": "Bash", "cwd": own, "tool_input": {"command": "git merge topic"}}):
-            r = guard_process(self.root, json.dumps(event), start=own)
-            self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
+        write_config(own)  # the workspace layout, decider Andreas
+        write_file(own, "projects/p/TASKS.md", tasks("- [ ] T-1 Ticket [status: new]",
+                                                     "- [ ] T-7 Ticket [status: merged abc1234 main 2026-12-01]"))
+        for event, tid in ((claude_spawn("Ticket: T-1", own), "T-1"),
+                           ({"tool_name": "Bash", "cwd": own, "tool_input": {"command": "git merge topic"}}, "T-7")):
+            reason = self.reason(guard_process(self.root, json.dumps(event)).stdout)
+            self.assertTrue(reason.startswith("ws guard ("), reason)
+            self.assertIn(tid, reason)
 
 
 if __name__ == "__main__":

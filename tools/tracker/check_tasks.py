@@ -5,11 +5,16 @@ The task files, their ID prefixes and the deciders come from `tracker.toml` at t
 else the nearest folder above this script that holds one.
 
 Full mode (default): prints one line per problem, `<file>:<line>: <severity>: <message>`, and exits 0.
-Silent when all is well. Usage: check_tasks.py [--root <repository>] [--pre-commit] [--group-specs] [--warnings]
+Silent when all is well. Usage: check_tasks.py [--root <repository>] [--pre-commit] [--group-specs]
+       [--warnings [--session <project>|.]]
 
 The session-start report runs `--group-specs --warnings`: `--group-specs` folds the "spec not grilled" warnings of
 one spec into one line with the ticket count (the default output lists every ticket); `--warnings` reports every
-problem as a warning, since nothing is refused at session start (the pre-commit check keeps its errors).
+problem as a warning, since nothing is refused at session start (the pre-commit check keeps its errors), and lists
+lines over the limit only of unfinished entries. More than MAX_LONG_LINES of them in a task file of the session
+become one instruction to shorten them with `task.py reword` (W-127). The session's task files: with
+`--session <project>` that project's, with `--session .` the repository's own; in a repository with one task file
+always that file; else none.
 
 Pre-commit mode (--pre-commit): checks the staged task files against HEAD, prints only the problems that refuse
 a commit and exits 1 when there are any. In a repository with a tracker folder, a commit made outside it that adds a
@@ -27,6 +32,7 @@ A missing or invalid `tracker.toml` is reported on stderr with exit code 2.
 """
 import argparse
 import os
+import shlex
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -53,6 +59,45 @@ def group_by_spec(problems):
     return out
 
 
+MAX_LONG_LINES = 5        # long lines of unfinished entries in a task file that session start only lists (W-127)
+
+
+def session_files(config, session):
+    """[(task file, project or None)] a session works on: of the project `session`, of the repository itself ("."),
+    or the only task file of a repository with one; none when the session belongs to no project."""
+    if len(config.task_files) == 1 and config.task_files[0].around_star is None:
+        session = "."
+    if not session:
+        return []
+    if session == ".":
+        return [(path, None) for row in config.task_files if row.around_star is None for path in row.paths(config.root)]
+    return [(row.path_of(config.root, session), session) for row in config.task_files if row.around_star is not None]
+
+
+def shorten_long_lines(problems, config, root, session):
+    """The session-start view of the long lines: those of done entries dropped; more than MAX_LONG_LINES in one task
+    file of the session replaced by one instruction at the first of them. `config` is the tracker folder's, `root`
+    what `task.py --root` gets."""
+    problems = [p for p in problems if p.long_in is None or not tasklib.is_done(p.long_in)]
+    for path, project in session_files(config, session):
+        long_ones = [p for p in problems if p.long_in is not None and p.path == path]
+        if len(long_ones) <= MAX_LONG_LINES:
+            continue
+        ids = ", ".join(dict.fromkeys(p.long_in.id or f"line {p.line}" for p in long_ones))
+        command = shlex.join(["python3", os.path.join(HERE, "task.py"), "--root", root,
+                              *(("--project", project) if project else ()), "reword"])
+        told = tasklib.Problem(path, long_ones[0].line, "warning",
+                               f"{len(long_ones)} lines over {tasklib.MAX_LINE} characters in unfinished entries: "
+                               f"{ids}. Shorten them in this session, each with `{command} <id> '<beginning of the "
+                               f"line>' '<new text>'` (single quotes: in double ones the shell runs text in "
+                               f"backticks); keep every quote of {tasklib.rules(config).who} word for "
+                               f"word and every decision; longer material may move into a linked document; leave a "
+                               f"line that cannot get shorter")
+        problems = [told if p is long_ones[0] else p for p in problems
+                    if p is long_ones[0] or p.long_in is None or p.path != path]
+    return problems
+
+
 def report_refusal(problems, root, name):
     """Pre-commit output: one line per problem (path relative to `root`) and the refusal line; the exit code."""
     for p in problems:
@@ -77,6 +122,8 @@ def main(argv=None):
     ap.add_argument("--pre-commit", action="store_true", help="check staged task files against HEAD; exit 1 on errors")
     ap.add_argument("--group-specs", action="store_true", help="one line per not-grilled spec instead of per ticket")
     ap.add_argument("--warnings", action="store_true", help="report every problem as a warning (session start)")
+    ap.add_argument("--session", metavar="PROJECT", default="",
+                    help="with --warnings: the session's project, or . for the repository's own task file")
     args = ap.parse_args(argv)
     try:
         if args.pre_commit:
@@ -86,7 +133,10 @@ def main(argv=None):
         print(f"check-tasks: {e}", file=sys.stderr)
         return 2
     root = config.root
-    problems = tasklib.check_workspace(tasklib.tracker_config(config))
+    tracker = tasklib.tracker_config(config)
+    problems = tasklib.check_workspace(tracker)
+    if args.warnings:
+        problems = shorten_long_lines(problems, tracker, root, args.session)
     if args.group_specs:
         problems = group_by_spec(problems)
     for p in problems:
