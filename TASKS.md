@@ -27,7 +27,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Grilling confirmed: "yes, mark the grilling as confirmed" (Andreas, 2026-12-15); record `docs/Remove_Files_Grilling.md` on branch `andreas-t105` (local), idea I-3 there too.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
-  Next: T-108, T-109 in `andreas` and pushed (2026-12-16), waiting for acceptance; then T-110 (then T-104, T-111) and T-117.
+  Next: T-108 accepted (2026-12-16); T-109 on dev, waiting for acceptance; T-110 (then T-104, T-111) and T-117 can start.
 - [ ] T-108 [status: accepted Andreas 0e0fbe1 2026-12-16] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
