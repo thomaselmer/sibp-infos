@@ -41,6 +41,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-15, F10 and the merge of `andreas-t105-slice1` into `andreas`): "1 yes, 2 wait" (warning also for uploads of other tabs or users, "Nach dem Upload starten" only for the own one; no merge for now)
   Instruction: "you can merge" (Andreas, 2026-12-16; scope: `andreas-t105-slice1` into `andreas`, both repositories; end: merged)
   Next: merged with `andreas` on `andreas-t105-slice1` (source `0d98064`, local), checks and e2e green, seen in a browser; moving `andreas` waits for the OK to push (AGENTS.md, Git).
+  Instruction: "merge and push" (Andreas, 2026-12-16; scope: T-108, T-109, source `1f9b03f..0d98064` into `andreas` and pushed to dev, main repository `andreas` local; end: pushed)
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
