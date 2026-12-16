@@ -28,6 +28,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108, T-109 accepted (2026-12-16); T-110 (then T-104, T-111) and T-117 can start.
+- [ ] T-110 [status: ready] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — started 2026-12-16
+  Spec: T-105
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -85,8 +87,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-15): "gpt-6-luna" as ocr_page model (dev, local); source branch `andreas-ocr-model`, not merged.
   gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
   gpt-6-luna reads on dev ("model ok already", Andreas, 2026-12-15); the endless try-later is gone for now, the rule change stays open.
-- [ ] T-110 [status: ready] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`)
-  Spec: T-105
 - [ ] T-111 [status: ready] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-110
   Spec: T-105
