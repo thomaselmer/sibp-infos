@@ -59,6 +59,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Follow-up built and reviewed. Next: as T-108. Question (Andreas): F10 in `docs/Review_T109.md` (uploads of other tabs or users in the warning).
   Decided (Andreas, 2026-12-15, F10 and the merge of `andreas-t105-slice1` into `andreas`): "1 yes, 2 wait" (warning also for uploads of other tabs or users, "Nach dem Upload starten" only for the own one; no merge for now)
   Next: F10 built and reviewed; on `andreas-t105-slice1` (source `c5c5f74`, local); the merge into `andreas` waits for Andreas ("2 wait", 2026-12-15).
+  Instruction: "you can merge" (Andreas, 2026-12-16; scope: `andreas-t105-slice1` into `andreas`, both repositories; end: merged)
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
