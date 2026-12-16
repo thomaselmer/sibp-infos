@@ -22,6 +22,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Follow-up of the finding is T-107 (was T-106, renumbered).
   Next: run-choice fix on dev (source `a1362c4`, pushed by the T-89–T-95 session, "yes", Andreas, 2026-12-15); Andreas accepts on dev once gpt-6-luna reads.
   Acceptance finding (Andreas on dev, 2026-12-15): "the reset cleared it however theres no restart button appearing now, but theres work which could be done, this is a bug" — after the Dokumente bilden reset: 0 documents, stage 4 0/593, "Verarbeitung abgeschlossen", no Verarbeitung starten.
+  Finding fixed: pages without documents after a reset count as open pages (source `688da75`, `7327394`; review and checks in `docs/Review_T57.md`); on dev with `1f9b03f` ("merge and push that i can have a look at it", Andreas, 2026-12-16).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
