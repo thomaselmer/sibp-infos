@@ -283,7 +283,7 @@ footer { font-size: 0.85rem; }
   <section id="v53">
     <div class="head"><h2>v53</h2><span class="tag current">current</span><span class="muted">2026-12-16 · broken-off files stay until the user removes or continues them</span></div>
     <div class="tablebox"><table><tbody>
-      <tr><td><span class="kind chg">changed</span></td><td>An upload request no longer deletes the project's broken-off files. They stay until the user removes them, one by one or all at once and without a question, or chooses them again, which continues them in their upload. The page tree gives them as a group of their own, "Abgebrochen", before "Noch nicht gestartet". They still do not count against the storage and are not started.</td><td>T-104 (<code>Remove_Files.md</code>; Andreas, 2026-12-15): nothing vanishes silently.</td></tr>
+      <tr><td><span class="kind chg">changed</span></td><td>An upload request no longer deletes the project's broken-off files. They stay until the user removes them, one by one or all at once and without a question, or chooses them again, which continues them in their upload. The page tree gives them as a group of their own, "Abgebrochen", before "Noch nicht gestartet". They still do not count against the storage and are not started. The live status counts them (<code>uploads_broken_off</code>), so every open page follows. One that goes on by itself (a computer wakes up: "alive", or the confirmation of the stored file) counts again only while the storage has room for it; otherwise it stays interrupted.</td><td>T-104 (<code>Remove_Files.md</code>; Andreas, 2026-12-15): nothing vanishes silently.</td></tr>
     </tbody></table></div>
   </section>
 

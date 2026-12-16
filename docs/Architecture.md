@@ -548,7 +548,9 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     one (FILE.upload_seen_at). A pending upload without a sign of life for `upload.stale_after_seconds` (30 s,
     at least two intervals) is interrupted: shown as such, and no longer counted against the storage. It stays,
     also when other files are uploaded, until the user removes it, with whatever reached Garage, or continues it
-    (T-104, v53); the page tree gives these files as a group of their own, "Abgebrochen", before those not started. This holds across tabs and devices; the api cannot
+    (T-104, v53); the page tree gives these files as a group of their own, "Abgebrochen", before those not started, and the live status counts them, so every open
+    page follows. One that goes on by itself (a computer wakes up) counts again only while the storage has room for it;
+    otherwise it stays interrupted and its confirmation is refused (409). This holds across tabs and devices; the api cannot
     see an upload going straight to Garage. Replaces the hour after the start, which kept reloaded uploads showing
     as running and blocking the storage. The order of continued files no longer matters: the order is set per batch
     (below). **Open:** the cleanup of other unreferenced files (among them a file whose sending began just before its

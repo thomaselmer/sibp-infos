@@ -40,6 +40,10 @@ The files a user dropped or chose in one go, numbered per project; a file contin
 upload. Once started, its files belong to a **batch**, which may hold several uploads.
 _Avoid_: batch (for the files of one upload)
 
+**Broken-off file** (abgebrochen):
+A file whose upload ended before it arrived whole. It stays until the user removes or continues it.
+_Avoid_: failed file (a file that arrived but could not be read)
+
 **Page** (Seite, D44):
 An image file, or one page of a PDF.
 
