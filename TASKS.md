@@ -30,6 +30,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: T-108, T-109 accepted (2026-12-16); T-110 (then T-104, T-111) and T-117 can start.
 - [ ] T-110 [status: ready] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — started 2026-12-16
   Spec: T-105
+  Instruction: "/implement-spec t110" (Andreas, 2026-12-16; scope: T-110 on branch `andreas-t110` in source and main repository, local only; end: reviewed)
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
