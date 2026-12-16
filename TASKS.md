@@ -45,6 +45,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "/implement t104" (Andreas, 2026-12-16; scope: T-104 on branch `andreas-t104` in source and main repository, local only; end: reviewed)
   Instruction: "merge and push" (Andreas, 2026-12-17; scope: source `85007b2..8a78419` into `andreas` and pushed to dev, main repository `andreas` merged locally; end: pushed)
   Next: in `andreas` (source `8a78419` pushed 2026-12-17, main repository `b6c4cc3` local); Andreas tries it on dev and accepts.
+  Accepted: "t104 ok" (Andreas, 2026-12-17).
 - [ ] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — started 2026-12-17
   Body: `docs/Tracker_Copy_W108.md`
   Instruction: "yes" (Andreas, 2026-12-17; scope: claim T-124 and build `andreas-t124-tooling` and `andreas-t124` locally, no merge, no push; end: both branches built)
