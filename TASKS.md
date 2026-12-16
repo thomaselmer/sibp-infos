@@ -43,6 +43,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   So: the row pill reads only "Abgebrochen"; "Datei erneut auswählen" goes once into the group hint; no status pill wraps.
   Andreas 2026-12-15: "yes" — the short "Abgebrochen" pill is done now ahead of T-104 (T-93 session).
   Instruction: "/implement t104" (Andreas, 2026-12-16; scope: T-104 on branch `andreas-t104` in source and main repository, local only; end: reviewed)
+  Next: built and reviewed on `andreas-t104` (source `8a78419`, main repository same branch, both local); Andreas says whether to merge into `andreas` and push to dev, then accepts.
 
 ## Blocked
 
