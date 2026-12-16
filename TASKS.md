@@ -143,6 +143,9 @@ Format and rules: "Tasks" in `AGENTS.md`.
   About 20 e2e tests were broken from group G on while checks.sh stayed green; the suite takes 6 to 9 minutes.
   When built: name the flag in `AGENTS.md` beside the checks.sh rule, and in `readme.md`.
   Instruction: "yes, add the rules and register the tickets" (Andreas, 2026-12-16; scope: border UI retro, register only, not build; end: registered)
+- [ ] T-120 Frontend linter: ESLint with the React hooks rules in `scripts/checks.sh`, typecheck in the commit hook (border UI retro)
+  The hook (`.githooks/pre-commit`) checks only the backend; dead frontend code was found only in review.
+  Instruction: "yes, add the rules and register the tickets" (Andreas, 2026-12-16; scope: border UI retro, register only, not build; end: registered)
 
 ## Done
 - [x] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — done 2026-12-16 — border e2e suite matches the pill UI, merged into andreas (80b61c2), e2e 67/67
