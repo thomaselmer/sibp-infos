@@ -31,7 +31,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-108 [status: reviewed docs/Review_T108.md 0e0fbe1 2026-12-15] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
-  Next: on `andreas-t105-slice1` (source `90ef8d1`, main repository `f04f128`, local), not merged into `andreas`; Andreas decides on merge and push, then accepts on dev.
+  Next: in `andreas`, pushed to dev with T-109 (source `0d98064`, 2026-12-16); Andreas tries it on dev and accepts.
 - [ ] T-109 [status: reviewed docs/Review_T109.md c5c5f74 2026-12-15] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Question (Andreas): review P2 (new files offered while an upload runs) and P5 (what the upload page's button counts), in `docs/Review_T109.md`
