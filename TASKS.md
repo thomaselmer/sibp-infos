@@ -28,18 +28,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108 accepted (2026-12-16); T-109 on dev, waiting for acceptance; T-110 (then T-104, T-111) and T-117 can start.
-- [ ] T-109 [status: accepted Andreas c5c5f74 2026-12-16] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
-  Spec: T-105
-  Question (Andreas): review P2 (new files offered while an upload runs) and P5 (what the upload page's button counts), in `docs/Review_T109.md`
-  Decided (Andreas, 2026-12-15, review P2, P5): "1 ok, but give the option to queue it once finished, 2 yes" (P2: new files left out of the dialog during an upload, with the option to start them once it has finished; P5: the button counts all changes)
-  Decided (Andreas, 2026-12-15): "direct start make it show a warning with 2 choices start directly or like wait for upload and queue it" ("Verarbeitung starten" while files are uploading)
-  Follow-up built and reviewed. Next: as T-108. Question (Andreas): F10 in `docs/Review_T109.md` (uploads of other tabs or users in the warning).
-  Decided (Andreas, 2026-12-15, F10 and the merge of `andreas-t105-slice1` into `andreas`): "1 yes, 2 wait" (warning also for uploads of other tabs or users, "Nach dem Upload starten" only for the own one; no merge for now)
-  Instruction: "you can merge" (Andreas, 2026-12-16; scope: `andreas-t105-slice1` into `andreas`, both repositories; end: merged)
-  Instruction: "merge and push" (Andreas, 2026-12-16; scope: T-108, T-109, source `1f9b03f..0d98064` into `andreas` and pushed to dev, main repository `andreas` local; end: pushed)
-  Next: in `andreas` (source `0d98064` pushed, main repository `9fa10da` local); Andreas tries it on dev and accepts.
-  Two-session browser test moved to T-122 (Andreas 2026-12-16).
-  Accepted: "109 ok" (Andreas, 2026-12-16, after the list of criteria).
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
@@ -100,7 +88,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-110 [status: ready] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`)
   Spec: T-105
 - [ ] T-111 [status: ready] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`)
-  Blocked by: T-109, T-110
+  Blocked by: T-110
   Spec: T-105
 - [ ] T-112 [status: ready] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-111
@@ -134,6 +122,18 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
 
 ## Done
+- [x] T-109 [status: accepted Andreas c5c5f74 2026-12-16] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — done 2026-12-16 — on dev (source `0d98064`), accepted by Andreas
+  Spec: T-105
+  Question (Andreas): review P2 (new files offered while an upload runs) and P5 (what the upload page's button counts), in `docs/Review_T109.md`
+  Decided (Andreas, 2026-12-15, review P2, P5): "1 ok, but give the option to queue it once finished, 2 yes" (P2: new files left out of the dialog during an upload, with the option to start them once it has finished; P5: the button counts all changes)
+  Decided (Andreas, 2026-12-15): "direct start make it show a warning with 2 choices start directly or like wait for upload and queue it" ("Verarbeitung starten" while files are uploading)
+  Follow-up built and reviewed. Next: as T-108. Question (Andreas): F10 in `docs/Review_T109.md` (uploads of other tabs or users in the warning).
+  Decided (Andreas, 2026-12-15, F10 and the merge of `andreas-t105-slice1` into `andreas`): "1 yes, 2 wait" (warning also for uploads of other tabs or users, "Nach dem Upload starten" only for the own one; no merge for now)
+  Instruction: "you can merge" (Andreas, 2026-12-16; scope: `andreas-t105-slice1` into `andreas`, both repositories; end: merged)
+  Instruction: "merge and push" (Andreas, 2026-12-16; scope: T-108, T-109, source `1f9b03f..0d98064` into `andreas` and pushed to dev, main repository `andreas` local; end: pushed)
+  Next: in `andreas` (source `0d98064` pushed, main repository `9fa10da` local); Andreas tries it on dev and accepts.
+  Two-session browser test moved to T-122 (Andreas 2026-12-16).
+  Accepted: "109 ok" (Andreas, 2026-12-16, after the list of criteria).
 - [x] T-108 [status: accepted Andreas 0e0fbe1 2026-12-16] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — done 2026-12-16 — on dev (source `0d98064`), accepted by Andreas
   Spec: T-105
   Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
@@ -210,5 +210,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-86
 - [x] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md` — done 2026-12-15 — ok
   Decided: "yes close T-43" (Andreas, 2026-12-15): items 1-3 covered by T-89 and T-90, item 4 by T-71.
-- [x] T-95 [status: reviewed docs/Review_T95.md dd32e20 2026-12-14] [route: /implement-spec] "Nach Stapel" switch on both pages (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — accepted on dev by Andreas ("i accept t95", 2026-12-15)
-  Spec: T-86
