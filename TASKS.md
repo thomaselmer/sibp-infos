@@ -30,14 +30,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108, T-109 accepted (2026-12-16); T-110 (then T-104, T-111) and T-117 can start.
-- [ ] T-110 [status: accepted Andreas 85007b2 2026-12-16] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — started 2026-12-16
-  Spec: T-105
-  Instruction: "/implement-spec t110" (Andreas, 2026-12-16; scope: T-110 on branch `andreas-t110` in source and main repository, local only; end: reviewed)
-  Question (Andreas): P2 (two new end-to-end tests, the spec says none) and P4 (broken-off files already go without a question), in `docs/Review_T110.md`
-  Decided (Andreas, 2026-12-16, review P2, P4): "1 they can stay, 2 yes but they are not removed silently" (P2: the new end-to-end tests stay; P4: broken-off files go without a question, but not silently)
-  Instruction: "merge and push" (Andreas, 2026-12-16; scope: source `0d98064..85007b2` into `andreas` and pushed to dev, main repository `andreas` merged locally; end: pushed)
-  Next: in `andreas` (source `85007b2` pushed 2026-12-16, main repository `8bda32a` local); Andreas tries it on dev and accepts.
-  Accepted: "110 ok" (Andreas, 2026-12-16, after the list of checks on dev).
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
@@ -50,7 +42,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Grilled with T-105 (Andreas, 2026-12-15), record `docs/Remove_Files_Grilling.md`; goes into the spec of T-105.
   Spec: T-105
   Ticket text in `docs/Remove_Files.md`, "T-104".
-  Blocked by: T-110
   Finding (Andreas on dev 2026-12-15, wrapped pills "Upload abgebrochen – Datei erneut auswählen"): "i dont like the wrapping of it", "maybe shorten text".
   So: the row pill reads only "Abgebrochen"; "Datei erneut auswählen" goes once into the group hint; no status pill wraps.
   Andreas 2026-12-15: "yes" — the short "Abgebrochen" pill is done now ahead of T-104 (T-93 session).
@@ -97,7 +88,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
   gpt-6-luna reads on dev ("model ok already", Andreas, 2026-12-15); the endless try-later is gone for now, the rule change stays open.
 - [ ] T-111 [status: ready] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`)
-  Blocked by: T-110
   Spec: T-105
 - [ ] T-112 [status: ready] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-111
@@ -133,6 +123,14 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Body: `docs/Tracker_Copy_W108.md`
 
 ## Done
+- [x] T-110 [status: accepted Andreas 85007b2 2026-12-16] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — done 2026-12-16 — on dev (source `85007b2`), accepted by Andreas
+  Spec: T-105
+  Instruction: "/implement-spec t110" (Andreas, 2026-12-16; scope: T-110 on branch `andreas-t110` in source and main repository, local only; end: reviewed)
+  Question (Andreas): P2 (two new end-to-end tests, the spec says none) and P4 (broken-off files already go without a question), in `docs/Review_T110.md`
+  Decided (Andreas, 2026-12-16, review P2, P4): "1 they can stay, 2 yes but they are not removed silently" (P2: the new end-to-end tests stay; P4: broken-off files go without a question, but not silently)
+  Instruction: "merge and push" (Andreas, 2026-12-16; scope: source `0d98064..85007b2` into `andreas` and pushed to dev, main repository `andreas` merged locally; end: pushed)
+  Next: in `andreas` (source `85007b2` pushed 2026-12-16, main repository `8bda32a` local); Andreas tries it on dev and accepts.
+  Accepted: "110 ok" (Andreas, 2026-12-16, after the list of checks on dev).
 - [x] T-109 [status: accepted Andreas c5c5f74 2026-12-16] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — done 2026-12-16 — on dev (source `0d98064`), accepted by Andreas
   Spec: T-105
   Question (Andreas): review P2 (new files offered while an upload runs) and P5 (what the upload page's button counts), in `docs/Review_T109.md`
@@ -219,5 +217,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — Accepted 2026-12-15; change-and-join; 4aea9ec
   Blocked by: T-93
   Spec: T-86
-- [x] T-43 Upload page, seen during the golden upload on dev (Andreas, 2026-11-26): list stays old until the upload ends; two redundant select buttons; refused and skipped files shown nowhere; failed jobs cannot be retried (moved to T-71); full text in `docs/TASKS_Details.md` — done 2026-12-15 — ok
-  Decided: "yes close T-43" (Andreas, 2026-12-15): items 1-3 covered by T-89 and T-90, item 4 by T-71.
