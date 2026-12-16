@@ -137,11 +137,11 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-122 Test coverage in general: work out which behaviour is tested at which level, and which gaps to close (needs grilling)
   Andreas 2026-12-16: "maybe add it to another ticket id like to work out test coverage in general" (from T-109). Related: T-119 (e2e in checks.sh), T-82 (runs side by side).
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
-- [ ] T-123 "Ihre Uploads": a collapsed row sums up the states of its files, e.g. "4 fertig · 3 Fehler · 5 abgebrochen" (needs grilling)
-  Andreas 2026-12-16: "id like the tree to show in collapsed state a summary like 4 done 3 error 5 canceled".
-  Related: T-104 (group "Abgebrochen"), T-117 (grouping menu), T-111 ("wird entfernt"); pool finding in `docs/Findings_Pool.md`: groups show a dot, files a status badge.
 
 ## Done
+- [x] T-123 "Ihre Uploads": a collapsed row sums up the states of its files, e.g. "4 fertig · 3 Fehler · 5 abgebrochen" (needs grilling) — done 2026-12-16 — kept as idea I-4 instead of a ticket, linked from T-117 ("only add it as and idea", Andreas 2026-12-16); nothing built
+  Andreas 2026-12-16: "id like the tree to show in collapsed state a summary like 4 done 3 error 5 canceled".
+  Related: T-104 (group "Abgebrochen"), T-117 (grouping menu), T-111 ("wird entfernt"); pool finding in `docs/Findings_Pool.md`: groups show a dot, files a status badge.
 - [x] T-56 [status: accepted Andreas 0c5966d 2026-12-15] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-16 — accepted on dev by Andreas 2026-12-15; 0c5966d
   Instruction: "/implement-spec t56 t57 wait for T-92 review on their own integration branch" (Andreas, 2026-12-14; scope: T-56, T-57 on branch `andreas-t56-57` in source and main repository, local only; end: both reviewed)
   Decided (Andreas, 2026-12-14, review Q1–Q4, R1 in `docs/T-56_Review_Grilling.md`): "1 yes keep, 2 yes with the notice and the force apply button we already had in the prototype, 3 yes, 4 yes"
@@ -215,5 +215,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-106 Model unavailable: show the waiting, fail "model not found" after max_attempts (needs grilling; changes the fallback rule of 2026-11-23) — done 2026-12-15 — not done: ID reused, entry moved to T-107
   Decided (Andreas, 2026-12-15): "id like c but not today, model is under decision" — C = visible state "Modell nicht erreichbar" plus "not found" counted and failed after max_attempts.
   Origin: dev 2026-12-14, 20 ocr_page jobs put back forever (model gpt-5-mini answers not found, no fallback); run shows "läuft". Model for ocr_page is under decision (Andreas).
-- [x] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
-  Spec: T-86
