@@ -45,6 +45,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "/implement t104" (Andreas, 2026-12-16; scope: T-104 on branch `andreas-t104` in source and main repository, local only; end: reviewed)
   Instruction: "merge and push" (Andreas, 2026-12-17; scope: source `85007b2..8a78419` into `andreas` and pushed to dev, main repository `andreas` merged locally; end: pushed)
   Next: in `andreas` (source `8a78419` pushed 2026-12-17, main repository `b6c4cc3` local); Andreas tries it on dev and accepts. Marker `reviewed` (`docs/Review_T104.md`) waits for a shorter title line (7 characters over).
+- [ ] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — started 2026-12-17
+  Body: `docs/Tracker_Copy_W108.md`
 
 ## Blocked
 
@@ -123,8 +125,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-122 Test coverage in general: work out which behaviour is tested at which level, and which gaps to close (needs grilling)
   Andreas 2026-12-16: "maybe add it to another ticket id like to work out test coverage in general" (from T-109). Related: T-119 (e2e in checks.sh), T-82 (runs side by side).
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
-- [ ] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals
-  Body: `docs/Tracker_Copy_W108.md`
 
 ## Done
 - [x] T-110 [status: accepted Andreas 85007b2 2026-12-16] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — done 2026-12-16 — on dev (source `85007b2`), accepted by Andreas
