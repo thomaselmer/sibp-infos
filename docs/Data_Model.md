@@ -107,7 +107,7 @@ A project agrees, or not, that its users' corrections may be used to tune the pr
 
 Built with uploads (v53, T-108, `Remove_Files.md`): UPLOAD is what a user dropped or chose in one go, one request of the browser, with a number unique in the project, who and when. Every FILE belongs to one; a file continued after a break stays in its upload, and the new files of the same request form another. A request of which no new file is accepted makes none, and an upload goes with its last file. The next number is the highest one in use plus one. An upload is not a batch: its files may be started in several batches, and a batch may hold several uploads. The folder in its name (the one common top folder of its files) is derived from their paths, not stored.
 
-Built with removing what is not started (v54, T-110, `Remove_Files.md`): a FILE without a batch is deleted at once, for good, after a confirmation; it has no pages, jobs or documents yet, so nothing is built again. Its UPLOAD goes with its last file, and pages counted and storage used fall because both are sums over the files there are. A removal takes all of its files or none: it is refused when one was started, is being uploaded, is gone or has other pages than confirmed. It records an EVENT `files_removed` (user) with the file names as shown (path within the folder), the number of files and pages and the numbers of the uploads that went as a whole; the event starts nothing. OBJECT_DELETION keeps each file in object storage that nothing points to any more and that is still to be deleted there: written in the transaction that deletes the row pointing to it, deleted once the store has deleted the file, otherwise tried again from `due_at` on. Broken-off files that are cleared and unreadable files leave theirs the same way.
+Built with removing what is not started (v54, T-110, `Remove_Files.md`): a FILE without a batch is deleted at once, for good, after a confirmation; it has no pages, jobs or documents yet, so nothing is built again. Its UPLOAD goes with its last file, and pages counted and storage used fall because both are sums over the files there are. A removal takes all of its files or none: it is refused when one was started, is being uploaded, is gone or has other pages than confirmed. It records an EVENT `files_removed` (user) with the file names as shown (path within the folder), the number of files and pages, and in `emptied_uploads` the id and number of each upload that went because no file of it was left. Such an upload may have lost other files before, so this does not say that the removal took every file it ever had; the number may be used again by a later upload, the id never. The event starts nothing, so it is stored as processed (`processed_at` set at once). OBJECT_DELETION keeps each file in object storage that nothing points to any more and that is still to be deleted there: written in the transaction that deletes the row pointing to it, tried again from `due_at` on until the store has deleted the file, then due once more when every signed upload URL for it has run out (`created_at` plus `storage.signed_url_seconds`), and deleted after that. Broken-off files that are cleared and unreadable files leave theirs the same way.
 
 ## Entity-relationship diagram (v54)
 
@@ -241,7 +241,6 @@ uuid id PK
 uuid project_id FK
 string key "file in object storage, relative to the project"
 datetime due_at "not tried before; moved on by each try"
-int attempts "default 0"
 datetime created_at
 }
 PAGE {
@@ -422,7 +421,7 @@ string origin "user or autonomous"
 string event_type "user actions and events that mean something to the user, e.g. start_run, page_moved, apply_changes, document_built; no job_done"
 jsonb details "ids and labels of the objects concerned, roles (from, to), old and new values; confidential"
 datetime created_at
-datetime processed_at "nullable"
+datetime processed_at "nullable; set at once for an event that starts nothing"
 }
 JOB_DEPENDENCY {
 uuid id PK

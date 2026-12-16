@@ -283,8 +283,8 @@ footer { font-size: 0.85rem; }
 
   <section id="changes-v54">
     <div class="head"><h2>Changes v53 → v54</h2><span class="tag">2026-12-16</span></div>
-    <p>Removing what is not started (T-110, <code>Remove_Files.md</code>): a FILE without a batch is deleted at once, for good, after a confirmation; its UPLOAD goes with its last file. Nothing else changes in the tables of the content: such a file has no pages, jobs or documents yet, and pages counted and storage used are sums over the files there are. The removal is an EVENT <code>files_removed</code> (user) with the file names as shown, the number of files and pages and the numbers of the uploads that went as a whole; it starts nothing.</p>
-    <p>New <code>OBJECT_DELETION</code>: a file in object storage that nothing points to any more and that is still to be deleted there. It is written in the transaction that deletes the row pointing to the file and goes once the store has deleted it; a failed try moves <code>due_at</code> on, so it is tried again, also after a restart. Broken-off files that are cleared and unreadable files leave theirs the same way; until v53 they were deleted in the store before the transaction had ended, and a failure there kept their rows.</p>
+    <p>Removing what is not started (T-110, <code>Remove_Files.md</code>): a FILE without a batch is deleted at once, for good, after a confirmation; its UPLOAD goes with its last file. Nothing else changes in the tables of the content: such a file has no pages, jobs or documents yet, and pages counted and storage used are sums over the files there are. The removal is an EVENT <code>files_removed</code> (user) with the file names as shown, the number of files and pages, and in <code>emptied_uploads</code> the id and number of each upload that went because no file of it was left (it may have lost other files before; the number may be used again, the id never). It starts nothing, so it is stored as processed.</p>
+    <p>New <code>OBJECT_DELETION</code>: a file in object storage that nothing points to any more and that is still to be deleted there. It is written in the transaction that deletes the row pointing to the file; a failed try moves <code>due_at</code> on, so it is tried again, also after a restart. Once the store has deleted the file, the row is due once more when every signed upload URL for it has run out (<code>created_at</code> plus <code>storage.signed_url_seconds</code>), as a browser may still send the file until then, and goes after that. Broken-off files that are cleared and unreadable files leave theirs the same way; until v53 they were deleted in the store before the transaction had ended, and a failure there kept their rows.</p>
   </section>
 
   <section id="changes-v53">
@@ -1206,7 +1206,6 @@ erDiagram
         uuid project_id FK
         string key "file in object storage, relative to the project"
         datetime due_at "not tried before; moved on by each try"
-        int attempts "default 0"
         datetime created_at
     }
 
@@ -1402,7 +1401,7 @@ erDiagram
         string event_type "user actions and events meaningful to the user; no job_done"
         jsonb details "ids and labels of the objects concerned, roles (from, to), old and new values; confidential"
         datetime created_at
-        datetime processed_at "nullable"
+        datetime processed_at "nullable; set at once for an event that starts nothing"
     }
 
     JOB_DEPENDENCY {
