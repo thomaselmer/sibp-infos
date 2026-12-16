@@ -139,6 +139,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-117 [status: ready] "Gruppieren nach" menu instead of the switch "Nach Stapel" (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-108
   Spec: T-105
+- [ ] T-119 `scripts/checks.sh --e2e`: also runs the Playwright suite; required before a push that changes `frontend/` (border UI retro)
+  About 20 e2e tests were broken from group G on while checks.sh stayed green; the suite takes 6 to 9 minutes.
+  When built: name the flag in `AGENTS.md` beside the checks.sh rule, and in `readme.md`.
+  Instruction: "yes, add the rules and register the tickets" (Andreas, 2026-12-16; scope: border UI retro, register only, not build; end: registered)
 
 ## Done
 - [x] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — done 2026-12-16 — border e2e suite matches the pill UI, merged into andreas (80b61c2), e2e 67/67
