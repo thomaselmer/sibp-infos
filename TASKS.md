@@ -46,10 +46,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108, T-109 reviewed on `andreas-t105-slice1` (local); after their merge into `andreas`: T-110 (then T-104, T-111) and T-117.
-- [ ] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — started 2026-12-15
-  Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
-  Suite rewritten (9efeced on andreas-border-e2e): 67/67 twice, desktop and phone; npm test 219, typecheck green. Open: menu wording while removal of a sure-border decision waits (A6/D2 accept both).
-  2026-12-15 Andreas "leave it as is": waiting removal on a sure border shows the app's entry with ✦, no note; A6/D2 pinned (23c569d); full e2e 67/67. Source andreas moved to 0f0a81d (T-72): merge before a push.
 - [ ] T-108 [status: reviewed docs/Review_T108.md 0e0fbe1 2026-12-15] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
@@ -144,6 +140,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-105
 
 ## Done
+- [x] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — done 2026-12-16 — border e2e suite matches the pill UI, merged into andreas (80b61c2), e2e 67/67
+  Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
+  Suite rewritten (9efeced on andreas-border-e2e): 67/67 twice, desktop and phone; npm test 219, typecheck green. Open: menu wording while removal of a sure-border decision waits (A6/D2 accept both).
+  2026-12-15 Andreas "leave it as is": waiting removal on a sure border shows the app's entry with ✦, no note; A6/D2 pinned (23c569d); full e2e 67/67. Source andreas moved to 0f0a81d (T-72): merge before a push.
 - [x] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md` — done 2026-12-15 — ok
   Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
   Diagnosed and fixed on `andreas-t72` (source `b68cc00`, local; diagnosis in the ticket document): one product bug (latest job after a clock step), the rest test races.
@@ -198,6 +198,4 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [x] T-91 [status: reviewed docs/Review_T91.md d7c19cc 2026-12-14] [route: /implement-spec] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
   Spec: T-86
 - [x] T-90 [status: reviewed docs/Review_T90.md 9132518 2026-12-14] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
-  Spec: T-86
-- [x] T-89 [status: reviewed docs/Review_T89.md 05ec9f7 2026-12-14] [route: /implement-spec] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
   Spec: T-86
