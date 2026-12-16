@@ -1,6 +1,6 @@
 # paragraph82b — Data Model
 
-Status: **draft** · current version **v53** · 2026-12-15
+Status: **draft** · current version **v54** · 2026-12-16
 
 Final result only: this file shows the current model. How it got here (all versions and changes) is in `Data_Model.html`, published as an artifact: https://claude.ai/artifact/EHPCd6tJNDvKj14RwmwSH6. English names, each mapped to a concept term (see `GLOSSARY.md`). How the software works (orchestrator, workers, monitoring) is in [`Architecture.md`](Architecture.md).
 
@@ -24,7 +24,8 @@ An orchestrator reacts to events (job finished, user action), checks each job ty
 | Reset to before a job type (development tool; only with `stage_reset` in local and dev, never in prod) | That job type and every later one: their results and jobs are deleted (Andreas, 2026-11-23); the users' corrections, applied or waiting, stay (v48) | Nothing; Start run queues them again |
 | Upload files | Nothing; the new files of one drop or choice form one UPLOAD (v53) | OCR of the new pages; grouping of the new pages per batch on the next start (v42) |
 | Upload files into a document | The page, then its document as far as the page influences it | The steps the new pages need (OCR, embedding …), then the document; the user chooses the place in the document; no batch, no grouping (Andreas, 2026-11-25, v42) |
-| Remove file | Its pages, then as "remove page" | Rebuild of affected documents |
+| Remove file, not started | The file, with its stored original, at once; nothing was built from it (v54) | Nothing |
+| Remove file, started | Its pages, then as "remove page" | Rebuild of affected documents |
 | Remove page | Its document from sections down | Same |
 | Reorder pages in a document | That document from sections down | Same |
 | Move page to another document | Both documents from the classification down (type, date, reference numbers) (Andreas) | Same for both |
@@ -106,7 +107,9 @@ A project agrees, or not, that its users' corrections may be used to tune the pr
 
 Built with uploads (v53, T-108, `Remove_Files.md`): UPLOAD is what a user dropped or chose in one go, one request of the browser, with a number unique in the project, who and when. Every FILE belongs to one; a file continued after a break stays in its upload, and the new files of the same request form another. A request of which no new file is accepted makes none, and an upload goes with its last file. The next number is the highest one in use plus one. An upload is not a batch: its files may be started in several batches, and a batch may hold several uploads. The folder in its name (the one common top folder of its files) is derived from their paths, not stored.
 
-## Entity-relationship diagram (v53)
+Built with removing what is not started (v54, T-110, `Remove_Files.md`): a FILE without a batch is deleted at once, for good, after a confirmation; it has no pages, jobs or documents yet, so nothing is built again. Its UPLOAD goes with its last file, and pages counted and storage used fall because both are sums over the files there are. A removal takes all of its files or none: it is refused when one was started, is being uploaded, is gone or has other pages than confirmed. It records an EVENT `files_removed` (user) with the file names as shown (path within the folder), the number of files and pages, and in `emptied_uploads` the id and number of each upload that went because no file of it was left. Such an upload may have lost other files before, so this does not say that the removal took every file it ever had; the number may be used again by a later upload, the id never. The event starts nothing, so it is stored as processed (`processed_at` set at once). OBJECT_DELETION keeps each file in object storage that nothing points to any more and that is still to be deleted there: written in the transaction that deletes the row pointing to it, tried again from `due_at` on until the store has deleted the file, then due once more when every signed upload URL for it has run out (`created_at` plus `storage.signed_url_seconds`), and deleted after that. Broken-off files that are cleared and unreadable files leave theirs the same way.
+
+## Entity-relationship diagram (v54)
 
 ```mermaid
 erDiagram
@@ -119,6 +122,7 @@ USER o|--o{ UPLOAD : makes
 UPLOAD ||--|{ FILE : brings
 PROJECT ||--o{ FILE : receives
 USER o|--o{ FILE : uploads
+PROJECT ||--o{ OBJECT_DELETION : leaves
 FILE ||--|{ PAGE : yields
 PROJECT ||--o{ DOCUMENT : contains
 DOCUMENT o|--o{ PAGE : groups
@@ -231,6 +235,13 @@ int pages_before "nullable, pages of all earlier files in Akt order, counted on 
 string duplicate_state "nullable, original or duplicate"
 datetime uploaded_at
 datetime upload_seen_at "last sign of life of a pending upload"
+}
+OBJECT_DELETION {
+uuid id PK
+uuid project_id FK
+string key "file in object storage, relative to the project"
+datetime due_at "not tried before; moved on by each try"
+datetime created_at
 }
 PAGE {
 uuid id PK
@@ -410,7 +421,7 @@ string origin "user or autonomous"
 string event_type "user actions and events that mean something to the user, e.g. start_run, page_moved, apply_changes, document_built; no job_done"
 jsonb details "ids and labels of the objects concerned, roles (from, to), old and new values; confidential"
 datetime created_at
-datetime processed_at "nullable"
+datetime processed_at "nullable; set at once for an event that starts nothing"
 }
 JOB_DEPENDENCY {
 uuid id PK

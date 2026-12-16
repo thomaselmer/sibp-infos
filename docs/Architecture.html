@@ -280,8 +280,17 @@ footer { font-size: 0.85rem; }
     </table></div>
   </section>
 
+  <section id="v52">
+    <div class="head"><h2>v52</h2><span class="tag current">current</span><span class="muted">2026-12-16 · removing what is not started; stored files are deleted after the commit</span></div>
+    <div class="tablebox"><table><tbody>
+      <tr><td><span class="kind add">decided</span></td><td>Files without a batch are removed at once: <code>POST /api/projects/{id}/removals/preview</code> answers the number of files and pages for the confirmation, <code>POST /api/projects/{id}/removals</code> deletes them, all or none. It is refused (409) with the reason when a file was started, is being uploaded, is gone, or the pages are not those the user confirmed. Recorded as the event <code>files_removed</code>, stored as processed: it starts nothing, so the project does not show as running.</td><td>T-110 (<code>Remove_Files.md</code>): wrong files go before they cost a run.</td></tr>
+      <tr><td><span class="kind chg">changed</span></td><td>The lock per project that upload requests take is also the first lock of everything else that changes several files: "Verarbeitung starten", a removal, the browser's signs of life ("alive", "gone") and deleting an unreadable file. Confirming an uploaded file locks its row once the file has been checked, so a file removed meanwhile counts as not arrived.</td><td>T-110: a file is either started or removed, never both, and no two requests wait for each other's rows.</td></tr>
+      <tr><td><span class="kind chg">changed</span></td><td>Stored originals are deleted after the commit, not within it: the transaction records them in <code>OBJECT_DELETION</code>, a task in the api deletes them, and what fails or is cut off by a restart is tried again every <code>storage.delete_retry_seconds</code>. Each is deleted once more when every signed URL for it has run out (<code>storage.signed_url_seconds</code> after the record was made), because a browser that wakes up can still send a removed file until then. Broken-off files that are cleared and unreadable files go the same way.</td><td>T-110: a store that does not answer neither keeps a removed file nor leaves its original behind unseen.</td></tr>
+    </tbody></table></div>
+  </section>
+
   <section id="v51">
-    <div class="head"><h2>v51</h2><span class="tag current">current</span><span class="muted">2026-12-15 · own and other uploads told apart</span></div>
+    <div class="head"><h2>v51</h2><span class="tag">earlier</span><span class="muted">2026-12-15 · own and other uploads told apart</span></div>
     <div class="tablebox"><table><tbody>
       <tr><td><span class="kind add">decided</span></td><td>The live status names the uploads that still have files under way (<code>uploads_sending</code>, in the query that counts them), and the answer of <code>POST /api/projects/{id}/uploads</code> the uploads its files belong to (<code>upload_ids</code>). A tab tells its own uploads from those of other tabs and users by them: "Verarbeitung starten" warns during any upload, and offers the start after it only for the tab's own. Files left by its cancelled or incomplete upload stay its own until a status no longer counts them. Not told apart: an upload request whose answer never reached the tab (its upload counts as another one's), and a file of another running upload dropped here too (that upload then counts as this tab's own until it ends, so no warning).</td><td>Andreas, 2026-12-15 (T-109): warn for uploads of other tabs and users too.</td></tr>
     </tbody></table></div>
