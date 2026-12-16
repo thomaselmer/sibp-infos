@@ -18,8 +18,10 @@ Checked 2026-12-16, source `0d98064`.
 ## Open questions
 Each with a suggestion of the agent, not decided.
 - Are files or pages counted? Suggestion: files; pages have their own column.
-- When is a file done or an error? Suggestion: done when all its pages are read, an error as soon as one failed; the
-  file's own badge follows the same rule.
+- How does a file show that it was processed but a page failed? Andreas, 2026-12-16: "the status is not wrong the file
+  got worked but it hit an exception maybe only showing it slightly different is the solution?" Suggestion: the badge
+  keeps its word and adds the failures, "verarbeitet · 1 Fehler", in the warning colour; the summary counts such files
+  apart from those without failures.
 - Which states, in which order? Suggestion: the words of the file badges, problems first, zeros left out.
 - Where does it stand, and does the dot stay? Suggestion: in the Status column, instead of the dot.
 - Only while collapsed, or also while open? Suggestion: always, so that rows do not jump when opened.
