@@ -1,6 +1,6 @@
 # paragraph82b — Software Architecture
 
-Status: **draft** · Version 45 · 2026-11-26 · Task T-3
+Status: **draft** · Version 52 · 2026-12-16 · Task T-3
 
 Final result only: this file always shows the current architecture. How it got here (versions, decisions,
 reasons) is in `Architecture.html`, published as an artifact: https://claude.ai/artifact/W6NpC843bDsLgYiUH15Ljj. Data structures are in [`Data_Model.md`](Data_Model.md); the concept in `infos/`
@@ -522,8 +522,9 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
      storage lasts; the rest is rejected, so no gap appears. The new files of a request form one UPLOAD, numbered in
      the project (T-108); a request with no new file makes none. The request first takes a lock per project
      (`pg_advisory_xact_lock`, held until its transaction ends) so that the upload numbers and the clearing of
-     broken-off files of two requests never wait for each other. "Verarbeitung starten" and removing files take the same
-     lock first (T-110, v52);
+     broken-off files of two requests never wait for each other. Everything else that changes several files of a project
+     takes the same lock first (T-110, v52): "Verarbeitung starten", removing files, the signs of life below and deleting
+     an unreadable file. Only making a single file ready does without it;
   2. the browser uploads straight to Garage under `projects/<project>/files/…`, a few files at once, with progress.
      The signed URL accepts exactly the declared size and type (Garage refuses anything else, checked 2026-11-23);
      the bucket's CORS rule admits only the frontend's origin (set by the api on start);
@@ -549,20 +550,24 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     whatever reached Garage on the next upload to the project. This holds across tabs and devices; the api cannot
     see an upload going straight to Garage. Replaces the hour after the start, which kept reloaded uploads showing
     as running and blocking the storage. The order of continued files no longer matters: the order is set per batch
-    (below). **Open:** the cleanup of other unreferenced files (among them what a signed URL still brings after its
-    file was removed; it is valid for `storage.signed_url_seconds`).
+    (below). **Open:** the cleanup of other unreferenced files (among them a file whose sending began just before its
+    signed URL ran out and ended after the last deletion below).
   - **Removing what is not started** (T-110, v52; `Remove_Files.md`): "Entfernen" in the menu of a file, folder, upload or
     of "Noch nicht gestartet" deletes files without a batch at once. The browser names the files;
     `POST /api/projects/{id}/removals/preview` answers their number and pages for the confirmation, and
     `POST /api/projects/{id}/removals` deletes them with the pages the user confirmed. It takes the project's lock and
     the rows of the files, so each file is either started or removed; it takes all of them or none, refused (409) with the
     reason when one was started, is being uploaded, is gone, or the pages are not those confirmed. What only broke
-    off is removed without a question. The removal is recorded as the event `files_removed`.
+    off is removed without a question. The removal is recorded as the event `files_removed`, stored as processed: it
+    starts nothing, so no engine is loaded for it and the project does not show as running.
   - **Deleting stored files** (T-110, v52): the transaction that deletes a FILE records its original in
     OBJECT_DELETION; after the commit a task in the api deletes what is recorded, several at once. A try first moves the
     record on by `storage.delete_retry_seconds` (60 s, YAML), in a transaction of its own, and removes it only when the
-    store has deleted the file: what fails, or is cut off by a restart, is tried again. Several api processes may do
-    this side by side. Files removed by the user, broken-off ones that are cleared and unreadable ones all go this way.
+    store has deleted the file: what fails, or is cut off by a restart, is tried again. A browser that wakes up can
+    still send a removed file while its signed URL is valid, so the file is deleted once more when every URL for it has
+    run out (`storage.signed_url_seconds` after the record was made), and only then the record goes. Keys hold the
+    FILE's id and are never used again; a continued file keeps its FILE and has no record, so no new original is lost.
+    Several api processes may do this side by side. Files removed by the user, broken-off ones that are cleared and unreadable ones all go this way.
   - **Own and other uploads** (Andreas, 2026-12-15, T-109, v51): the live status names the uploads that still have files
     under way (`uploads_sending`, grouped in the query that counts them), and the answer with the upload slots names the
     uploads its files belong to (`upload_ids`, the new one and those continued). A tab tells its own uploads from those
