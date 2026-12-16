@@ -42,6 +42,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "you can merge" (Andreas, 2026-12-16; scope: `andreas-t105-slice1` into `andreas`, both repositories; end: merged)
   Instruction: "merge and push" (Andreas, 2026-12-16; scope: T-108, T-109, source `1f9b03f..0d98064` into `andreas` and pushed to dev, main repository `andreas` local; end: pushed)
   Next: in `andreas` (source `0d98064` pushed, main repository `9fa10da` local); Andreas tries it on dev and accepts.
+  Two-session browser test moved to T-122 (Andreas 2026-12-16).
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
