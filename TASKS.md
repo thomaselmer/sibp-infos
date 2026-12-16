@@ -28,7 +28,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108, T-109 accepted (2026-12-16); T-110 (then T-104, T-111) and T-117 can start.
-- [ ] T-110 [status: merged bbac88e andreas-t110 2026-12-16] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — started 2026-12-16
+- [ ] T-110 [status: reviewed docs/Review_T110.md 85007b2 2026-12-16] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — started 2026-12-16
   Spec: T-105
   Instruction: "/implement-spec t110" (Andreas, 2026-12-16; scope: T-110 on branch `andreas-t110` in source and main repository, local only; end: reviewed)
 
