@@ -522,14 +522,16 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
      storage lasts; the rest is rejected, so no gap appears. The new files of a request form one UPLOAD, numbered in
      the project (T-108); a request with no new file makes none. The request first takes a lock per project
      (`pg_advisory_xact_lock`, held until its transaction ends) so that the upload numbers and the clearing of
-     broken-off files of two requests never wait for each other;
+     broken-off files of two requests never wait for each other. "Verarbeitung starten" and removing files take the same
+     lock first (T-110, v52);
   2. the browser uploads straight to Garage under `projects/<project>/files/…`, a few files at once, with progress.
      The signed URL accepts exactly the declared size and type (Garage refuses anything else, checked 2026-11-23);
      the bucket's CORS rule admits only the frontend's origin (set by the api on start);
   3. the frontend confirms each file; the api compares the stored size with the declared one, reads the file, counts
      its pages (a photo one page, a PDF its pages), stores the content hash and sets it ready ("bereit zur
      Verarbeitung"). Unsupported or unreadable files are rejected with one collected notice per upload (V01) and
-     deleted from Garage. Only ready files are processed.
+     deleted from Garage. Only ready files are processed. The file is locked only once it has been checked; one removed
+     meanwhile counts as not arrived.
   - One signed PUT per file; multipart only when files get larger than one request handles well.
   - Pending uploads count against the storage from the moment their URL is handed out, so unconfirmed uploads
     cannot exceed it.
@@ -547,7 +549,20 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     whatever reached Garage on the next upload to the project. This holds across tabs and devices; the api cannot
     see an upload going straight to Garage. Replaces the hour after the start, which kept reloaded uploads showing
     as running and blocking the storage. The order of continued files no longer matters: the order is set per batch
-    (below). **Open:** the cleanup of other unreferenced files.
+    (below). **Open:** the cleanup of other unreferenced files (among them what a signed URL still brings after its
+    file was removed; it is valid for `storage.signed_url_seconds`).
+  - **Removing what is not started** (T-110, v52; `Remove_Files.md`): "Entfernen" in the menu of a file, folder, upload or
+    of "Noch nicht gestartet" deletes files without a batch at once. The browser names the files;
+    `POST /api/projects/{id}/removals/preview` answers their number and pages for the confirmation, and
+    `POST /api/projects/{id}/removals` deletes them with the pages the user confirmed. It takes the project's lock and
+    the rows of the files, so each file is either started or removed; it takes all of them or none, refused (409) with the
+    reason when one was started, is being uploaded, is gone, or the pages are not those confirmed. What only broke
+    off is removed without a question. The removal is recorded as the event `files_removed`.
+  - **Deleting stored files** (T-110, v52): the transaction that deletes a FILE records its original in
+    OBJECT_DELETION; after the commit a task in the api deletes what is recorded, several at once. A try first moves the
+    record on by `storage.delete_retry_seconds` (60 s, YAML), in a transaction of its own, and removes it only when the
+    store has deleted the file: what fails, or is cut off by a restart, is tried again. Several api processes may do
+    this side by side. Files removed by the user, broken-off ones that are cleared and unreadable ones all go this way.
   - **Own and other uploads** (Andreas, 2026-12-15, T-109, v51): the live status names the uploads that still have files
     under way (`uploads_sending`, grouped in the query that counts them), and the answer with the upload slots names the
     uploads its files belong to (`upload_ids`, the new one and those continued). A tab tells its own uploads from those
