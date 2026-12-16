@@ -43,8 +43,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   So: the row pill reads only "Abgebrochen"; "Datei erneut auswählen" goes once into the group hint; no status pill wraps.
   Andreas 2026-12-15: "yes" — the short "Abgebrochen" pill is done now ahead of T-104 (T-93 session).
   Instruction: "/implement t104" (Andreas, 2026-12-16; scope: T-104 on branch `andreas-t104` in source and main repository, local only; end: reviewed)
-  Next: built, reviewed (`docs/Review_T104.md`, source `8a78419`) on local `andreas-t104`; marker `reviewed` refused: title line 7 characters too long, needs shortening by hand. Andreas decides on merge and push.
   Instruction: "merge and push" (Andreas, 2026-12-17; scope: source `85007b2..8a78419` into `andreas` and pushed to dev, main repository `andreas` merged locally; end: pushed)
+  Next: in `andreas` (source `8a78419` pushed 2026-12-17, main repository `b6c4cc3` local); Andreas tries it on dev and accepts. Marker `reviewed` (`docs/Review_T104.md`) waits for a shorter title line (7 characters over).
 
 ## Blocked
 
