@@ -90,11 +90,11 @@ class CheckTasksTest(unittest.TestCase):
                       "# Done history\n\n- [ ] T-1 " + "a" * 400 + "\n- [x] T-2 x\n- [x] T-2 y\n")
         self.assertEqual(self.ws.check()[1], "")
 
-    def test_more_than_ten_done_entries_is_an_error_at_the_eleventh(self):
+    def test_more_than_ten_done_entries_is_a_warning_at_the_eleventh(self):
         done = [f"- [x] T-{n} Done {n} — done 2026-11-01 — ok" for n in range(1, 12)]
         self.ws.tasks("projects/p/TASKS.md", done=done)
         out = self.ws.check()[1]
-        self.assertProblem(out, "projects/p/TASKS.md:19", "error", "11 Done entries", "TASKS_Done.md")
+        self.assertProblem(out, "projects/p/TASKS.md:19", "warning", "11 Done entries", "TASKS_Done.md")
         self.assertEqual(len(out.splitlines()), 1)
 
     def test_ten_done_entries_are_fine(self):
@@ -102,20 +102,65 @@ class CheckTasksTest(unittest.TestCase):
         self.ws.tasks("projects/p/TASKS.md", done=done)
         self.assertEqual(self.ws.check()[1], "")
 
-    def test_entry_lines_over_300_characters_are_errors_including_indented_lines(self):
+    def test_entry_lines_over_300_characters_are_warnings_including_indented_lines(self):
         title = "- [ ] T-1 " + "a" * 290          # exactly 300
         nxt = "  Next: " + "b" * 293                 # 301
         self.ws.tasks("projects/p/TASKS.md", open_=[title, nxt, "- [ ] T-2 " + "c" * 291])
         out = self.ws.check()[1]
         self.assertNotIn("TASKS.md:7:", out)
-        self.assertProblem(out, "projects/p/TASKS.md:8", "error", "301 characters")
-        self.assertProblem(out, "projects/p/TASKS.md:9", "error", "301 characters")
+        self.assertProblem(out, "projects/p/TASKS.md:8", "warning", "301 characters")
+        self.assertProblem(out, "projects/p/TASKS.md:9", "warning", "301 characters")
 
-    def test_checked_entry_outside_done_is_an_error(self):
+    def session(self, *args):
+        r = run_check(self.ws.root, "--group-specs", "--warnings", *args)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        return r.stdout.splitlines()
+
+    def long_entries(self, rel, prefix, count):
+        """A task file with `count` long lines in open entries, a long Done line and a long checked line."""
+        self.ws.tasks(rel, open_=[f"- [ ] {prefix}{n} " + "a" * 300 for n in range(1, count)]
+                      + [f"- [ ] {prefix}40 Short", "  Note: " + "b" * 300, f"- [x] {prefix}41 " + "c" * 300],
+                      done=[f"- [x] {prefix}42 " + "d" * 300])
+
+    def test_session_start_lists_up_to_five_long_lines_of_unfinished_entries(self):  # W-127
+        self.long_entries("projects/p/TASKS.md", "T-", 5)
+        out = self.session("--session", "p")
+        self.assertEqual(len([l for l in out if "characters (limit 300)" in l]), 5)
+        self.assertEqual(len(out), 6, out)      # and the checked entry outside Done
+        self.assertNotIn("reword", "".join(out))
+
+    def test_session_start_replaces_six_long_lines_of_the_sessions_project_by_one_instruction(self):  # scenario 5
+        self.long_entries("projects/p/TASKS.md", "T-", 6)
+        self.long_entries("projects/q/TASKS.md", "T-", 6)
+        self.long_entries("TASKS.md", "W-", 6)
+        for session, rel, ids in (("p", "projects/p/TASKS.md", "T-1, T-2, T-3, T-4, T-5, T-40"),
+                                  (".", "TASKS.md", "W-1, W-2, W-3, W-4, W-5, W-40")):
+            with self.subTest(session=session):
+                out = self.session("--session", session)
+                told = [l for l in out if "reword" in l]
+                self.assertEqual(len(told), 1, out)
+                self.assertTrue(told[0].startswith(rel + ":"), told)
+                for words in ("6 lines", ids, "word for word", "Andreas", f"--root {self.ws.root}",
+                              "task.py"):
+                    self.assertIn(words, told[0])
+                self.assertEqual("--project p " in told[0], session == "p")
+                listed = [l for l in out if "characters (limit 300)" in l]
+                self.assertEqual(len(listed), 12)
+                self.assertFalse([l for l in listed if l.startswith(rel + ":")])
+
+    def test_a_session_outside_every_project_gets_no_instruction(self):
+        self.long_entries("TASKS.md", "W-", 6)
+        self.assertNotIn("reword", "".join(self.session()))
+
+    def test_the_full_report_lists_every_long_line(self):
+        self.long_entries("projects/p/TASKS.md", "T-", 6)
+        self.assertEqual(self.ws.check()[1].count("characters (limit 300)"), 8)
+
+    def test_checked_entry_outside_done_is_a_warning(self):
         self.ws.tasks("TASKS.md", open_=["- [x] W-3 Finished but left in Open"],
                       done=["- [x] W-1 Fine — done 2026-11-01 — ok"])
         out = self.ws.check()[1]
-        self.assertProblem(out, "TASKS.md:7", "error", "[x]", "Done")
+        self.assertProblem(out, "TASKS.md:7", "warning", "[x]", "Done")
         self.assertEqual(len(out.splitlines()), 1)
 
     def ticket(self, n, marker, extra=""):
@@ -177,12 +222,14 @@ class CheckTasksTest(unittest.TestCase):
         self.ws.tasks("projects/p/TASKS.md", open_=[self.ticket(1, "[status: new] [status: ready]")])
         self.assertProblem(self.ws.check()[1], "projects/p/TASKS.md:7", "error", "one status marker")
 
-    def test_status_written_without_status_prefix_is_an_error(self):
+    def test_old_style_markers_are_ordinary_brackets(self):  # W-126
         self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 A [ready-for-agent] (`docs/t/T-1.md`)",
                                                     "- [ ] T-2 B [merged 91101c3 2026-11-30, Opus; waiting]"])
-        out = self.ws.check()[1]
-        self.assertProblem(out, "projects/p/TASKS.md:7", "error", "[status: ready]")
-        self.assertProblem(out, "projects/p/TASKS.md:8", "error", "[status: merged")
+        self.assertEqual(self.ws.check()[1], "")
+
+    def test_a_bare_marker_name_in_brackets_is_no_marker(self):  # W-126: `[status]` ended the checker in a traceback
+        self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 Show [status], [route] and [spec] in the list"])
+        self.assertEqual(self.ws.check(), (0, "", ""))
 
     def test_other_brackets_and_markers_in_backticks_are_ignored(self):
         self.ws.tasks("TASKS.md",
@@ -195,7 +242,7 @@ class CheckTasksTest(unittest.TestCase):
         self.assertEqual(self.ws.check()[1], "")
 
     def test_problems_come_out_in_line_order(self):
-        self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 A [ready-for-agent]", "  Next: " + "b" * 300])
+        self.ws.tasks("projects/p/TASKS.md", open_=["- [ ] T-1 A [status: bogus]", "  Next: " + "b" * 300])
         out = self.ws.check()[1].splitlines()
         self.assertEqual([l.split(":")[1] for l in out], ["7", "8"])
 
@@ -530,15 +577,6 @@ class ParserInterfaceTest(unittest.TestCase):
             self.assertEqual(tasklib.git_reader(root)(path), "staged\n")
             self.assertEqual(tasklib.git_reader(root, "HEAD")(path), "committed\n")
             self.assertIsNone(tasklib.git_reader(root, "HEAD")(os.path.join(root, "docs", "nope.md")))
-
-
-    def test_legacy_markers_are_parsed_as_data_and_still_reported(self):
-        tf = tasklib.parse_tasks("TASKS.md", text="## Open\n- [ ] T-1 A [ready-for-agent] (`docs/t/T-1.md`)\n"
-                                 "- [ ] T-2 B [merged 91101c3 2026-11-30, Opus; waiting]\n- [ ] T-3 C\n"
-                                 "- [ ] T-4 D [status: ready]\n", config=CONFIG)
-        self.assertEqual([e.legacy for e in tf.entries], ["ready-for-agent", "merged", None, None])
-        self.assertEqual([e.status for e in tf.entries[:3]], [None, None, None])
-        self.assertTrue(tf.entries[0].issues and tf.entries[1].issues)
 
 
     def test_parsing_always_takes_a_config(self):

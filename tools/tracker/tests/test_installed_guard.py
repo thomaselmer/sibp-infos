@@ -69,7 +69,7 @@ class InstalledGuardTest(unittest.TestCase):
         """The guard commands a Claude Code session started in `start` runs: the global one, and the guard entry of
         the Claude Code settings files of `start`, as written there."""
         commands = [self.global_guard]
-        for name in hookfiles.CLAUDE_SETTINGS_FILES:
+        for name in (hookfiles.CLAUDE_SHARED_FILE, hookfiles.CLAUDE_PERSONAL_FILE):
             path = os.path.join(start, name)
             if os.path.exists(path):
                 with open(path, encoding="utf-8") as f:
@@ -93,12 +93,12 @@ class InstalledGuardTest(unittest.TestCase):
         return count
 
     def cases(self):
-        """(name, session start folder, event, expected refusals with CLAUDE_PROJECT_DIR)."""
+        """(name, session start folder, event, expected refusals: every guard of the session judges, W-125)."""
         return [
             ("the global guard's own repository, a new ticket", self.g, claude_spawn("Ticket: W-2", self.g), 1),
-            ("r's own repository, a new ticket", self.r, claude_spawn("Ticket: T-1", self.r), 1),
+            ("r's own repository, a new ticket", self.r, claude_spawn("Ticket: T-1", self.r), 2),
             ("(a) wt session, merge in r", self.wt, bash(f"git -C {self.r} merge side", self.wt), 1),
-            ("(b) r session, merge in wt", self.r, bash(f"git -C {self.wt} merge main", self.r), 1),
+            ("(b) r session, merge in wt", self.r, bash(f"git -C {self.wt} merge main", self.r), 2),
             ("(c) workspace session, project ticket", self.g, claude_spawn("Ticket: p T-1", self.g), 1),
         ]
 
@@ -106,21 +106,17 @@ class InstalledGuardTest(unittest.TestCase):
         self.assertEqual(len(self.session_guards(self.r)), 2)
         self.assertEqual(len(self.session_guards(self.wt)), 1)
 
-    def test_exactly_one_guard_judges_with_the_sessions_project_dir(self):
+    def test_every_guard_of_the_session_judges_with_and_without_the_project_dir(self):
         for name, start, event, expected in self.cases():
-            with self.subTest(name):
-                self.assertEqual(self.judgements(start, event), expected)
-
-    def test_without_the_project_dir_every_case_is_judged(self):
-        for name, start, event, _ in self.cases():
-            with self.subTest(name):
-                self.assertGreaterEqual(self.judgements(start, event, project_dir=False), 1)
+            for project_dir in (True, False):
+                with self.subTest(name, project_dir=project_dir):
+                    self.assertEqual(self.judgements(start, event, project_dir), expected)
 
     def test_the_installed_guard_judges_after_the_shell_moved_to_another_repository(self):
         other = os.path.join(os.path.dirname(self.r), "other")
         os.makedirs(other)
         git(other, "init", "-q")
-        self.assertEqual(self.judgements(self.r, claude_spawn("Ticket: T-1", self.r), cwd=other), 1)
+        self.assertEqual(self.judgements(self.r, claude_spawn("Ticket: T-1", self.r), cwd=other), 2)
 
     def test_without_its_guard_py_the_installed_command_lets_the_call_through_and_says_so(self):
         os.rename(os.path.join(self.r, FOLDER, "guard.py"), os.path.join(self.r, FOLDER, "moved.py"))

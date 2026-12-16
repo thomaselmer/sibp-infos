@@ -9,7 +9,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from helpers import (FOLDER, WORKSPACE_CONFIG, InstallFixture, claude_spawn, codex_spawn, git, hookfiles,  # noqa: E402
+from helpers import (FOLDER, WORKSPACE_CONFIG, InstallFixture, claude_spawn, git, hookfiles,  # noqa: E402
                      run_guard, tasks, write_config, write_file)
 
 
@@ -52,7 +52,7 @@ class OfferedInstallTest(InstallFixture):
         self.assertEqual(self.exclude_lines(), [".claude/settings.local.json", ".codex/config.toml"])
         self.assertEqual((self.status(), self.status(wt)), ("", ""))
 
-    def test_the_global_guard_steps_aside_in_the_installed_checkout_and_judges_a_fresh_worktree(self):
+    def test_the_global_guard_also_judges_in_the_installed_checkout_and_in_a_fresh_worktree(self):
         write_file(self.root, "projects/p/TASKS.md", tasks("- [ ] T-1 Ticket [status: new]"))
         git(self.root, "add", "projects")
         git(self.root, "commit", "-q", "-m", "tasks")
@@ -62,14 +62,8 @@ class OfferedInstallTest(InstallFixture):
         git(self.root, "worktree", "add", "-q", "-b", "side", wt)
         with tempfile.TemporaryDirectory() as other:  # the global guard's own repository, elsewhere
             write_config(other)
-
-            def global_guard(event, start):
-                return run_guard(other, event, start)
-
-            spawn = lambda cwd: claude_spawn("Ticket: p T-1", cwd)  # noqa: E731
-            self.assertEqual(global_guard(spawn(self.root), self.root), "")
-            self.assertIn("T-1", global_guard(spawn(wt), wt))
-            self.assertIn("T-1", global_guard(codex_spawn({"message": "Ticket: p T-1"}, self.root), None))
+            for cwd in (self.root, wt):
+                self.assertIn("T-1", run_guard(other, claude_spawn("Ticket: p T-1", cwd)))
 
     def test_an_entry_of_an_install_before_absolute_paths_is_replaced_not_duplicated(self):
         old = f'python3 "$(git rev-parse --show-toplevel)/{FOLDER}/guard.py" --tool claude'
@@ -80,15 +74,6 @@ class OfferedInstallTest(InstallFixture):
         groups = json.loads(self.read(".claude/settings.local.json"))["hooks"]["PreToolUse"]
         commands = [h["command"] for g in groups for h in g["hooks"]]
         self.assertEqual(commands, [hookfiles.guard_command(FOLDER, hookfiles.CLAUDE, self.root)])
-
-    def test_the_offered_guard_entry_counts_as_installed_and_a_foreign_guard_does_not(self):
-        self.assertEqual(self.install().returncode, 0)
-        self.assertTrue(hookfiles.guard_installed(self.root))
-        foreign = os.path.join(os.path.dirname(self.root), "foreign")
-        command = 'python3 "/opt/x/guard.py" --tool claude'
-        write_file(foreign, ".claude/settings.local.json", json.dumps({"hooks": {"PreToolUse": [
-            {"matcher": "Bash", "hooks": [{"type": "command", "command": command}]}]}}))
-        self.assertFalse(hookfiles.guard_installed(foreign))
 
     def test_a_repository_path_that_would_break_the_absolute_command_is_refused(self):
         odd = os.path.join(os.path.dirname(self.root), "a$b")

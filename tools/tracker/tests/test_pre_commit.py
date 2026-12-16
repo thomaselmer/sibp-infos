@@ -171,13 +171,6 @@ class PreCommitTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIn("not grilled", out)
 
-    def test_legacy_ready_for_agent_to_ready_with_ungrilled_spec_is_refused(self):
-        self.commit_tasks("- [ ] W-1 Task — Spec: W-91 [ready-for-agent]")
-        self.stage_tasks("- [ ] W-1 Task — Spec: W-91 [status: ready]")
-        code, out = self.repo.pre_commit()
-        self.assertNotEqual(code, 0)
-        self.assertIn("not grilled", out)
-
     def test_new_entry_straight_to_ready_with_ungrilled_spec_is_refused(self):
         self.commit_tasks("- [ ] W-1 Task")
         self.stage_tasks("- [ ] W-1 Task", "- [ ] W-2 New — Spec: W-91 [status: ready]")
@@ -193,10 +186,12 @@ class PreCommitTest(unittest.TestCase):
         self.assertIn("duplicate ID W-1", out)
         self.assertIn("unknown status word", out)
 
-    def test_long_line_is_refused(self):
+    def test_long_lines_many_done_entries_and_a_checked_open_entry_pass(self):  # W-127: warnings, no refusal
         self.commit_tasks("- [ ] W-1 Task")
-        self.stage_tasks("- [ ] W-1 Task " + "x" * 300)
-        self.assertNotEqual(self.repo.pre_commit()[0], 0)
+        done = "".join(f"- [x] W-{n} Old — done 2026-11-01 — ok\n" for n in range(10, 21))
+        self.repo.write("TASKS.md", tasks("- [ ] W-1 Task " + "x" * 300, "- [x] W-2 Left in Open") + done)
+        self.repo.stage()
+        self.assertEqual(self.repo.pre_commit(), (0, ""))
 
     def test_bad_override_is_refused(self):
         self.commit_tasks("- [ ] W-1 Task")
@@ -280,13 +275,6 @@ class PreCommitTest(unittest.TestCase):
     def test_no_marker_straight_to_reviewed_is_gated(self):
         self.commit_tasks("- [ ] W-1 Task — Spec: W-91")
         self.stage_tasks("- [ ] W-1 Task — Spec: W-91 [status: reviewed docs/R.md 2026-11-30]")
-        code, out = self.repo.pre_commit()
-        self.assertNotEqual(code, 0)
-        self.assertIn("not grilled", out)
-
-    def test_legacy_merged_to_merged_with_ungrilled_spec_is_refused(self):
-        self.commit_tasks("- [ ] W-1 Task — Spec: W-91 [merged]")
-        self.stage_tasks("- [ ] W-1 Task — Spec: W-91 [status: merged abc1234 b 2026-11-30]")
         code, out = self.repo.pre_commit()
         self.assertNotEqual(code, 0)
         self.assertIn("not grilled", out)

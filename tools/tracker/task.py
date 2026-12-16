@@ -4,9 +4,12 @@
 Usage:
     task.py [--root <repo>] [--project <name>] <command> ...
     add <prefix> "<text>" [--section <name>] [--line "<text>"]...   new entry `- [ ] <next ID> <text>` at the end of
-                    a section (default Open); the next ID follows the highest of the file and its Done history
+                    a section (default Open); the next ID follows the highest of the file and its Done history;
+                    a marker inside double quotes is put into backticks, here and in `line`, `reword` and
+                    `close` (W-122); a `[spec: …]` marker of `grilled`, `specced` or `ticketed` is
+                    refused: `spec` sets it
     status <id> <word> [<evidence>...]      set `[status: <word> <evidence>]` (replaced in place, else right after
-                    the title)
+                    the title); empty words are dropped, here and in `spec`
     spec <id> <word> [<evidence>...] [--doc <spec>]   set a spec entry's `[spec: <word> <evidence>]` (W-112);
                     grilled, specced and ticketed need `--doc`: the spec (path from the root of the checkout task.py
                     is run from), a path the entry shows, whose grilling records must hold there
@@ -15,6 +18,9 @@ Usage:
                     ` — started <today>`, its done blockers taken out of `Blocked by`; a spec ticket (status marker)
                     needs its route, a plain task takes none
     line <id> "<text>"                      append an indented line; a `Next:` line replaces the entry's old one
+    reword <id> "<start>" "<text>"          replace the one line that begins with <start> (several or none: refused);
+                    on the title line only the title text; markers, document link, `Blocked by`, `Spec:` and dates
+                    stay (a document link inside the title text must be repeated)
     block <id> <blocker>...                 add to the entry's `Blocked by:` list (or start one)
     unblock <id> <blocker>...               take out of it (an emptied list dropped)
     move <id> <section>                     move an open entry to the end of a section (Blocked and back; into In
@@ -28,9 +34,10 @@ close  turns each named entry into `- [x] <id> <title> — done <today> — <out
        Done entries untouched; W-99). It reads each file once, refuses when one changed before it writes, writes
        `TASKS_Done.md` before `TASKS.md` and replaces each file atomically.
 Every change keeps today's checker rules: it is refused when it brings in a problem the pre-commit check refuses
-(tasklib.check_change: forward-only status, claim and close rules, line length, IDs); problems the file had before
-do not refuse it. Every check runs before the first write: a refusal leaves the files, the index and the branch
-unchanged. A second task.py waits for the first (a lock in the tracker folder's git folder, LOCK_WAIT seconds).
+(tasklib.check_change: forward-only status, claim and close rules, IDs); problems the file had before do not refuse
+it. A line over 300 characters is saved with a `warning:` line, for the entries the command touches only (W-127).
+Every check runs before the first write: a refusal leaves the files, the index and the branch unchanged. A second
+task.py waits for the first (a lock in the tracker folder's git folder, LOCK_WAIT seconds).
 
 Tracker folder (W-107, W-110): every command works on the task files of the repository's worktree on branch
 `tracker`, from any checkout, and commits its change there at once (one commit per change; the commit skips the
@@ -66,9 +73,9 @@ from typing import Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tasklib  # noqa: E402
-from tasklib import DONE_HISTORY, DONE_SECTION, MAX_DONE, MAX_LINE, parse_tasks, read_file  # noqa: E402
+from tasklib import DONE_HISTORY, DONE_SECTION, MAX_DONE, MAX_LINE, long_lines, parse_tasks, read_file  # noqa: E402
 
-STARTED_RE = re.compile(r"\s+—\s+started\s+\d{4}-\d{2}-\d{2}\s*$")
+STARTED_AT_RE = re.compile(r"—\s+started\s+\d{4}-\d{2}-\d{2}")
 HISTORY_INTRO = (f"Done entries moved out of `TASKS.md` once it holds more than {MAX_DONE}, newest first (W-56). "
                  "History only: read it when\nneeded, not at session start.\n")
 
@@ -93,7 +100,7 @@ class FileChange:
     history_read: Optional[str]
     text: str
     history: Optional[str]          # None: the history stays as it is
-    closed: list = field(default_factory=list)      # the IDs closed, in order
+    touched: list = field(default_factory=list)     # the IDs of the entries added, changed or closed, in order
     messages: list = field(default_factory=list)
 
 
@@ -138,9 +145,18 @@ def section_start(lines, section):
 
 # --- close -------------------------------------------------------------------------------------------------------
 
+def started_at(text):
+    """The match of the last ` — started <date>` of a title line outside backticks, or None: markers and a
+    `Blocked by:` list may stand behind it."""
+    return next(iter(reversed(list(tasklib.outside_ticks(text, STARTED_AT_RE.finditer(text))))), None)
+
+
 def done_line(title_line, outcome):
     """The done line of an entry's title line."""
-    rest = STARTED_RE.sub("", tasklib.ENTRY_RE.match(title_line.rstrip("\n")).group("rest"))
+    rest = tasklib.ENTRY_RE.match(title_line.rstrip("\n")).group("rest")
+    started = started_at(rest)
+    if started:
+        rest = (rest[:started.start()].rstrip() + rest[started.end():]).rstrip()
     return f"- [x] {rest} — done {datetime.date.today().isoformat()} — {outcome}\n"
 
 
@@ -173,11 +189,8 @@ def close_file(config, tasks_file, text, closes):
         if tasklib.is_done(entry):
             raise Refusal(f"{tid} is already done ({shown}:{entry.line})")
         head = done_line(entry.lines[0][1], outcome)
-        if len(head) - 1 > MAX_LINE:
-            raise Refusal(f"{tid}: the done line has {len(head) - 1} characters (limit {MAX_LINE}); "
-                          f"shorten the outcome")
         closing.append((entry, head))
-        change.closed.append(tid)
+        change.touched.append(tid)
         change.messages.append(f"closed {tid} in {shown}")
     blocks = {e.id: take_block(lines, e) for e, _ in sorted(closing, key=lambda c: c[0].line, reverse=True)}
     top = section_start(lines, DONE_SECTION)
@@ -185,7 +198,7 @@ def close_file(config, tasks_file, text, closes):
     overflow = [e for e in entries_of(path, lines, config) if e.section == DONE_SECTION][MAX_DONE:]
     taken = [take_block(lines, e) for e in reversed(overflow)]     # last first, so earlier line numbers hold
     moved = [line for block in reversed(taken) for line in block]
-    clear_blocked_by(config, path, lines, change)
+    clear_blocked_by(config, path, lines, change, [tid for tid, _ in closes])
     change.text = "".join(lines)
     if overflow:
         history = lines_of(change.history_read or new_history(config, path))
@@ -225,10 +238,9 @@ def drop_from_blocked_by(lines, line_numbers, ids):
             del lines[no - 1]
 
 
-def clear_blocked_by(config, path, lines, change):
-    """Take the IDs `change.closed` out of the `Blocked by` lists of the open entries in `lines` (W-99)."""
-    closed = set(change.closed)
-    cleared_from = {tid: {} for tid in change.closed}   # closed ID -> entry IDs whose list held it (ordered dict)
+def clear_blocked_by(config, path, lines, change, closed):
+    """Take the IDs `closed` out of the `Blocked by` lists of the open entries in `lines` (W-99)."""
+    cleared_from = {tid: {} for tid in closed}   # closed ID -> entry IDs whose list held it (ordered dict)
     edits = []                                          # line numbers of lists that hold a closed ID
     for entry in entries_of(path, lines, config):
         if tasklib.is_done(entry):
@@ -282,13 +294,17 @@ def move_entry(config, path, lines, tid, section):
     lines[at:at] = block
 
 
+def refuse_done(config, tf, entry):
+    if tasklib.is_done(entry):
+        raise Refusal(f"{entry.id} is done ({config.shown(tf.path)}:{entry.line})")
+
+
 def claim(config, tid, route, project):
     """Move an open entry to the end of In progress with ` — started <today>`, its done blockers taken out of its
     `Blocked by` (claim rule) and, for a spec ticket, its route marker."""
     def edit(lines, entry, tf):
         shown = f"{config.shown(tf.path)}:{entry.line}"
-        if tasklib.is_done(entry):
-            raise Refusal(f"{tid} is done ({shown})")
+        refuse_done(config, tf, entry)
         if entry.section == tasklib.IN_PROGRESS:
             raise Refusal(f"{tid} is already In progress ({shown})")
         if entry.status is not None and route is None:
@@ -301,9 +317,11 @@ def claim(config, tid, route, project):
         drop_from_blocked_by(lines, [no for no, item in tasklib.blocked_by_items(entry) if item in done], done)
         title = lines[entry.line - 1].rstrip("\n")
         if route is not None:
-            title = set_marker(title, "route", f"[route: {route}]", after="status")
-        if not STARTED_RE.search(title):
-            title += f" — started {datetime.date.today().isoformat()}"
+            title = set_marker(config, tid, title, "route", f"[route: {route}]", after="status")
+        if not started_at(title):
+            blocked = tasklib.split_blocked_by(title)      # the list runs to the end of the line: the date before it
+            at = len(TRAILING_SEP_RE.sub("", title[:blocked[0].start()])) if blocked else len(title)
+            title = f"{title[:at]} — started {datetime.date.today().isoformat()}{title[at:]}"
         lines[entry.line - 1] = title + "\n"
         move_entry(config, tf.path, lines, tid, tasklib.IN_PROGRESS)
 
@@ -316,14 +334,44 @@ NEXT = "Next:"
 
 def one_line_text(text, what):
     """`text` stripped; refused when it is empty or holds a line break."""
-    if not text.strip() or "\n" in text or "\r" in text:
+    if len(text.strip().splitlines()) != 1 or "\n" in text or "\r" in text:   # splitlines: how task files are read
         raise Refusal(f"{what} must be one non-empty line")
     return text.strip()
 
 
+QUOTED_RE = re.compile(r'(?<!\w)"[^"]*"')     # not opened by an inch mark (`5"`)
+
+
+def entry_text(text, what):
+    """quoted_markers_ticked, refused when a `[spec: …]` marker left in it needs the grilling-record check: only
+    `task.py spec` runs that check (W-126 review P4a)."""
+    text = quoted_markers_ticked(text, what)
+    for m, head, value in tasklib.markers(text):
+        if head == "spec" and (value.split() or [""])[0].lower() in tasklib.GRILLED_WORDS:
+            raise Refusal(f"{what} holds {m.group(0)}: only `task.py spec <id> <word> <evidence> --doc <spec>` sets "
+                          f"that marker, it checks the spec's grilling records")
+    return text
+
+
+def quoted_markers_ticked(text, what):
+    """one_line_text with every marker that stands inside double quotes put into backticks: it is quoted, not meant
+    for this entry (W-122). A marker outside quotes stays and counts; with an odd number of quotes nothing is changed,
+    since a stray one could make a real marker look quoted."""
+    text = one_line_text(text, what)
+    found = [m for m, _, _ in tasklib.markers(text)]
+    plain = text            # without the quotes inside backticks and inside markers (an override's words)
+    for start, end in tasklib.tick_spans(text) + [m.span() for m in found]:
+        plain = plain[:start] + plain[start:end].replace('"', " ") + plain[end:]
+    quoted = [q.span() for q in QUOTED_RE.finditer(plain)] if plain.count('"') % 2 == 0 else []
+    for m in reversed(found):
+        if any(a < m.start() < b for a, b in quoted):
+            text = f"{text[:m.start()]}`{m.group(0)}`{text[m.end():]}"
+    return text
+
+
 def add_line(config, tid, text, project):
     """Append `  <text>` to the entry; a `Next:` line replaces the entry's earlier `Next:` lines (one per entry)."""
-    text = one_line_text(text, "the line")
+    text = entry_text(text, "the line")
 
     def edit(lines, entry, tf):
         at = block_end(entry)
@@ -338,9 +386,110 @@ def add_line(config, tid, text, project):
     return apply(config, [change], f"line {tid}")
 
 
+# What ends the title text of a title line, besides a marker and a `Blocked by:` or `Spec:` reference.
+DOC_LINK_RE = re.compile(r"\(`[^`]*\.md(?:#[^`]*)?`")
+DOC_PATH_RE = re.compile(r"`[^`]*\.md(?:#[^`]*)?`|\]\([^()]*\)")     # a document link anywhere in a line
+
+
+def spec_refs(config, text):
+    """The matches of every `Spec: <ID>` of a line."""
+    return list(tasklib.outside_ticks(text, tasklib.rules(config).spec_ref_re.finditer(text)))
+
+
+def title_text_span(config, tid, text):
+    """(start, end) of the title text of `text`, the title line of the entry `tid`: after the ID and markers right
+    behind it, up to the next marker, document link in brackets, `Spec:` reference, `Blocked by:` list or
+    `— started <date>` (its separator not included), else the whole rest."""
+    def skip_space(at):
+        return at + len(text[at:]) - len(text[at:].lstrip())
+
+    start = skip_space(tasklib.ENTRY_RE.match(text).start("rest") + len(tid))
+    ends = []
+    for m, _, _ in tasklib.markers(text):
+        if m.start() == start:
+            start = skip_space(m.end())
+        else:
+            ends.append(m.start())
+    ends += [m.start() for m in spec_refs(config, text)]
+    ends += [m.start() for regex in (DOC_LINK_RE, STARTED_AT_RE)
+             for m in tasklib.outside_ticks(text, regex.finditer(text, start))]
+    blocked = tasklib.split_blocked_by(text)
+    if blocked:
+        ends.append(blocked[0].start())
+    return start, max(start, len(TRAILING_SEP_RE.sub("", text[:min(ends, default=len(text))])))
+
+
+def tracker_parts(config, text):
+    """What the tracker reads from a line: its markers, its `Blocked by:` list, its `Spec:` references."""
+    return ([m.group(0) for m, _, _ in tasklib.markers(text)], (tasklib.split_blocked_by(text) or (None, []))[1],
+            [m.group("id") for m in spec_refs(config, text)])
+
+
+def new_title_line(config, entry, text):
+    """The entry's title line with its title text replaced by `text` (a leading checkbox and ID in it dropped).
+    Refused when a document link would be lost or a part that stays be written twice."""
+    title = entry.lines[0][1]
+    begin, end = title_text_span(config, entry.id, title)
+    text = re.sub(rf"^(?:- \[ \] )?(?:{re.escape(entry.id)}(?::|(?!\S)))?\s*", "", text)
+    if not text:
+        raise Refusal("the new text holds no title text")
+    new = title[:begin] + text + title[end:]
+    if STARTED_AT_RE.search(text):
+        raise Refusal(f"{entry.id}: leave `— started <date>` out of the new text; that of the title line stays")
+    old_links, new_links = DOC_PATH_RE.findall(title), DOC_PATH_RE.findall(new)
+    lost = [link for link in old_links if link not in new_links]
+    twice = [link for link in new_links if new_links.count(link) > max(1, old_links.count(link))]
+    if lost or twice:
+        kept = DOC_PATH_RE.findall(title[end:])
+        raise Refusal(f"{entry.id}: a document link of the title line is {'lost' if lost else 'written twice'}: "
+                      f"{', '.join(dict.fromkeys(lost or twice))}; repeat the links of the title text, leave out "
+                      f"those behind it ({', '.join(kept) or 'none'})")
+    return new
+
+
+def reword(config, tid, start, text, project):
+    """Replace the one line of the entry that begins with `start` by `text`; on the title line only the title text
+    (title_text_span). `start` is compared without the line's indentation, on the title line also without the
+    checkbox and the ID. The line keeps what the tracker reads from it (tracker_parts): those have their own commands
+    and checks (W-127)."""
+    start = one_line_text(start, "the beginning of the line")
+    text = quoted_markers_ticked(text, "the new text")
+
+    def edit(lines, entry, tf):
+        shown = config.shown(tf.path)
+        refuse_done(config, tf, entry)
+        title_no, title = entry.lines[0]
+        begins = [title, title[tasklib.ENTRY_RE.match(title).start("rest"):],
+                  title[title_text_span(config, tid, title)[0]:]]
+        found = [(title_no, title)] if any(b.startswith(start) for b in begins) else []
+        found += [(no, old) for no, old in entry.lines[1:] if old.strip().startswith(start)]
+        if len(found) != 1:
+            many = f"{len(found)} lines of {tid} begin ({shown}:{', '.join(str(no) for no, _ in found)})"
+            raise Refusal(f"{many if found else f'no line of {tid} begins'} with '{start}'; name exactly one by its "
+                          f"beginning")
+        no, old = found[0]
+        if no == title_no:
+            new = new_title_line(config, entry, text)
+        else:
+            new = old[:len(old) - len(old.lstrip())] + text
+        if new == old:
+            raise Refusal(f"{tid}: the line already reads so")
+        if tracker_parts(config, new) != tracker_parts(config, old):
+            raise Refusal(f"{tid}: the markers, `{tasklib.BLOCKED_BY}:` list and `Spec:` reference of a line stay as "
+                          f"they are in `reword`; leave those of the title line out of the new text, repeat those of "
+                          f"an indented line, and change them with `status`, `spec`, `block` or `unblock`")
+        lines[no - 1] = new + "\n"
+
+    change = edit_entry(config, TaskFiles(config), tid, project, edit, f"reworded a line of {tid}")
+    return apply(config, [change], f"reword {tid}")
+
+
 def block(config, tid, blockers, project):
     """Add `blockers` to the entry's first `Blocked by:` list, or start one on a new indented line."""
+    blockers = [one_line_text(b, "a blocker") for b in blockers]
+
     def edit(lines, entry, tf):
+        refuse_done(config, tf, entry)
         listed = [item for _, item in tasklib.blocked_by_items(entry)]
         again = [b for b in blockers if b in listed]
         if again:
@@ -379,9 +528,8 @@ def move(config, tid, section, project):
         raise Refusal(f"an entry reaches {tasklib.DONE_SECTION} only through `task.py close`")
 
     def edit(lines, entry, tf):
-        if tasklib.is_done(entry):
-            raise Refusal(f"{tid} is done ({config.shown(tf.path)}:{entry.line})")
-        if section == tasklib.IN_PROGRESS and not STARTED_RE.search(entry.lines[0][1]):
+        refuse_done(config, tf, entry)
+        if section == tasklib.IN_PROGRESS and not started_at(entry.lines[0][1]):
             raise Refusal(f"{tid} was never claimed: use `task.py claim {tid}`")
         if entry.section == section:
             raise Refusal(f"{tid} is already under {section}")
@@ -399,8 +547,8 @@ def add(config, prefix, text, section, extra, project):
         raise Refusal(f"a new entry cannot start under {tasklib.DONE_SECTION}: add it, then `task.py close` it")
     if section == tasklib.IN_PROGRESS:
         raise Refusal(f"a new entry cannot start under {tasklib.IN_PROGRESS}: add it, then `task.py claim` it")
-    text = one_line_text(text, "the entry text")
-    extra = [one_line_text(line, "a line") for line in extra]
+    text = entry_text(text, "the entry text")
+    extra = [entry_text(line, "a line") for line in extra]
     rows = [row for row in config.task_files if row.prefix == prefix]
     if not rows:
         raise Refusal(f"no task file of {config.name} carries the prefix {prefix} (prefixes: "
@@ -421,7 +569,7 @@ def add(config, prefix, text, section, extra, project):
     lines = lines_of(text_read)
     at = section_end(config, path, lines, section)
     lines[at:at] = [f"- [ ] {tid} {text}\n"] + [f"  {line}\n" for line in extra]
-    change = FileChange(path, history_path, text_read, history_read, "".join(lines), None,
+    change = FileChange(path, history_path, text_read, history_read, "".join(lines), None, [tid],
                         messages=[f"added {tid} in {config.shown(path)}"])
     return apply(config, [change], f"add {tid}")
 
@@ -555,11 +703,20 @@ def check_rules(config, changes):
 
 def apply(config, changes, subject):
     """Check the changes against the rules, then commit them in the tracker folder; every check runs before the
-    first write. Returns the messages."""
+    first write. Returns the messages and the warnings about long lines (not part of the commit message)."""
     check_rules(config, changes)
     messages = [m for c in changes for m in c.messages]
     commit_changes(config, changes, subject, messages)
-    return messages
+    return messages + long_line_warnings(config, changes)
+
+
+def long_line_warnings(config, changes):
+    """One message per line over MAX_LINE in the entries the changes touched: saved all the same, so the agent does
+    not retry; session start asks for shortening once there are many (check_tasks.py, W-127)."""
+    return [f"warning: {e.id}: the line at {config.shown(c.path)}:{no} has {length} characters (limit {MAX_LINE}); "
+            f"it is saved, nothing to repeat"
+            for c in changes for e in parse_tasks(c.path, c.text, config=config).entries if e.id in c.touched
+            for no, length in long_lines(e)]
 
 
 def close(config, closes, project):
@@ -570,37 +727,21 @@ def close(config, closes, project):
 
 # --- entry edits -------------------------------------------------------------------------------------------------
 
-def tick_spans(text):
-    return [m.span() for m in re.finditer(r"`[^`]*`", text)]
 
 
-def outside_ticks(text, matches):
-    """The first of `matches` that does not start inside a backtick span, or None."""
-    ticks = tick_spans(text)
-    return next((m for m in matches if not any(a <= m.start() < b for a, b in ticks)), None)
+def find_marker(text, head):
+    """The match of the first `[<head>: …]` marker of a line, or None."""
+    return next((m for m, h, _ in tasklib.markers(text) if h == head), None)
 
 
-TITLE_END_RE = re.compile(r" (?=\[|\(`| — )")
-
-
-def marker_re(head):
-    return re.compile(rf"\[\s*{head}\s*:[^\[\]]*\]", re.IGNORECASE)
-
-
-def set_marker(text, head, marker, after=None):
-    """`text` (an entry's title line, no newline) with its `[<head>: …]` marker replaced by `marker`; without one
-    `marker` goes right after the `[<after>: …]` marker, else right after the title (before the first other marker,
-    backticked link or " — ")."""
-    found = outside_ticks(text, marker_re(head).finditer(text))
+def set_marker(config, tid, text, head, marker, after=None):
+    """`text` (the title line of the entry `tid`, no newline) with its `[<head>: …]` marker replaced by `marker`;
+    without one `marker` goes right after the `[<after>: …]` marker, else right after the title (title_text_span)."""
+    found = find_marker(text, head)
     if found:
         return text[:found.start()] + marker + text[found.end():]
-    anchor = outside_ticks(text, marker_re(after).finditer(text)) if after else None
-    if anchor:
-        at = anchor.end()
-    else:
-        start = len(tasklib.ENTRY_RE.match(text).group(0)) - len(tasklib.ENTRY_RE.match(text).group("rest"))
-        title_end = outside_ticks(text, (m for m in TITLE_END_RE.finditer(text, start)))
-        at = title_end.start() if title_end else len(text)
+    anchor = find_marker(text, after) if after else None
+    at = anchor.end() if anchor else title_text_span(config, tid, text)[1]
     return f"{text[:at]} {marker}{text[at:]}"
 
 
@@ -614,19 +755,30 @@ def edit_entry(config, files, tid, project, edit, message):
     text = files.texts[tf.path]
     lines = lines_of(text)
     edit(lines, found[0], tf)
+    if "".join(lines) == text:
+        raise Refusal(f"{tid}: nothing to change, the entry already reads so")
     history_path = tasklib.done_history_path(tf.path)
-    return FileChange(tf.path, history_path, text, read_file(history_path), "".join(lines), None,
+    return FileChange(tf.path, history_path, text, read_file(history_path), "".join(lines), None, [tid],
                       messages=[f"{message} in {config.shown(tf.path)}"])
 
 
+def marker_of(head, word, evidence):
+    """(word, marker) of the arguments `word` and `evidence`: `[<head>: <word> <evidence>]` with its words one space
+    apart, so an empty argument leaves nothing behind (W-122), and the word as a reader of the marker finds it. Square
+    brackets are refused: they could end this marker and start another one that no check has seen."""
+    text = one_line(" ".join([word, *evidence]))
+    if "[" in text or "]" in text:
+        raise Refusal(f"the words of a {head} marker hold no square brackets: {text}")
+    return text.split(" ", 1)[0], f"[{head}: {text}]"
+
+
 def set_status(config, tid, word, evidence, project):
-    marker = f"[status: {' '.join([word, *evidence])}]"
+    word, marker = marker_of("status", word, evidence)
 
     def edit(lines, entry, tf):
-        if tasklib.is_done(entry):
-            raise Refusal(f"{tid} is done ({config.shown(tf.path)}:{entry.line})")
+        refuse_done(config, tf, entry)
         no = entry.status.line if entry.status else entry.line
-        lines[no - 1] = set_marker(lines[no - 1].rstrip("\n"), "status", marker) + "\n"
+        lines[no - 1] = set_marker(config, tid, lines[no - 1].rstrip("\n"), "status", marker) + "\n"
 
     change = edit_entry(config, TaskFiles(config), tid, project, edit, f"set {tid} to {marker}")
     return apply(config, [change], f"status {tid} {word}")
@@ -636,15 +788,15 @@ def set_spec(config, tid, word, evidence, doc, project):
     """Set the `[spec: <word> <evidence>]` marker of a spec's entry (W-112). For grilled, specced and ticketed the
     spec `doc` (a path from the root of the checkout task.py is run from) and its grilling records must hold there
     (grilling.check_spec); the marker's own shape is checked with the other rules."""
-    marker = f"[spec: {' '.join([word, *evidence])}]"
+    word, marker = marker_of("spec", word, evidence)
 
     def edit(lines, entry, tf):
-        if tasklib.is_done(entry):
-            raise Refusal(f"{tid} is done ({config.shown(tf.path)}:{entry.line})")
+        refuse_done(config, tf, entry)
         if word.lower() in tasklib.GRILLED_WORDS:
             check_spec_doc(config, tf, entry, word, doc)
         no = entry.spec.line if entry.spec else entry.line
-        lines[no - 1] = set_marker(lines[no - 1].rstrip("\n"), "spec", marker, after="status") + "\n"
+        title = lines[no - 1].rstrip("\n")
+        lines[no - 1] = set_marker(config, tid, title, "spec", marker, after="status") + "\n"
 
     change = edit_entry(config, TaskFiles(config), tid, project, edit, f"set {tid} to {marker}")
     return apply(config, [change], f"spec {tid} {word}")
@@ -876,7 +1028,7 @@ def command(config, args):
 
 def run_close(config, args):
     closes = [(args.id, args.outcome)] + [tuple(a) for a in args.also]
-    return close(config, [(tid, one_line_text(outcome, f"{tid}: the outcome")) for tid, outcome in closes],
+    return close(config, [(tid, entry_text(outcome, f"{tid}: the outcome")) for tid, outcome in closes],
                  args.project)
 
 
@@ -918,6 +1070,10 @@ def main(argv=None):
     p_line = command_parser("line", "append an indented line; a Next: line replaces the old one",
                             lambda c, a: add_line(c, a.id, a.text, a.project))
     p_line.add_argument("text")
+    p_reword = command_parser("reword", "replace the one line that begins with a text (title line: its title text)",
+                              lambda c, a: reword(c, a.id, a.start, a.text, a.project))
+    p_reword.add_argument("start")
+    p_reword.add_argument("text")
     for name, what, handler in (("block", "add to", block), ("unblock", "take out of", unblock)):
         p_block = command_parser(name, f"{what} the entry's Blocked by: list",
                                  lambda c, a, handler=handler: handler(c, a.id, a.blockers, a.project))
@@ -936,6 +1092,8 @@ def main(argv=None):
     if args.project is not None:
         args.project = args.project.strip("/")     # `projects/p/` typed as `p/`
     try:
+        if any("\udc80" <= c <= "\udcff" for a in (sys.argv[1:] if argv is None else argv) for c in a):
+            raise Refusal("an argument holds bytes that are not UTF-8")
         root = args.root or default_root()
         if root is None:
             raise Refusal(f"no {tasklib.CONFIG_FILE} above {os.getcwd()}; pass --root")

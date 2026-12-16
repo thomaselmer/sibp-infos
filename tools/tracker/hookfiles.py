@@ -2,9 +2,7 @@
 """Hook entries in Claude Code `settings.json`, Codex `config.toml` and a git pre-commit hook.
 
 One implementation for `install.py` (the repository's files) and for user-level installs that call it from outside.
-It also names what the repository install writes (TOP, the settings files, `install_marker`), and `guard_installed`
-tells `guard.py` whether a checkout has that install's guard entry (then the guard steps aside in a session started
-in that checkout).
+It also names what the repository install writes (TOP, the settings files, `install_marker`).
 An entry is found by a regex <marker> on its command, so a differently quoted or moved command is updated, not
 duplicated; an existing entry gets the current matcher and command. A file is written only when something changed.
 
@@ -20,7 +18,6 @@ install of `scripts/skills.sh install-hooks`).
 Exit codes: 0 done; 1 a file cannot be read (nothing written); 2 wrong usage.
 """
 import json
-import os
 import re
 import sys
 
@@ -40,7 +37,6 @@ MATCHERS = {"guard": {CLAUDE: "Agent|Workflow|Bash|Edit|Write|NotebookEdit", COD
 # of older installs and the call a person adds to a pre-commit hook by hand (`install.py`).
 TOP = "$(git rev-parse --show-toplevel)"
 CLAUDE_SHARED_FILE, CLAUDE_PERSONAL_FILE = ".claude/settings.json", ".claude/settings.local.json"
-CLAUDE_SETTINGS_FILES = (CLAUDE_SHARED_FILE, CLAUDE_PERSONAL_FILE)
 CODEX_CONFIG_FILE = ".codex/config.toml"
 
 
@@ -61,8 +57,8 @@ GUARD_MARKER = install_marker("guard.py")  # also finds the command of an instal
 
 def guard_command(folder, tool, top=None):
     """The guard's hook command of the repository install in the settings file of `tool` (`run_if_present`): the
-    tracker folder <folder> in the session's repository, or below `top` (the offered install), and `--tool <tool>`,
-    so the guard knows the session's tool without inferring it."""
+    tracker folder <folder> in the session's repository, or below `top` (the offered install). The guard ignores
+    `--tool <tool>` (W-125); it stays so that no installed command changes (Codex asks to trust a changed hook)."""
     return run_if_present(f"{folder}/guard.py", f"--tool {tool}", "the command is not guarded", top)
 
 
@@ -223,24 +219,6 @@ def upsert_codex(text, event, matcher, marker, command, comment, name="config.to
         new_text, status = "\n".join(new) + "\n", "updated"
     parse_toml(new_text, name, "would no longer be valid TOML after the update; nothing written")
     return new_text, status
-
-
-def has_claude_entry(path, event, marker):
-    """True when the Claude Code settings file at `path` holds an `<event>` hook whose command matches <marker>. A
-    file that is missing or cannot be read holds none."""
-    try:
-        text = read(path)
-        groups = (json.loads(text) if text.strip() else {}).get("hooks", {}).get(event, [])
-        return bool(claude_entries(groups, marker))
-    except (ValueError, AttributeError, TypeError, OSError):
-        return False
-
-
-def guard_installed(top):
-    """True when the checkout at `top` has the install's guard entry in a Claude Code settings file (shared or
-    personal). Reads at most these files. Only Claude Code names the checkout a session started in, so only its
-    settings decide whether a repository's guard runs in a session."""
-    return any(has_claude_entry(os.path.join(top, name), "PreToolUse", GUARD_MARKER) for name in CLAUDE_SETTINGS_FILES)
 
 
 def updated_text(tool, path, entries):

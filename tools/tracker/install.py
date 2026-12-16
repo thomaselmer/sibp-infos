@@ -24,8 +24,8 @@ absolute path. Neither follows a command that moved the shell to another folder.
 the repository's tracker folder (its worktree on branch `tracker`, W-114) with `--root <repository>`, when that
 folder holds the script; a hook whose script is found in neither place says so on stderr and lets the call through.
 This folder must lie inside the repository or its tracker folder (a fresh clone installs from there). The guard's
-command names the tool of its settings file (`--tool claude` or `--tool codex`); an entry of an older install without
-it is replaced, not duplicated.
+command names the tool of its settings file (`--tool claude` or `--tool codex`), which the guard ignores (W-125); an
+entry of an older install without it is replaced, not duplicated.
 Exit codes: 0 done (also when the pre-commit hook was left alone); 1 could not install, nothing written for a
 settings file that cannot be read; 2 wrong usage.
 """
