@@ -67,6 +67,9 @@ This file states the rules for agents completely. Decisions with background are 
   show the person all included work and coupled changes before they approve the push.
 - A push of `andreas` in the submodule deploys to dev (`.github/workflows/deploy-dev.yaml`): push it only when the
   person says so.
+- Finished work stays on its own branch until the person approves the push of `andreas` in the submodule; then
+  fast-forward or merge and push in one go. The approval names the commit range; when the range has grown since, show
+  it again. Tell other sessions working on `andreas` before moving it.
 
 ## Architecture
 - Modular monolith: one Python codebase, run as the processes `api`, `orchestrator` and `worker`; modules use
@@ -154,6 +157,11 @@ the task entry.
   product users need it. Settle the product-versus-side-tool boundary with the person before ticketing.
 - Before a deployment-triggering push, run `scripts/checks.sh` in the source submodule: the deployment workflow's
   checks, without the host's `.env`, on test services of their own.
+- Before asking to push a visible UI change, look at screenshots of every changed state on the local e2e stack
+  (`frontend/e2e/stack.sh`, made-up data) at 1280 and 390 px, menus open, and say in the question that you did. In a
+  code review, a UI change not seen in a browser is an open finding.
+- Before building a control with several states, grill a state table (each state, how it looks, what leads out of it,
+  the way back) and show it as a clickable prototype (`prototype`).
 
 ### Project skills
 

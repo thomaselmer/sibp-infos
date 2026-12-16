@@ -48,7 +48,7 @@ frontend 297); at `90ef8d1`, a frontend change only, frontend 298 passed and typ
 | F9 | Names, duplicated code, plan mixed with the upload | Fixed |
 | F10 | Uploads of other tabs or users do not count for the warning | Decided (Andreas, 2026-12-15): "1 yes": warn for them too, "Nach dem Upload starten" only for the own upload; built, see below |
 | F11 | During an upload "Änderungen anwenden", "Fehlgeschlagene erneut versuchen" and open pages alone open the dialog first | Follows from offering the later choice during the whole upload; Andreas sees it on dev |
-| F12 | After the development reset of "Dokumente bilden", borders never tried are planned by a run with failed steps though open pages are left out, and the status does not count them as open | Kept, noted: no other way there found |
+| F12 | After the development reset of "Dokumente bilden", borders never tried are planned by a run with failed steps though open pages are left out, and the status does not count them as open | Fixed with the merge of the T-57 restart fix (2026-12-16), see below |
 | F13 | `test_document_borders.py::test_a_pdf_starts_and_ends_documents_and_is_split_by_the_rules` failed once in a full run, then passed 3 times alone and in two full runs | Cause unknown, error text not kept; watch |
 
 ## Uploads of other tabs and users (F10)
@@ -64,3 +64,22 @@ Source `90ef8d1..16028e4`, documents `a62fec1` (Architecture v51), reviewed on b
 | G4 | Own and other uploads together: only the own warning shows, and a planned start can split the other upload | Kept as built; Andreas told |
 | G5 | `Architecture.md` gave old times for the sign of life | Fixed (10 s and 30 s, from the config files) |
 | G6 | `uploads_open` counts files, `uploads_sending` lists uploads | Kept: the older name is used in several places |
+
+## Merge of `andreas` and a look in the browser (2026-12-16)
+
+Source `andreas` at `1f9b03f` (T-57 restart fix, T-72, T-118) merged into `andreas-t105-slice1`: `db1e25d`; then `0d98064`.
+
+- **Conflict in `pipeline/runs.py`.** The T-57 fix counts read pages never grouped as open pages. The run passes
+  `open_pages` (not `new_work`) to the planning, so a run without open pages leaves them, also when it retries failed
+  steps (F12). Test: `test_a_run_without_open_pages_leaves_borders_never_tried_open`, red with `new_work`.
+- **Seen in a browser** on the local e2e stack, made-up data, 1280 and 390 px: upload under way, warning (own upload,
+  another's), planned start on both pages, start by itself, two uploads not started, dialog during an own and another's
+  upload, a batch of several uploads.
+
+| # | Finding | Outcome |
+|---|---|---|
+| H1 | On a phone the warning was wider than the screen: text and main button cut off | Fixed `0d98064`, end-to-end test in `app.spec.ts` |
+| H2 | An upload's second line starts with "·" where the name and the rest do not fit on one line | Wording is the spec's; Andreas told |
+
+`scripts/checks.sh` green at `0d98064` (244 unit, 322 integration with 1 skipped, 312 frontend), end-to-end 68 of 68.
+The merge resolution and `0d98064` had no separate review.
