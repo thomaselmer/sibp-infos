@@ -15,7 +15,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Acceptance finding (Andreas on dev, 2026-12-14): "i set a border before removed it and put it back and it was in the without doc folder, but the sequence should still hold" — fix on source `andreas-t56-accept`.
   Next: source `andreas` pushed at `0c5966d` with the acceptance fix ("push both", Andreas, 2026-12-14); he resets "Dokumente bilden" on dev, retests and accepts.
   Accepted (Andreas, 2026-12-15): "t56 ok".
-- [ ] T-57 [status: reviewed docs/Review_T57.md 0e85a89 2026-12-14] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
+- [ ] T-57 [status: accepted Andreas 1f9b03f 2026-12-16] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
   Spec: T-21
   Acceptance finding (Andreas on dev, 2026-12-14): "files not ingested will keep the app running if a reset to docs of previous files is done" — diagnosis on source `andreas-t57-accept`.
   Finding resolved (2026-12-15): not a reset bug — 20 ocr_page jobs wait forever because the model answers not found (rule of 2026-11-23); follow-up T-106. "Änderungen anwenden" opens the run choice (source `c820dfb`, not merged).
