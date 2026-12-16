@@ -20,7 +20,8 @@ they are still working on, or process new files without the retries.
 The processing page knows three kinds of work:
 
 - **New work**: files never processed, and pages that were never tried (e.g. pages within the page limit after a
-  tier upgrade, or pages read before search preparation existed). They are additional data, not failures.
+  tier upgrade, pages read before search preparation existed, or read pages whose documents were removed by a reset
+  of "Dokumente bilden"). They are additional data, not failures.
 - **Failed jobs**: jobs whose latest attempt failed, in any stage including splitting files and building documents.
 - **Waiting changes**: corrections not yet applied.
 
@@ -100,12 +101,14 @@ does exactly what was chosen, and while it runs the progress box names the choic
   the old behaviour apart from the changes.
 - **The run handler queues only the chosen jobs.** It no longer applies changes itself. New work: `ingest_file` for
   batched files without such a job; `ocr_page` for pages within the page limit without such a job; `embed_page` for
-  pages that need an embedding and have no such job; grouping for the windows of the new reads. Failures: each of
-  those job types whose latest job failed, plus `decide_border` and `assemble_document` whose latest job failed and
-  the windows of pages read again. The difference between the two is exactly "no job" against "latest job failed",
-  the same `latest_job_status` lookup it uses today.
+  pages that need an embedding and have no such job; grouping for the windows of the new reads and of read pages
+  never grouped (no job, e.g. after a reset). Failures: each of those job types whose latest job failed, plus
+  `decide_border` and `assemble_document` whose latest job failed and the windows of pages read again; a run of
+  failures only does not group other pages never grouped (2026-12-15). The difference between the two is exactly "no
+  job" against "latest job failed", the same `latest_job_status` lookup it uses today.
 - **Status tells the page what work exists.** The project status gains the counts the page needs: new files (ready
-  files without a batch, plus batched files without an `ingest_file` job), open pages (pages never tried as above)
+  files without a batch, plus batched files without an `ingest_file` job), open pages (pages never tried as above;
+  the pages to group are counted with the same rule the run plans by, `planned_grouping`, 2026-12-15)
   and whether failures exist (stage failures, document building failures, failed file splitting). Waiting changes
   keep `pages_pending`. These are computed with set-based queries, once per status, not per file or page; the status
   is streamed every second, so the cost matters.
