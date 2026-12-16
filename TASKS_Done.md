@@ -1,5 +1,9 @@
 # Completed tasks — paragraph82b
 
+- [x] T-91 [status: reviewed docs/Review_T91.md d7c19cc 2026-12-14] [route: /implement-spec] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
+  Spec: T-86
+- [x] T-90 [status: reviewed docs/Review_T90.md 9132518 2026-12-14] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
+  Spec: T-86
 - [x] T-89 [status: reviewed docs/Review_T89.md 05ec9f7 2026-12-14] [route: /implement-spec] Upload card: one "Auswählen", progress, one-line thumbnails with "+ n", refused files (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
   Spec: T-86
 - [x] T-103 Tracker copy in `tools/tracker` from ai-workspace e3ace04: the spawn guard reads `TASKS.md` in every worktree (T-90 was refused while T-89 was `reviewed` only on `andreas-t86-slice1`) — done 2026-12-14 — copy at ai-workspace e3ace04; rule in docs/agents/issue-tracker.md

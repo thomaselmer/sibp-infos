@@ -4,26 +4,6 @@ Progress tracker only; keeps the next session oriented. Done keeps the last 10 e
 Format and rules: "Tasks" in `AGENTS.md`.
 
 ## In progress
-- [ ] T-56 [status: accepted Andreas 0c5966d 2026-12-15] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-14
-  Instruction: "/implement-spec t56 t57 wait for T-92 review on their own integration branch" (Andreas, 2026-12-14; scope: T-56, T-57 on branch `andreas-t56-57` in source and main repository, local only; end: both reviewed)
-  Decided (Andreas, 2026-12-14, review Q1–Q4, R1 in `docs/T-56_Review_Grilling.md`): "1 yes keep, 2 yes with the notice and the force apply button we already had in the prototype, 3 yes, 4 yes"
-  Decided (Andreas, 2026-12-14, R2.1 in `docs/T-56_Review_Grilling.md`): "move with a notic" (a split on a page that became discard moves to the next page, with a notice).
-  Decided (Andreas, 2026-12-14): "ok" — notice and action label computed at request time may rarely differ from the applied result; the click acts on the current state.
-  Instruction: "wait for T-95 and merge both together" (Andreas, 2026-12-14; scope: once T-95 is reviewed, merge `andreas-t86-slice1` and `andreas-t56-57` into `andreas` in both repositories; push only after he sees the outgoing range; end: merged)
-  Merged into `andreas` (source `66817af`, fast-forward, `scripts/checks.sh` green); source `andreas` pushed at `06c803d` with T-93 round 2 ("push", Andreas, 2026-12-14, via the T-89–T-95 session).
-  Spec: T-21
-  Acceptance finding (Andreas on dev, 2026-12-14): "i set a border before removed it and put it back and it was in the without doc folder, but the sequence should still hold" — fix on source `andreas-t56-accept`.
-  Next: source `andreas` pushed at `0c5966d` with the acceptance fix ("push both", Andreas, 2026-12-14); he resets "Dokumente bilden" on dev, retests and accepts.
-  Accepted (Andreas, 2026-12-15): "t56 ok".
-- [ ] T-57 [status: accepted Andreas 1f9b03f 2026-12-16] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — started 2026-12-14
-  Spec: T-21
-  Acceptance finding (Andreas on dev, 2026-12-14): "files not ingested will keep the app running if a reset to docs of previous files is done" — diagnosis on source `andreas-t57-accept`.
-  Finding resolved (2026-12-15): not a reset bug — 20 ocr_page jobs wait forever because the model answers not found (rule of 2026-11-23); follow-up T-106. "Änderungen anwenden" opens the run choice (source `c820dfb`, not merged).
-  Follow-up of the finding is T-107 (was T-106, renumbered).
-  Acceptance finding (Andreas on dev, 2026-12-15): "the reset cleared it however theres no restart button appearing now, but theres work which could be done, this is a bug" — after the Dokumente bilden reset: 0 documents, stage 4 0/593, "Verarbeitung abgeschlossen", no Verarbeitung starten.
-  Finding fixed: pages without documents after a reset count as open pages (source `688da75`, `7327394`; review and checks in `docs/Review_T57.md`); on dev with `1f9b03f` ("merge and push that i can have a look at it", Andreas, 2026-12-16).
-  Next: Andreas accepts on dev: after the Dokumente bilden reset "Offene Seiten bereit" shows Verarbeitung starten, the documents come back with the user borders, the run ends.
-  Accepted (Andreas on dev, 2026-12-16): "2 ok, 3 ok, 4 ok, 5 ok", then "1 ok" (restart after the reset, documents back with the user borders, confirmation text, what the reset removes, run choice).
 - [ ] T-58 [side-tool] [status: reviewed docs/Review_T55_T58.md fcee9ef 2026-12-08] [route: /implement-spec] Border measures in the golden comparison, in `tools/golden` (T-21, spec `docs/Grouping_and_Classification.md`) — started 2026-12-08
   Decided (Andreas, 2026-12-14): "a, however it should remove the blocker for 56 and 57" — acceptance moved to the first golden comparison (T-4); T-56, T-57 not blocked by it.
   Next: Andreas accepts after the first golden comparison.
@@ -151,6 +131,26 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "yes, add the rules and register the tickets" (Andreas, 2026-12-16; scope: border UI retro, register only, not build; end: registered)
 
 ## Done
+- [x] T-56 [status: accepted Andreas 0c5966d 2026-12-15] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-16 — accepted on dev by Andreas 2026-12-15; 0c5966d
+  Instruction: "/implement-spec t56 t57 wait for T-92 review on their own integration branch" (Andreas, 2026-12-14; scope: T-56, T-57 on branch `andreas-t56-57` in source and main repository, local only; end: both reviewed)
+  Decided (Andreas, 2026-12-14, review Q1–Q4, R1 in `docs/T-56_Review_Grilling.md`): "1 yes keep, 2 yes with the notice and the force apply button we already had in the prototype, 3 yes, 4 yes"
+  Decided (Andreas, 2026-12-14, R2.1 in `docs/T-56_Review_Grilling.md`): "move with a notic" (a split on a page that became discard moves to the next page, with a notice).
+  Decided (Andreas, 2026-12-14): "ok" — notice and action label computed at request time may rarely differ from the applied result; the click acts on the current state.
+  Instruction: "wait for T-95 and merge both together" (Andreas, 2026-12-14; scope: once T-95 is reviewed, merge `andreas-t86-slice1` and `andreas-t56-57` into `andreas` in both repositories; push only after he sees the outgoing range; end: merged)
+  Merged into `andreas` (source `66817af`, fast-forward, `scripts/checks.sh` green); source `andreas` pushed at `06c803d` with T-93 round 2 ("push", Andreas, 2026-12-14, via the T-89–T-95 session).
+  Spec: T-21
+  Acceptance finding (Andreas on dev, 2026-12-14): "i set a border before removed it and put it back and it was in the without doc folder, but the sequence should still hold" — fix on source `andreas-t56-accept`.
+  Next: source `andreas` pushed at `0c5966d` with the acceptance fix ("push both", Andreas, 2026-12-14); he resets "Dokumente bilden" on dev, retests and accepts.
+  Accepted (Andreas, 2026-12-15): "t56 ok".
+- [x] T-57 [status: accepted Andreas 1f9b03f 2026-12-16] [route: /implement-spec] Resets remove documents, corrections stay (T-21, spec `docs/Grouping_and_Classification.md`; amended for ADR 0009) — done 2026-12-16 — accepted on dev by Andreas 2026-12-16; 1f9b03f
+  Spec: T-21
+  Acceptance finding (Andreas on dev, 2026-12-14): "files not ingested will keep the app running if a reset to docs of previous files is done" — diagnosis on source `andreas-t57-accept`.
+  Finding resolved (2026-12-15): not a reset bug — 20 ocr_page jobs wait forever because the model answers not found (rule of 2026-11-23); follow-up T-106. "Änderungen anwenden" opens the run choice (source `c820dfb`, not merged).
+  Follow-up of the finding is T-107 (was T-106, renumbered).
+  Acceptance finding (Andreas on dev, 2026-12-15): "the reset cleared it however theres no restart button appearing now, but theres work which could be done, this is a bug" — after the Dokumente bilden reset: 0 documents, stage 4 0/593, "Verarbeitung abgeschlossen", no Verarbeitung starten.
+  Finding fixed: pages without documents after a reset count as open pages (source `688da75`, `7327394`; review and checks in `docs/Review_T57.md`); on dev with `1f9b03f` ("merge and push that i can have a look at it", Andreas, 2026-12-16).
+  Next: Andreas accepts on dev: after the Dokumente bilden reset "Offene Seiten bereit" shows Verarbeitung starten, the documents come back with the user borders, the run ends.
+  Accepted (Andreas on dev, 2026-12-16): "2 ok, 3 ok, 4 ok, 5 ok", then "1 ok" (restart after the reset, documents back with the user borders, confirmation text, what the reset removes, run choice).
 - [x] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — done 2026-12-16 — border e2e suite matches the pill UI, merged into andreas (80b61c2), e2e 67/67
   Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
   Suite rewritten (9efeced on andreas-border-e2e): 67/67 twice, desktop and phone; npm test 219, typecheck green. Open: menu wording while removal of a sure-border decision waits (A6/D2 accept both).
@@ -205,8 +205,4 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-15): "id like c but not today, model is under decision" — C = visible state "Modell nicht erreichbar" plus "not found" counted and failed after max_attempts.
   Origin: dev 2026-12-14, 20 ocr_page jobs put back forever (model gpt-5-mini answers not found, no fallback); run shows "läuft". Model for ocr_page is under decision (Andreas).
 - [x] T-92 [status: reviewed docs/Review_T92.md df45b65 2026-12-14] [route: /implement-spec] "Dokumente" list: batch bands, unsure edge, Beilagen folded, "Ohne Dokument" row (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
-  Spec: T-86
-- [x] T-91 [status: reviewed docs/Review_T91.md d7c19cc 2026-12-14] [route: /implement-spec] Stepper with four stages, "Dokumente bilden" in the status API, one reset menu (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
-  Spec: T-86
-- [x] T-90 [status: reviewed docs/Review_T90.md 9132518 2026-12-14] [route: /implement-spec] "Ihre Uploads" tree on the upload page, growing during the upload; toggle leaves the processing page (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-14 — accepted on dev by Andreas
   Spec: T-86
