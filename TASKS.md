@@ -28,7 +28,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108 accepted (2026-12-16); T-109 on dev, waiting for acceptance; T-110 (then T-104, T-111) and T-117 can start.
-- [ ] T-109 [status: reviewed docs/Review_T109.md c5c5f74 2026-12-15] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
+- [ ] T-109 [status: accepted Andreas c5c5f74 2026-12-16] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Question (Andreas): review P2 (new files offered while an upload runs) and P5 (what the upload page's button counts), in `docs/Review_T109.md`
   Decided (Andreas, 2026-12-15, review P2, P5): "1 ok, but give the option to queue it once finished, 2 yes" (P2: new files left out of the dialog during an upload, with the option to start them once it has finished; P5: the button counts all changes)
