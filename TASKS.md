@@ -35,17 +35,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
-- [ ] T-104 Abandoned uploads in "Ihre Uploads": a group "Abgebrochen (n)" with "Entfernen" instead of rows waiting for the next upload (Andreas 2026-12-14: "b") [status: accepted Andreas 8a78419 2026-12-17] [route: /implement] — started 2026-12-16
-  Grilled with T-105 (Andreas, 2026-12-15), record `docs/Remove_Files_Grilling.md`; goes into the spec of T-105.
-  Spec: T-105
-  Ticket text in `docs/Remove_Files.md`, "T-104".
-  Finding (Andreas on dev 2026-12-15, wrapped pills "Upload abgebrochen – Datei erneut auswählen"): "i dont like the wrapping of it", "maybe shorten text".
-  So: the row pill reads only "Abgebrochen"; "Datei erneut auswählen" goes once into the group hint; no status pill wraps.
-  Andreas 2026-12-15: "yes" — the short "Abgebrochen" pill is done now ahead of T-104 (T-93 session).
-  Instruction: "/implement t104" (Andreas, 2026-12-16; scope: T-104 on branch `andreas-t104` in source and main repository, local only; end: reviewed)
-  Instruction: "merge and push" (Andreas, 2026-12-17; scope: source `85007b2..8a78419` into `andreas` and pushed to dev, main repository `andreas` merged locally; end: pushed)
-  Next: in `andreas` (source `8a78419` pushed 2026-12-17, main repository `b6c4cc3` local); Andreas tries it on dev and accepts.
-  Accepted: "t104 ok" (Andreas, 2026-12-17).
 - [ ] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — started 2026-12-17
   Body: `docs/Tracker_Copy_W108.md`
   Instruction: "yes" (Andreas, 2026-12-17; scope: claim T-124 and build `andreas-t124-tooling` and `andreas-t124` locally, no merge, no push; end: both branches built)
@@ -130,6 +119,17 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
 
 ## Done
+- [x] T-104 Abandoned uploads in "Ihre Uploads": a group "Abgebrochen (n)" with "Entfernen" instead of rows waiting for the next upload (Andreas 2026-12-14: "b") [status: accepted Andreas 8a78419 2026-12-17] [route: /implement] — done 2026-12-17 — on dev (source `8a78419`), accepted by Andreas
+  Grilled with T-105 (Andreas, 2026-12-15), record `docs/Remove_Files_Grilling.md`; goes into the spec of T-105.
+  Spec: T-105
+  Ticket text in `docs/Remove_Files.md`, "T-104".
+  Finding (Andreas on dev 2026-12-15, wrapped pills "Upload abgebrochen – Datei erneut auswählen"): "i dont like the wrapping of it", "maybe shorten text".
+  So: the row pill reads only "Abgebrochen"; "Datei erneut auswählen" goes once into the group hint; no status pill wraps.
+  Andreas 2026-12-15: "yes" — the short "Abgebrochen" pill is done now ahead of T-104 (T-93 session).
+  Instruction: "/implement t104" (Andreas, 2026-12-16; scope: T-104 on branch `andreas-t104` in source and main repository, local only; end: reviewed)
+  Instruction: "merge and push" (Andreas, 2026-12-17; scope: source `85007b2..8a78419` into `andreas` and pushed to dev, main repository `andreas` merged locally; end: pushed)
+  Next: in `andreas` (source `8a78419` pushed 2026-12-17, main repository `b6c4cc3` local); Andreas tries it on dev and accepts.
+  Accepted: "t104 ok" (Andreas, 2026-12-17).
 - [x] T-110 [status: accepted Andreas 85007b2 2026-12-16] [route: /implement-spec] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`) — done 2026-12-16 — on dev (source `85007b2`), accepted by Andreas
   Spec: T-105
   Instruction: "/implement-spec t110" (Andreas, 2026-12-16; scope: T-110 on branch `andreas-t110` in source and main repository, local only; end: reviewed)
@@ -221,6 +221,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Finding (Andreas on dev 2026-12-15): "this pill is barely visible" — applied-join pill in the strip; fix now with stronger contrast, screenshots.
   Andreas 2026-12-15: "id like the vertical pills being written from bottom to top (180 deg rotation)"; and "no way back to the apps decision" → menu entry that removes the decision (H3, H4).
   2026-12-15: Andreas "ok": removing an applied Passt applies at once; "↺ Entscheidung aufheben" kept; pushed source andreas 4aea9ec (H1-H4, Stapel label; checks 244/293/219 green). Decisions in docs/Unsure_Border_Plaque.md.
-- [x] T-94 [status: reviewed docs/Review_T94.md 13c5278 2026-12-14] [route: /implement-spec] Refusals that resolve: change and join (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — Accepted 2026-12-15; change-and-join; 4aea9ec
-  Blocked by: T-93
-  Spec: T-86
