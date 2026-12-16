@@ -132,6 +132,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "yes, add the rules and register the tickets" (Andreas, 2026-12-16; scope: border UI retro, register only, not build; end: registered)
 - [ ] T-121 Smaller tier: a run groups pages read earlier beyond the page limit without offering them as open pages (status and run differ)
   Origin: T-57 restart fix, known gap in `docs/Review_T57.md` (Andreas, 2026-12-16: "yes" to the ticket). Found by reading the code, not seen on dev. Open: should a run group such pages at all, or stop at the limit? Needs grilling.
+- [ ] T-122 Test coverage in general: work out which behaviour is tested at which level, and which gaps to close (needs grilling)
+  Andreas 2026-12-16: "maybe add it to another ticket id like to work out test coverage in general" (from T-109). Related: T-119 (e2e in checks.sh), T-82 (runs side by side).
 
 ## Done
 - [x] T-56 [status: accepted Andreas 0c5966d 2026-12-15] [route: /implement-spec] Classification changes move borders (T-21, spec `docs/Grouping_and_Classification.md`) — done 2026-12-16 — accepted on dev by Andreas 2026-12-15; 0c5966d
