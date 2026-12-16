@@ -35,10 +35,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
-- [ ] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — started 2026-12-17
-  Body: `docs/Tracker_Copy_W108.md`
-  Instruction: "yes" (Andreas, 2026-12-17; scope: claim T-124 and build `andreas-t124-tooling` and `andreas-t124` locally, no merge, no push; end: both branches built)
-  Next: built: `andreas-t124-tooling` (f2385d3) and `andreas-t124` (rules text), both local; Andreas lands the tooling on `tracker`, then merge `andreas-t124` into `andreas`, check, remove both worktrees, close.
 
 ## Blocked
 
@@ -119,6 +115,10 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
 
 ## Done
+- [x] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — done 2026-12-17 — copy at ai-workspace db43822 live on tracker, 532 tests pass, compare.py clean; rules text in andreas (780c91b, local); no feature
+  Body: `docs/Tracker_Copy_W108.md`
+  Instruction: "yes" (Andreas, 2026-12-17; scope: claim T-124 and build `andreas-t124-tooling` and `andreas-t124` locally, no merge, no push; end: both branches built)
+  Next: built: `andreas-t124-tooling` (f2385d3) and `andreas-t124` (rules text), both local; Andreas lands the tooling on `tracker`, then merge `andreas-t124` into `andreas`, check, remove both worktrees, close.
 - [x] T-104 Abandoned uploads in "Ihre Uploads": a group "Abgebrochen (n)" with "Entfernen" instead of rows waiting for the next upload (Andreas 2026-12-14: "b") [status: accepted Andreas 8a78419 2026-12-17] [route: /implement] — done 2026-12-17 — on dev (source `8a78419`), accepted by Andreas
   Grilled with T-105 (Andreas, 2026-12-15), record `docs/Remove_Files_Grilling.md`; goes into the spec of T-105.
   Spec: T-105
@@ -191,33 +191,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "review fix merge and push" (Andreas, 2026-12-15; scope: T-72 `ddffe20`: merge into `andreas` in both repositories, push source `andreas`, deploys to dev; end: pushed)
   Instruction: "close t72 and clean up once it's pushed" (Andreas, 2026-12-15; scope: T-72; end: done)
   Outcome: listed tests diagnosed and fixed, product fix (latest job after a clock step), source `2e72cc7` pushed; not reproduced: upload-tree timeout, first-wait failure.
-- [x] T-93 [status: reviewed docs/Review_T93.md 1f09fd9 2026-12-14] [route: /implement-spec] Page strip: split line, join in the row, user border, reset labels per kind (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — Accepted 2026-12-15; border pills, ✦ menus; 4aea9ec
-  Instruction: "yes go ahead" (Andreas, 2026-12-14; scope: /implement-spec T-89 to T-95 on integration branch `andreas-t86-slice1` in source and main repository, local only; end: T-95 reviewed)
-  Sorted (Andreas 2026-12-14: "ok, continue"): 5 fix now, 11 keep, 3 wording confirmed, 3 pool, 1 to T-72; list in `docs/Review_T86_Slice1.md`.
-  Merged into source `andreas` at `871485a` (fast-forward, "yes, fast-forward andreas, no push", Andreas, 2026-12-14); pushed for the deploy ("ja", Andreas, 2026-12-14), `scripts/checks.sh` green.
-  T-93 acceptance findings (Andreas on dev 2026-12-14: join gone after a user split; join looked like a link) fixed and reviewed; source `andreas` at `ae67263`, pushed ("yes", Andreas, 2026-12-14), `scripts/checks.sh` green.
-  T-90 acceptance finding (Andreas 2026-12-14: a long status pill runs past the card): fix `b810e3e`, pushed ("yes push the badge fix", Andreas, 2026-12-14; checks red only on the known flaky grouping test, T-72).
-  T-93 round 2 (Andreas 2026-12-14: chip and join both go after a click; "Rückgängig" for a misclick): merged with T-56/T-57, reviewed; source `andreas` at `06c803d`, `scripts/checks.sh` green, pushed with T-56/T-57 ("push", Andreas, 2026-12-14).
-  Accepted (Andreas, 2026-12-14): "t89 ok, t90 ok, t91 ok"; T-92: "otherwise t92 ok".
-  T-93 acceptance round 3 (Andreas 2026-12-14): strip rows shifted by one gap width; fixed, source `andreas` at `4f946bc`, checks green, pushed ("yes", Andreas, 2026-12-14).
-  Unsure border plaque with "Passt": fix now under T-93 (T-106 taken back, ADR-global-0032); grilled 2026-12-14, `docs/Unsure_Border_Plaque.md`.
-  Next (T-93 to T-95): Andreas views them on dev and accepts.
-  Spec: T-86
-  Unsure border plaque built, reviewed twice, findings sorted ("yes"); source `andreas` at `ab64700` (local), checks green.
-  Plaque: source `andreas` pushed at `ab64700` ("yes", Andreas, 2026-12-14).
-  Instruction: "the whole ui is buggy around these features, i want every case tested before you present another solution to me" (Andreas, 2026-12-14; scope: border UI of T-93/T-94 and the plaque; end: T-93 accepted)
-  Every border UI case tested (59 e2e, 1280/390); final review fixes; folding batches with 'n Grenzen prüfen'; andreas at 5119e50, checks green; awaiting push
-  Source andreas pushed at 5119e50 ("ja", Andreas 2026-12-15); Next: Andreas accepts T-93 to T-95 on dev; open: confirmation after a rerun makes the border sure
-  Decided (Andreas 2026-12-15): "getrennt wie gebaut" — a confirmed border that a rerun makes sure reads "Getrennt".
-  Acceptance finding on dev (Andreas 2026-12-15, image): Zustand cell of a joined document with counts overflows the row under the next plaque; fix now, case F1 tested at 1280/1670/390.
-  Decision 4 changed (Andreas 2026-12-15: "yes"): a join on an unsure border replaces the plaque by the join chip at once; fix now, case F2.
-  F1 (Zustand cell) and F2 (join shown as the user's choice) fixed, 65 e2e, checks green; source andreas pushed at 2775b39 ("ok", Andreas 2026-12-15).
-  Decided (Andreas 2026-12-15, "1 yes … 2 yes, 3 yes, 4 yes, yes but …"): border decisions live on the border as pills (waiting/applied, split/join; resolved unsure grey, user-only gold); Passt waits for apply; fix now, case group G, docs/Unsure_Border_Plaque.md.
-  Instruction: "skip e2e for now" (Andreas, 2026-12-15; scope: group G rework, no e2e written/run, no screenshots; unit and backend tests only; end: until Andreas asks for e2e again or the session ends).
-  Group G review sorted (Andreas 2026-12-15: "yes"): 9 fix now, 1 kept as built (a user split stops counting as changed once the app splits there too).
-  Instruction: "push when ready" (Andreas, 2026-12-15; scope: group G with its review fixes, after checks.sh, without screenshots; end: that push).
-  Andreas 2026-12-15: "yes" — the push of source andreas may carry 848ee0b (run-choice fix of the T-56/T-57 session).
-  Group G with review fixes: checks green (244/290/214); source andreas pushed at a1362c4 with 848ee0b ("push when ready", Andreas 2026-12-15); e2e still broken by G (skip e2e).
-  Finding (Andreas on dev 2026-12-15): "this pill is barely visible" — applied-join pill in the strip; fix now with stronger contrast, screenshots.
-  Andreas 2026-12-15: "id like the vertical pills being written from bottom to top (180 deg rotation)"; and "no way back to the apps decision" → menu entry that removes the decision (H3, H4).
-  2026-12-15: Andreas "ok": removing an applied Passt applies at once; "↺ Entscheidung aufheben" kept; pushed source andreas 4aea9ec (H1-H4, Stapel label; checks 244/293/219 green). Decisions in docs/Unsure_Border_Plaque.md.
