@@ -33,6 +33,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "/implement-spec t110" (Andreas, 2026-12-16; scope: T-110 on branch `andreas-t110` in source and main repository, local only; end: reviewed)
   Question (Andreas): P2 (two new end-to-end tests, the spec says none) and P4 (broken-off files already go without a question), in `docs/Review_T110.md`
   Next: on `andreas-t110` (source `85007b2`, local); Andreas answers P2 and P4 and says when to merge into `andreas` and push to dev.
+  Decided (Andreas, 2026-12-16, review P2, P4): "1 they can stay, 2 yes but they are not removed silently" (P2: the new end-to-end tests stay; P4: broken-off files go without a question, but not silently)
 
 ## Blocked
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
