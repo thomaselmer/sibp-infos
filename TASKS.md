@@ -28,11 +28,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
   Next: T-108 accepted (2026-12-16); T-109 on dev, waiting for acceptance; T-110 (then T-104, T-111) and T-117 can start.
-- [ ] T-108 [status: accepted Andreas 0e0fbe1 2026-12-16] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
-  Spec: T-105
-  Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
-  Next: in `andreas`, pushed to dev with T-109 (source `0d98064`, 2026-12-16); Andreas tries it on dev and accepts.
-  Accepted: "108 ok" (Andreas, 2026-12-16, after the list of criteria).
 - [ ] T-109 [status: reviewed docs/Review_T109.md c5c5f74 2026-12-15] [route: /implement-spec] The run choice dialog "Was soll die Verarbeitung tun?" on both pages (T-105, spec `docs/Remove_Files.md`) — started 2026-12-15
   Spec: T-105
   Question (Andreas): review P2 (new files offered while an upload runs) and P5 (what the upload page's button counts), in `docs/Review_T109.md`
@@ -102,7 +97,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
   gpt-6-luna reads on dev ("model ok already", Andreas, 2026-12-15); the endless try-later is gone for now, the rule change stays open.
 - [ ] T-110 [status: ready] Remove what is not started: "…" menu with "Entfernen" for files, folders, uploads (T-105, spec `docs/Remove_Files.md`)
-  Blocked by: T-108
   Spec: T-105
 - [ ] T-111 [status: ready] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-109, T-110
@@ -123,7 +117,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Blocked by: T-111
   Spec: T-105
 - [ ] T-117 [status: ready] "Gruppieren nach" menu instead of the switch "Nach Stapel" (T-105, spec `docs/Remove_Files.md`)
-  Blocked by: T-108
   Spec: T-105
   Idea I-4 (`ideas/I-4-state-summary-in-upload-tree.md`): state summary on collapsed rows, same rows as this menu; needs grilling, not part of this ticket (Andreas 2026-12-16).
 - [ ] T-119 `scripts/checks.sh --e2e`: also runs the Playwright suite; required before a push that changes `frontend/` (border UI retro)
@@ -140,6 +133,11 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
 
 ## Done
+- [x] T-108 [status: accepted Andreas 0e0fbe1 2026-12-16] [route: /implement-spec] Uploads as their own rows: numbered uploads in "Ihre Uploads", existing files grouped once (T-105, spec `docs/Remove_Files.md`) — done 2026-12-16 — on dev (source `0d98064`), accepted by Andreas
+  Spec: T-105
+  Instruction: "/implement-spec T-108 T-109" (Andreas, 2026-12-15; scope: T-108, T-109 on integration branch `andreas-t105-slice1` in source and main repository, local only; end: both reviewed)
+  Next: in `andreas`, pushed to dev with T-109 (source `0d98064`, 2026-12-16); Andreas tries it on dev and accepts.
+  Accepted: "108 ok" (Andreas, 2026-12-16, after the list of criteria).
 - [x] T-123 "Ihre Uploads": a collapsed row sums up the states of its files, e.g. "4 fertig · 3 Fehler · 5 abgebrochen" (needs grilling) — done 2026-12-16 — kept as idea I-4 instead of a ticket, linked from T-117 ("only add it as and idea", Andreas 2026-12-16); nothing built
   Andreas 2026-12-16: "id like the tree to show in collapsed state a summary like 4 done 3 error 5 canceled".
   Related: T-104 (group "Abgebrochen"), T-117 (grouping menu), T-111 ("wird entfernt"); pool finding in `docs/Findings_Pool.md`: groups show a dot, files a status badge.
@@ -213,6 +211,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided: "yes close T-43" (Andreas, 2026-12-15): items 1-3 covered by T-89 and T-90, item 4 by T-71.
 - [x] T-95 [status: reviewed docs/Review_T95.md dd32e20 2026-12-14] [route: /implement-spec] "Nach Stapel" switch on both pages (T-86, spec `docs/T-86_Redesign_Spec.md`) — done 2026-12-15 — accepted on dev by Andreas ("i accept t95", 2026-12-15)
   Spec: T-86
-- [x] T-106 Model unavailable: show the waiting, fail "model not found" after max_attempts (needs grilling; changes the fallback rule of 2026-11-23) — done 2026-12-15 — not done: ID reused, entry moved to T-107
-  Decided (Andreas, 2026-12-15): "id like c but not today, model is under decision" — C = visible state "Modell nicht erreichbar" plus "not found" counted and failed after max_attempts.
-  Origin: dev 2026-12-14, 20 ocr_page jobs put back forever (model gpt-5-mini answers not found, no fallback); run shows "läuft". Model for ocr_page is under decision (Andreas).
