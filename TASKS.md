@@ -48,6 +48,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — started 2026-12-17
   Body: `docs/Tracker_Copy_W108.md`
   Instruction: "yes" (Andreas, 2026-12-17; scope: claim T-124 and build `andreas-t124-tooling` and `andreas-t124` locally, no merge, no push; end: both branches built)
+  Next: built: `andreas-t124-tooling` (f2385d3) and `andreas-t124` (rules text), both local; Andreas lands the tooling on `tracker`, then merge `andreas-t124` into `andreas`, check, remove both worktrees, close.
 
 ## Blocked
 
