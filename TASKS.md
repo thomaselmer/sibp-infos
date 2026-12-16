@@ -124,6 +124,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-117 [status: ready] "Gruppieren nach" menu instead of the switch "Nach Stapel" (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-108
   Spec: T-105
+  Idea I-4 (`ideas/I-4-state-summary-in-upload-tree.md`): state summary on collapsed rows, same rows as this menu; needs grilling, not part of this ticket (Andreas 2026-12-16).
 - [ ] T-119 `scripts/checks.sh --e2e`: also runs the Playwright suite; required before a push that changes `frontend/` (border UI retro)
   About 20 e2e tests were broken from group G on while checks.sh stayed green; the suite takes 6 to 9 minutes.
   When built: name the flag in `AGENTS.md` beside the checks.sh rule, and in `readme.md`.
