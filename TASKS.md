@@ -42,6 +42,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Finding (Andreas on dev 2026-12-15, wrapped pills "Upload abgebrochen – Datei erneut auswählen"): "i dont like the wrapping of it", "maybe shorten text".
   So: the row pill reads only "Abgebrochen"; "Datei erneut auswählen" goes once into the group hint; no status pill wraps.
   Andreas 2026-12-15: "yes" — the short "Abgebrochen" pill is done now ahead of T-104 (T-93 session).
+  Instruction: "/implement t104" (Andreas, 2026-12-16; scope: T-104 on branch `andreas-t104` in source and main repository, local only; end: reviewed)
 
 ## Blocked
 
