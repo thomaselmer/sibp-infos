@@ -22,9 +22,9 @@ e2e stack at 360 to 1280 px. Spec: `docs/Remove_Files.md`, ticket T-110. All eig
 | # | Finding | Outcome |
 |---|---|---|
 | P1 | A browser waking after the removal could still send the file with its signed URL; it stayed in the store | Fixed: deleted once more after the URL has expired. Left: a transfer begun just before and ended after that (open point in `Architecture.md`) |
-| P2 | A new end-to-end test, though the spec says none | Open for Andreas. Two by now: the menu by keyboard and on a phone, and the list's layout |
+| P2 | A new end-to-end test, though the spec says none | Decided (Andreas, 2026-12-16): "they can stay". Two by now: the menu by keyboard and on a phone, and the list's layout |
 | P3 | 861 to 1100 px: upload time hidden | Fixed: time and status stand under the file name there |
-| P4 | Broken-off files go without a question already now | Open for Andreas; it is the rule of T-104 |
+| P4 | Broken-off files go without a question already now | Decided (Andreas, 2026-12-16): "yes but they are not removed silently". The removal shows "n Dateien entfernt"; a new upload still clears broken-off files without a message until T-104 |
 | P5 | Same as S1 | Fixed |
 | P6 | The event called an upload removed as a whole when its last file went, and named only its reusable number | Fixed: `emptied_uploads` with id and number, "no file of it was left" |
 | P7 | "alive" and "gone" reports could deadlock with a removal | Fixed: one lock order, proven by a test |
