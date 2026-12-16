@@ -47,6 +47,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: in `andreas` (source `8a78419` pushed 2026-12-17, main repository `b6c4cc3` local); Andreas tries it on dev and accepts. Marker `reviewed` (`docs/Review_T104.md`) waits for a shorter title line (7 characters over).
 - [ ] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — started 2026-12-17
   Body: `docs/Tracker_Copy_W108.md`
+  Instruction: "yes" (Andreas, 2026-12-17; scope: claim T-124 and build `andreas-t124-tooling` and `andreas-t124` locally, no merge, no push; end: both branches built)
 
 ## Blocked
 
