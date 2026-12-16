@@ -30,7 +30,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Grilling confirmed: "yes, mark the grilling as confirmed" (Andreas, 2026-12-15); record `docs/Remove_Files_Grilling.md` on branch `andreas-t105` (local), idea I-3 there too.
   Spec: `docs/Remove_Files.md` on branch `andreas-t105` (local); Andreas started /to-tickets after the questions on test seams, additions and scenarios, taken as his OK (2026-12-15).
   Tickets (Andreas, 2026-12-15: "yes" to the breakdown): T-108 to T-117 and T-104.
-  Next: T-108, T-109, T-110 accepted; T-104, T-111 and T-117 can start.
+  Next: T-111 and T-117 can start.
 - [ ] T-46 Processing page: the user changes a page's classification (explorer tree by batch and folder, classification dot, "Änderungen anwenden"); first slice of the redesign in `docs/Processing_Page_Redesign.md` — started 2026-12-03
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
