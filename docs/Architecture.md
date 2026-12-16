@@ -1,6 +1,6 @@
 # paragraph82b — Software Architecture
 
-Status: **draft** · Version 52 · 2026-12-16 · Task T-3
+Status: **draft** · Version 53 · 2026-12-16 · Task T-3
 
 Final result only: this file always shows the current architecture. How it got here (versions, decisions,
 reasons) is in `Architecture.html`, published as an artifact: https://claude.ai/artifact/W6NpC843bDsLgYiUH15Ljj. Data structures are in [`Data_Model.md`](Data_Model.md); the concept in `infos/`
@@ -521,8 +521,8 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
      and returns a short-lived signed upload URL per file. Files are taken in the order of the request while the
      storage lasts; the rest is rejected, so no gap appears. The new files of a request form one UPLOAD, numbered in
      the project (T-108); a request with no new file makes none. The request first takes a lock per project
-     (`pg_advisory_xact_lock`, held until its transaction ends) so that the upload numbers and the clearing of
-     broken-off files of two requests never wait for each other. Everything else that changes several files of a project
+     (`pg_advisory_xact_lock`, held until its transaction ends) so that two requests never take the same
+     upload number or wait for each other's files. Everything else that changes several files of a project
      takes the same lock first (T-110, v52): "Verarbeitung starten", removing files, the signs of life below and deleting
      an unreadable file. Only making a single file ready does without it;
   2. the browser uploads straight to Garage under `projects/<project>/files/…`, a few files at once, with progress.
@@ -541,19 +541,20 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     does not, as the running upload lives in the shell, not in a page (a tab sends one upload at a time). Dropping the same files again continues: files of the same path and size
     (the name for a single file; v41) already in the project are skipped ("schon vorhanden"), pending ones continue in their own FILE with a new
     signed URL. A continued file stays in the UPLOAD it came with; the new files of the same request form another. An
-    upload goes with its last file (also when that file is cleared as broken off or turns out unreadable), and its
+    upload goes with its last file (also when that file is removed as broken off or turns out unreadable), and its
     number is then free again.
   - **Sign of life** (Andreas, 2026-11-25): while it sends, the browser reports its running uploads alive, one
     request per batch every `upload.alive_every_seconds` (10 s, YAML); beginning or continuing an upload counts as
     one (FILE.upload_seen_at). A pending upload without a sign of life for `upload.stale_after_seconds` (30 s,
-    at least two intervals) is interrupted: shown as such, no longer counted against the storage, and removed with
-    whatever reached Garage on the next upload to the project. This holds across tabs and devices; the api cannot
+    at least two intervals) is interrupted: shown as such, and no longer counted against the storage. It stays,
+    also when other files are uploaded, until the user removes it, with whatever reached Garage, or continues it
+    (T-104, v53); the page tree gives these files as a group of their own, "Abgebrochen", before those not started. This holds across tabs and devices; the api cannot
     see an upload going straight to Garage. Replaces the hour after the start, which kept reloaded uploads showing
     as running and blocking the storage. The order of continued files no longer matters: the order is set per batch
     (below). **Open:** the cleanup of other unreferenced files (among them a file whose sending began just before its
     signed URL ran out and ended after the last deletion below).
   - **Removing what is not started** (T-110, v52; `Remove_Files.md`): "Entfernen" in the menu of a file, folder, upload or
-    of "Noch nicht gestartet" deletes files without a batch at once. The browser names the files;
+    of "Noch nicht gestartet", and "Alle entfernen" of "Abgebrochen" (T-104, v53), deletes files without a batch at once. The browser names the files;
     `POST /api/projects/{id}/removals/preview` answers their number and pages for the confirmation, and
     `POST /api/projects/{id}/removals` deletes them with the pages the user confirmed. It takes the project's lock and
     the rows of the files, so each file is either started or removed; it takes all of them or none, refused (409) with the
@@ -567,7 +568,7 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     still send a removed file while its signed URL is valid, so the file is deleted once more when every URL for it has
     run out (`storage.signed_url_seconds` after the record was made), and only then the record goes. Keys hold the
     FILE's id and are never used again; a continued file keeps its FILE and has no record, so no new original is lost.
-    Several api processes may do this side by side. Files removed by the user, broken-off ones that are cleared and unreadable ones all go this way.
+    Several api processes may do this side by side. Files removed by the user, broken-off ones among them, and unreadable ones all go this way.
   - **Own and other uploads** (Andreas, 2026-12-15, T-109, v51): the live status names the uploads that still have files
     under way (`uploads_sending`, grouped in the query that counts them), and the answer with the upload slots names the
     uploads its files belong to (`upload_ids`, the new one and those continued). A tab tells its own uploads from those

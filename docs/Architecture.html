@@ -280,8 +280,15 @@ footer { font-size: 0.85rem; }
     </table></div>
   </section>
 
+  <section id="v53">
+    <div class="head"><h2>v53</h2><span class="tag current">current</span><span class="muted">2026-12-16 · broken-off files stay until the user removes or continues them</span></div>
+    <div class="tablebox"><table><tbody>
+      <tr><td><span class="kind chg">changed</span></td><td>An upload request no longer deletes the project's broken-off files. They stay until the user removes them, one by one or all at once and without a question, or chooses them again, which continues them in their upload. The page tree gives them as a group of their own, "Abgebrochen", before "Noch nicht gestartet". They still do not count against the storage and are not started.</td><td>T-104 (<code>Remove_Files.md</code>; Andreas, 2026-12-15): nothing vanishes silently.</td></tr>
+    </tbody></table></div>
+  </section>
+
   <section id="v52">
-    <div class="head"><h2>v52</h2><span class="tag current">current</span><span class="muted">2026-12-16 · removing what is not started; stored files are deleted after the commit</span></div>
+    <div class="head"><h2>v52</h2><span class="tag">earlier</span><span class="muted">2026-12-16 · removing what is not started; stored files are deleted after the commit</span></div>
     <div class="tablebox"><table><tbody>
       <tr><td><span class="kind add">decided</span></td><td>Files without a batch are removed at once: <code>POST /api/projects/{id}/removals/preview</code> answers the number of files and pages for the confirmation, <code>POST /api/projects/{id}/removals</code> deletes them, all or none. It is refused (409) with the reason when a file was started, is being uploaded, is gone, or the pages are not those the user confirmed. Recorded as the event <code>files_removed</code>, stored as processed: it starts nothing, so the project does not show as running.</td><td>T-110 (<code>Remove_Files.md</code>): wrong files go before they cost a run.</td></tr>
       <tr><td><span class="kind chg">changed</span></td><td>The lock per project that upload requests take is also the first lock of everything else that changes several files: "Verarbeitung starten", a removal, the browser's signs of life ("alive", "gone") and deleting an unreadable file. Confirming an uploaded file locks its row once the file has been checked, so a file removed meanwhile counts as not arrived.</td><td>T-110: a file is either started or removed, never both, and no two requests wait for each other's rows.</td></tr>
