@@ -50,7 +50,7 @@ on dev). Reviewed on both axes; findings fixed before the merge.
 **No way to continue after a reset.** Andreas on dev: "the reset cleared it however theres no restart button appearing
 now, but theres work which could be done, this is a bug". After a reset of "Dokumente bilden" the pages were read but
 had no border decision and no document; the status counted them as no kind of work, so the page said "Verarbeitung
-abgeschlossen" without "Verarbeitung starten". Fix on source `andreas-t57-restart`: `688da75` (such pages count as
+abgeschlossen" without "Verarbeitung starten". Fix on source `andreas` (merge `1f9b03f`): `688da75` (such pages count as
 open pages, so "Offene Seiten bereit" offers the run; the user's borders win in the rebuilt documents), review fixes
 `7327394`.
 
@@ -64,3 +64,6 @@ Review of `688da75` (both axes, one pass): two broken rules, one spec conflict a
 
 Known gap, not fixed: in a project moved to a smaller tier, a run may group pages beyond the limit that were read
 earlier without offering them as open pages first.
+
+Checks on `1f9b03f` (`scripts/checks.sh`, 2026-12-16): lint clean, 244 unit, 300 integration (1 skipped), typecheck
+clean, 219 frontend. Pushed to dev on 2026-12-16 ("merge and push that i can have a look at it", Andreas).
