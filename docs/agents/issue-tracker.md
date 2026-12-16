@@ -1,152 +1,161 @@
 # Issue tracker: TASKS.md
 
-Tasks for this repository live in `TASKS.md` (format and rules: "Tasks" in `AGENTS.md`).
-There are no GitHub issues or pull requests; skill steps that would open them are skipped and their text is
-reported in the chat.
+What an agent does with tickets (starting and finishing a task: "Tasks" in `AGENTS.md`). How the guard, the checker and
+`task.py` decide stands in the docstrings of `tools/tracker/` in the tracker folder; their messages name the way
+forward. There are no GitHub issues or pull requests: skip the skill steps that open them and report their text in the
+chat.
 
 ## Where tickets live
 
-- **Branch `tracker`.** Ticket state lies on the branch `tracker` (pushed to `origin`), checked out once in the
-  folder `<main checkout>-tracker` beside the main checkout (here: `../paragraph_82b-tracker`). It holds
-  `tracker.toml`, `TASKS.md`, `TASKS_Done.md` and the tracker tooling `tools/tracker/`. Working branches (`andreas`,
-  `dev`, ticket branches) hold none of them; specs, ticket docs, review docs and grilling records stay there. Every
-  session, hook and tool of every worktree reads the one tracker folder, so a status set in any worktree counts
-  everywhere at once. "`TASKS.md`" in these rules means the copy in the tracker folder.
-- **`task.py` is the only way to change tickets.** Run the tracker folder's copy, e.g. from the main checkout
-  `python3 ../paragraph_82b-tracker/tools/tracker/task.py <command>` (commands: `task.py --help`: `add`, `claim`,
-  `status`, `spec`, `line`, `move`, `block`, `unblock`, `close`). Each change is checked, committed in the tracker
-  folder at once and pushed (offline: pushed with the next change), under a lock, so parallel sessions never lose
-  each other's lines. Agents never edit, stage or commit in the tracker folder themselves: the guard refuses it.
-  Andreas and Thomas may edit it by hand; `task.py` refuses while such edits are uncommitted and names them: stop
-  and tell them.
-- **Specs keep no status line.** A spec's status lives in its tracker entry, the entry that owns the spec:
-  `[spec: grilled (<where>, <decider> <date>)]`, `[spec: specced — grilled (…)]`, `[spec: ticketed — grilled (…)]`
-  (a diagnosis: `[spec: diagnosed (…)]`). Set it with `task.py spec <id> <word> <evidence> --doc <spec path>`; for
-  grilled, specced and ticketed it checks the spec's grilling records in the checkout it runs from and refuses when
-  they do not hold. A ticket names its spec entry on a line `Spec: T-<n>`; the gate reads that entry, never the
-  spec file. Paths in entries are repository paths from the root.
+- Ticket state lies on the branch `tracker` (pushed to `origin`), checked out once in the folder
+  `<main checkout>-tracker` beside the main checkout (here: `../paragraph_82b-tracker`): `tracker.toml`, `TASKS.md`,
+  `TASKS_Done.md` and the tracker tooling `tools/tracker/`. "`TASKS.md`" in these rules means that copy; a status set
+  there counts in every worktree at once.
+- Working branches (`andreas`, `dev`, ticket branches) hold specs, ticket docs, review docs and grilling records, no
+  task files.
+- A ticket is one entry `T-<n>` in `TASKS.md`. IDs are sequential and never reused. Paths in entries are repository
+  paths from the root.
+- Keep each line of an entry within 300 characters; a body longer than a line goes into a document in `docs/`
+  (`docs/TASKS_Details.md`, one section per task, or the spec where the details already live), linked from the entry.
+- The tracker folder changes only through `task.py`. Reading commands pass there; bring it up to date with
+  `git pull --ff-only`; `git push` (without force) sends commits an earlier `task.py` could not push.
+- Only `task.py`, Andreas and Thomas bring commits to the remote's branch `tracker`: every session's `task.py` pulls it,
+  tooling included. Push your own work to its own branch, from every checkout; a dry run passes.
+- Andreas and Thomas may edit the tracker by hand, and they land branches of tracker tooling there; an agent builds
+  those on a branch off `tracker` in another worktree.
 - **A fresh clone** gets the folder with `git worktree add ../<clone>-tracker tracker` from the clone's top level;
   once a local `tracker` branch exists, `task.py` adds a missing folder itself.
+- **The hooks are offered:** they are in effect only in a clone that ran the install command (`README.md`); they run
+  the tracker folder's copy. Without them the rules here apply all the same.
+- **Check by hand** at any time: `python3 ../paragraph_82b-tracker/tools/tracker/check_tasks.py` prints one line per
+  problem and is silent when all is well.
 
-## Conventions
+## Reading tickets
 
-- A ticket is one entry `T-<n>` in `TASKS.md`; IDs are sequential and never reused.
-- A body longer than a line goes into a document in `docs/`, linked from the entry.
-- Triage state is a marker in the entry, e.g. `[needs-info]` (see `triage-labels.md`).
-- Stage of a ticket cut from a spec: one status marker (see "Status markers and gate" below).
-- Blocking: `Blocked by: T-<n>` in the entry. This is the only form of an edge; "waits for ..." in prose is none.
-- Closing: `task.py close <id> "<outcome>"` writes the Done line from "Finishing a task" in `AGENTS.md`.
-  Dropping a task is Andreas's decision.
-- No line of `TASKS.md` is longer than 300 characters; longer material goes into a linked document
-  (`docs/TASKS_Details.md`, one section per task, or the spec where the details already live).
+From the tracker folder:
 
-## Claim, close and parent rules
+- **In progress** and **Blocked** (everything above **Open**): `sed '/^## Open/,$d' TASKS.md`.
+- One entry, older Done entries included: `grep -n -w '<ID>' TASKS*.md` (`-w`: `T-14` must not match `T-140`); a topic:
+  `grep -n -i '<topic>' TASKS*.md`. Then read the lines around the hit: an entry's indented lines belong to it.
 
-- **Claim.** Claiming a task (`task.py claim <id>`; a spec ticket needs `--route /implement-spec` or
-  `/implement`) moves its entry to **In progress** and drops its done blockers from `Blocked by`; it needs no open
-  blocker.
-- **Close.** Closing a task (`task.py close`) writes the Done line and clears its ID from every `Blocked by`, in
-  the same commit. Done entries are the last 10; older ones move to `TASKS_Done.md` beside `TASKS.md`.
-- **Parent.** A parent entry (a tracker of several tickets) does not repeat the state of its children (which are
-  done, open or blocked); the children's own entries carry it. This is a written rule; the checker does not test it.
+## Changing tickets: `task.py`
 
-## Status markers and gate
+From the main checkout: `python3 ../paragraph_82b-tracker/tools/tracker/task.py <command>`. Each command checks its
+change, commits it and pushes it (offline: with the next change), under a lock, so parallel sessions never lose each
+other's lines.
 
-A ticket cut from a spec carries one marker after its title, in this order (forward only):
-
-| Marker | Meaning |
+| Command | Does |
 | --- | --- |
-| `[status: new]` | cut from a spec that is not grilled yet |
-| `[status: ready]` | may be started; its spec is grilled |
-| `[status: merged <commit> <branch> <date>]` | merged into `<branch>` at `<commit>` |
-| `[status: reviewed <review doc> <commit> <date>]` | the merge was reviewed; `<review doc>` is a `.md` file, `<commit>` the commit the review covered |
-| `[status: accepted <decider> <commit> <date>]` | accepted by a decider; `<commit>` repeats the reviewed commit |
+| `add T- "<text>"` | new entry with the next free ID in **Open** (`--section Blocked`; `--line "<text>"` per indented line) |
+| `claim <id> [--route /implement\|/implement-spec]` | to **In progress** with the start date, done blockers dropped from `Blocked by:`; a ticket with a status marker needs its route, a plain task takes none |
+| `status <id> <word> [evidence]` | sets the status marker |
+| `spec <id> <word> [evidence] [--doc <spec>]` | sets the spec marker |
+| `line <id> "<text>"` | adds an indented line; a `Next:` line replaces the old one |
+| `reword <id> "<beginning of a line>" "<new text>"` | replaces that one line of an open entry; on the title line only the title text |
+| `block` / `unblock <id> <blocker>...` | changes the `Blocked by:` list |
+| `move <id> <section>` | between **Open**, **Blocked** and, once claimed, **In progress** |
+| `close <id> "<outcome>" [--also <id> "<outcome>"]` | writes the Done line, moves the oldest Done entries to `TASKS_Done.md`, takes the ID out of every `Blocked by:` |
 
-- Deciders are Andreas and Thomas (`tracker.toml`). `<decider>` is one of them; any other name is refused.
-- `ready` or later needs a spec entry that is `grilled` or later, e.g.
-  `[spec: grilled (<link>, Andreas 2026-12-08)]`; `ticketed` follows once the tickets are cut. The ticket names
-  that entry on a line `Spec: T-<n>` ("Where tickets live" above).
-- Spec trackers and plain tasks carry no marker. `[needs-triage]`, `[needs-info]`, `[side-tool]` and the like are
-  other markers and stay as they are.
-- A status never moves backward, is never removed and never skips the gate. An entry carries at most one status
-  marker. `ready-for-agent` is replaced by `[status: ready]` (see `triage-labels.md`).
-- **No skipped step.** A status moves one step at a time. The one exception is `ready` → `reviewed` for a ticket
-  without an integration branch: it never gets `merged`; its `reviewed` names the ticket branch's tip after the
-  review fixes, and it is merged after `accepted`. An entry without an earlier marker starts at `new`, `ready` or
-  `merged`. The check cannot see the branch, so it allows `ready` → `reviewed` for every ticket; a ticket with an
-  integration branch still goes through `merged`.
-- **Diagnosis tickets.** A `/diagnosing-bugs` fix that restores intended behaviour needs no grilled spec: its
-  diagnosis doc (`docs/T-<n>_Diagnosis.md`) is the spec the entry names. The doc has a "Fix" section that says
-  either "restores intended behaviour" or "needs grilling: <question>"; the second goes the normal grilling and
-  spec way. Only after a decider confirms the diagnosis does an agent set the entry that owns the doc to
-  `[spec: diagnosed (<where>, <decider> <YYYY-MM-DD>)]` with `task.py spec` (`<where>`: the confirmation, e.g.
-  `TASKS.md T-<n>`; the decider's words go into the task entry). Gate, guard and checker accept it like `grilled`.
-- **Grilling records.** A spec whose entry is `grilled`, `specced` or `ticketed` names its grilling
-  records on a line `Grilling sources:` (backticked paths relative to the spec). Each record has numbered points
-  `R<round>.<question><letter>` and ends with `## Answer trace`: one row per point with its text, where it landed
-  (`spec: <heading>`, `ticket T-<n>`, `deferred to T-<n>`, `dropped: "<their words>"`) and, for a spec row, the
-  spec sentence it became, word for word. The spec has `## Andreas's scenarios` with at least one case and one line
-  `Owned by: T-<n>`.
-- **Override.** A decider may lift the gate for one ticket with `[override: <decider> <date> "<their words>"]`
-  in the entry. It exists only in the decider's own words; agents never write one.
-- **Implementer prompts.** A prompt that starts an agent for a ticket carries a line `Ticket: T-<n>`.
-- **Review per merge.** After every merge into an integration branch the merged tickets are reviewed
-  (`code-review`); once each finding is fixed or listed in the review document as open for a decider, the ticket
-  becomes `reviewed`. Only then is the next merge allowed.
+- A `warning:` line means the change is saved, a `note:` line that it is saved but not pushed yet: go on, do not repeat
+  the command. A note that names a conflict ("change the same lines") goes to Andreas or Thomas at once: the next
+  command would be refused.
+- When session start asks to shorten long lines, do it with `reword`: every quote of Andreas and Thomas stays word for
+  word, every decision stays; longer material may move into a linked doc.
 
-## What the checker and guards refuse
+## Ticket flow
 
-All of this is in `tools/tracker/` in the tracker folder, configured by its `tracker.toml`. The hooks are offered:
-they are in effect only in a clone that ran the install command (`README.md`); they run the tracker folder's copy.
-The checker can be run by hand at any time: `python3 ../paragraph_82b-tracker/tools/tracker/check_tasks.py` prints
-one line per problem and is silent when all is well.
+**Plain task:** no status marker, no route; done in the main session, never by a spawned implementer. An entry that owns
+a spec carries neither, only its spec marker.
 
-- **Checker, errors** (entries under Done are not checked for edges):
-  - a `Blocked by:` item that is no ID of `TASKS.md` (typo such as `T84`, backticks, `;` as separator, extra
-    words); the list is the rest of its line, split at commas, "&" and "and";
-  - a task blocked by itself; a blocker that is done (also only in `TASKS_Done.md`) or does not exist;
-  - an entry under **In progress** whose blocker is still open;
-  - a duplicate ID, also against `TASKS_Done.md`; more than 10 Done entries; a line over 300 characters; an
-    `[x]` entry outside Done;
-  - a malformed marker: unknown status word, wrong evidence, status written without `status:`, a second status
-    marker, a name outside the deciders in `accepted` or `override`.
-- **Checker, warning:** a ticket marked `ready` or later whose spec is missing, not found or not grilled (or
-  diagnosed); an entry with an override gets none, nor does a done ticket.
-- **Ticket changes** (`task.py`, the same rules as the pre-commit check): a change that brings in a checker error is
-  refused, and so is a status that moves backward or skips a step, a status marker that is removed, and a move to
-  `ready` or later whose spec entry is not grilled, unless the entry carries a valid override. Deleting a whole
-  entry is allowed. `task.py spec` refuses `grilled`, `specced` or `ticketed` when the spec's grilling records do
-  not hold up (`tools/tracker/grilling.py`): no `Grilling sources:` line, a record missing or without points or
-  trace, a point with no or several trace rows, a row whose point, words, target or spec sentence do not match, a
-  drop without a quote, or the scenarios section, a case or its owner missing.
-- **Pre-commit check** (the install writes it into the clone's shared hooks folder, so every worktree has it):
-  refuses a commit on a working branch that adds or changes `TASKS.md` or `TASKS_Done.md`
-  (`git restore --staged <path>` takes it out again); removing an old copy passes.
-- **Session-start check:** reports every checker problem as a warning, one line per not-grilled spec; refuses
-  nothing. Grilling records are warned about only for specs that already have a `Grilling sources:` line; the
-  others are checked at their next change.
-- **Spawn guard** (before an agent starts): refused when the prompt's `Ticket: T-<n>` names a ticket that is not
-  `ready` or later, whose spec is not grilled, that is a plain task, or that is not found in exactly one
-  `TASKS.md`; an override lifts it. Prompts without a `Ticket:` line pass. The refusal says to report to Andreas
-  or Thomas. It reads the ticket, its blockers and its spec entry in the tracker folder, so it judges the same
-  state from every worktree.
-- **Tracker writes:** the guard refuses an agent's edit-tool write to any file in the tracker folder and a shell
-  write into it: also `touch`, `ln`, `patch`, discarding `git checkout|restore|stash`, and every git call there that
-  changes its files, index or branches (`add`, `commit`, `merge`, `rebase`, `push`, `reset --hard`, `clean`, …), also
-  through `-C`, `--work-tree` or a `cd` inside `( … )`. Reading calls pass (`status`, `log`, `diff`, `show`,
-  `fetch`, `branch --show-current`, `worktree list` and the like).
-- **Merge guard** (on shell commands running `git merge`): refused while a ticket is `merged` on the branch
-  merged into, or on the branch merged in, and not yet `reviewed`. A directory or branch the guard cannot work
-  out is refused; run the merge from the repository directory. There is no override; the way forward is the
-  review. `git merge --abort`, `--help` and `git pull` are not guarded, and neither are merges a person runs in
-  a terminal.
-- A broken guard denies and says so, except a shell command that is not a recognised merge: that passes with the
-  message "internal error, command passed". Do not work around it; report it to Andreas.
+**Spec ticket:** cut from a spec; a line `Spec: T-<n>` names the entry that owns the spec, and one status marker stands
+after its title. The first marker is `new`, `ready` or `merged`; from there it moves forward only, one step at a time:
+
+| Marker | Set when |
+| --- | --- |
+| `[status: new]` | its spec is not grilled yet |
+| `[status: ready]` | its spec entry is `grilled` or later, or `diagnosed` |
+| `[status: merged <commit> <branch> <date>]` | merged into the integration branch |
+| `[status: reviewed <review doc> <commit> <date>]` | reviewed, every finding fixed or listed ("Review per merge") |
+| `[status: accepted <decider> <commit> <date>]` | a decider accepted it; `<commit>` is the reviewed one |
+
+- `<commit>` (short or full hash) is the commit the review covered, after the review fixes: the tip of the integration
+  branch, or of the ticket branch when there is none.
+- A ticket without an integration branch goes from `ready` straight to `reviewed` and is merged after `accepted`. Every
+  other ticket goes through `merged`; no check sees a skipped `merged`.
+- **Spec marker.** A spec's status stands only in the entry that owns the spec, never in the document:
+  `[spec: new]`, `[spec: grilled (<where>, <decider> <date>)]`, `[spec: specced — grilled (…)]`,
+  `[spec: ticketed — grilled (…)]`, `[spec: diagnosed (<where>, <decider> <date>)]`. `grilled`, `specced` and
+  `ticketed` need `--doc <spec>`, a path the entry shows: the spec's grilling records are checked in the checkout you
+  run the command from.
+- **Blocking.** `Blocked by: T-<n>, T-<n>`, separated by commas, "&" or "and"; "waits for …" in prose blocks nothing. A
+  ticket is claimed only when every blocker is finished: done, or for a spec ticket also `reviewed` or `accepted`.
+- **Parent.** A parent entry does not repeat the state of its children (which are done, open or blocked); their own
+  entries carry it.
+- **Deciders** are Andreas and Thomas (`tracker.toml`). Only a decider's own words make an override,
+  `[override: <decider> <date> "<their words>"]`; agents never write one. It lifts the status, spec and spawn checks of
+  its entry, never a merge check. Dropping a task is Andreas's decision.
+- **Spawns.** An implementer's prompt carries a line `Ticket: T-<n>`, and only for a ticket that is `ready` or later
+  with finished blockers. A reviewer or research prompt carries none, not even a quoted one: every such line in a prompt
+  counts. In Codex no check reads that line: look up the ticket's status yourself.
+- Other markers (`[needs-triage]`, `[needs-info]`, `[side-tool]`, see `triage-labels.md`) may stand beside these.
+
+## Diagnosis tickets
+
+A `/diagnosing-bugs` fix that restores intended behaviour needs no grilled spec:
+
+1. The diagnosis doc (`docs/T-<n>_Diagnosis.md`) ends its "Fix" section with "restores intended behaviour" or "needs
+   grilling: <question>"; the second goes the normal grilling and spec way.
+2. After a decider confirms the diagnosis, record their words in the task entry and set
+   `task.py spec <id> diagnosed "(<where>, <decider> <date>)"` on the entry that owns the doc (`<where>`: the
+   confirmation, e.g. `TASKS.md T-<n>`).
+3. The ticket names that entry with `Spec: T-<n>`.
+
+## Grilling records
+
+A spec whose entry is `grilled`, `specced` or `ticketed` names its grilling records on a line `Grilling sources:`
+(backticked paths relative to the spec). `task.py spec … --doc <spec>` checks them (`tools/tracker/grilling.py`).
+
+- Each record has numbered points `R<round>.<question><letter>` and ends with `## Answer trace`: one row per point with
+  its text, where it landed (`spec: <heading>`, `ticket T-<n>`, `deferred to T-<n>`, `dropped: "<their words>"`) and,
+  for a spec row, the spec sentence it became, word for word.
+- The spec has `## Andreas's scenarios` with at least one case and one line `Owned by: T-<n>`.
+
+## Review per merge
+
+- After every merge into an integration branch the merged tickets are reviewed (`code-review`), before the next merge.
+- The ticket becomes `reviewed` once each finding is fixed or listed in the review document as open for a decider.
+- A commit for a ticket names it at the start of its subject (`T-104: …`). Commits added after the review need a review
+  of their own before the branch is merged.
+- Run `git merge` from the repository directory, with literal paths and branch names; fetch, switch or create a branch
+  in a command before it. Merges have no override. No check covers a `git pull` outside the tracker folder or a
+  person's own merges in a terminal.
+
+## After a refusal
+
+Read the whole message: it names the rule and the way forward. Two messages at once come from two repositories' guards;
+satisfy both. Take the way the message names or tell the person you work for, never another tool, path or script around
+it.
+
+| Refused | Do |
+| --- | --- |
+| Spawn: plain task | a reviewer or research prompt: leave the `Ticket:` line out; an implementer: do the task in the main session |
+| Spawn: ticket not `ready`, spec not grilled, blocker open | tell Andreas or Thomas what is missing |
+| Merge: a ticket is `merged`, not `reviewed` | finish its review, set `reviewed`, then merge |
+| Merge: commits the review did not cover | review them, set the marker to the reviewed commit and date (an `accepted` ticket is accepted again by a decider), then merge |
+| Merge: directory or branch unknown | run it again from the repository directory, without variables or `cd -` |
+| Write into the tracker folder | use the `task.py` command for the change; a script that only reads there writes its output in a separate command |
+| Push: other work to the remote's branch `tracker`, or a force or deletion there | leave the work on its own branch and ask Andreas or Thomas to land it |
+| `task.py`: "nothing to change" or "already reads so" | the entry is already as you want it: go on |
+| `task.py`: uncommitted edits in the tracker folder | they are Andreas's or Thomas's: stop and tell them which ones it names |
+| `task.py`: conflict with the remote | tell Andreas or Thomas, with the git commands it names; the guard refuses them to agents |
+| `task.py`: any other reason | nothing was changed; correct what it names and run it again |
+| Commit: task file on a working branch | `git restore --staged <path>`, then make the change with `task.py` |
+| A guard's internal error | report it to Andreas |
 
 ## When a skill says "publish to the issue tracker"
 
 Add an entry under **Open** with `task.py add T- "<text>"`; put a longer body into `docs/<Title>.md` on your working
-branch and link it.
+branch and link it. Tickets cut from a spec get `[status: ready]`, or `[status: new]` while the spec is not grilled.
 
 ## When a skill says "fetch the relevant ticket"
 

@@ -18,10 +18,11 @@ Every worktree of the clone reads that one folder. Tickets are changed with
 `python3 ../<clone>-tracker/tools/tracker/task.py <command>` (`--help` lists the commands), which commits each change
 on `tracker` and pushes it. You may edit the folder by hand; commit your edits there before the next `task.py` call.
 
-`tools/tracker/` checks the list: stale or missing `Blocked by` edges, status markers, specs that are not grilled,
-lines over 300 characters. Hooks can refuse an agent start for a ticket that is not ready, a merge while a merged
-ticket is not reviewed, and a commit that adds a task file to a working branch. Rules and refusals:
-`docs/agents/issue-tracker.md`.
+`tools/tracker/` checks the list: stale or missing `Blocked by` edges, status markers, specs that are not grilled; lines
+over 300 characters only give a warning. Hooks can refuse an agent start for a ticket that is not ready, a merge while a
+merged ticket is not reviewed or that brings in commits its review did not cover, an agent's own writes into the tracker
+folder and pushes of other work to the branch `tracker`, and a commit that adds a task file to a working branch. Your
+own commands in a terminal meet only the last one. Rules and what to do after a refusal: `docs/agents/issue-tracker.md`.
 
 The hooks are optional and off until you switch them on for your clone. From the top level of your clone (or any
 of its worktrees) run once:

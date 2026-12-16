@@ -24,20 +24,20 @@ What changes for Andreas and Thomas:
 
 **Steps**
 
-- [ ] `tools/tracker/` equals `scripts/tracker/` of ai-workspace's `tracker` branch at `db43822`, the five new modules
+- [x] `tools/tracker/` equals `scripts/tracker/` of ai-workspace's `tracker` branch at `db43822`, the five new modules
   included; built on a branch off `tracker` in another worktree and landed by a person, since agents do not write in
   the tracker folder.
-- [ ] `SOURCE.md`: `Commit` = `db43822`, `Rules commit` = the newest `main` commit of ai-workspace that changed
+- [x] `SOURCE.md`: `Commit` = `db43822`, `Rules commit` = the newest `main` commit of ai-workspace that changed
   `docs/agents.md` (`git log -1 --format=%H main -- docs/agents.md`).
-- [ ] `docs/agents/issue-tracker.md` follows the new section "Issue tracker" of ai-workspace's `docs/agents.md`: what an
+- [x] `docs/agents/issue-tracker.md` follows the new section "Issue tracker" of ai-workspace's `docs/agents.md`: what an
   agent must do, the `task.py` commands with `reword`, what to do after a refusal; the section "What the checker and
   guards refuse" goes, since that stands in the docstrings. Kept: the deciders Andreas and Thomas, the fresh clone, the
   offered install, running the checker by hand, the triage markers, the grilling records (ai-workspace has them in a
   section of their own), the wayfinding operations.
-- [ ] `AGENTS.md` agrees with it: "no `TASKS.md` line over 300 characters", and the pointer "what the checker and guards
+- [x] `AGENTS.md` agrees with it: "no `TASKS.md` line over 300 characters", and the pointer "what the checker and guards
   refuse: `docs/agents/issue-tracker.md`". So does `README.md`: "lines over 300 characters", what the hooks refuse.
-- [ ] `docs/agents/triage-labels.md`: the sentence that the checker reports `[ready-for-agent]` goes; that check is gone.
-- [ ] No hook is reinstalled: the installed commands stay valid.
+- [x] `docs/agents/triage-labels.md`: the sentence that the checker reports `[ready-for-agent]` goes; that check is gone.
+- [x] No hook is reinstalled: the installed commands stay valid.
 
 **Done when** the copy's tests pass, `compare.py <ai-workspace> ../paragraph_82b-tracker/tools/tracker` prints nothing,
 `check_tasks.py` reports no error, and in the tracker folder `git pull --ff-only` passes while a plain `git pull` is

@@ -118,12 +118,13 @@ uncommitted hand edits there, stop and tell Andreas or Thomas. Specs keep no sta
 4. **Finish.** See below, then `task.py close <id> "<one-line outcome>"` (the Done line
    `- [x] T-<n> <title> — done <YYYY-MM-DD> — <one-line outcome>`; it keeps the last 10 Done entries).
 
-Core rules of the tracker (full text, status markers and what the checker and guards refuse:
+Core rules of the tracker (full text, commands, status markers and what to do after a refusal:
 `docs/agents/issue-tracker.md`):
 - **Claim:** move the entry to **In progress**, drop its done blockers from `Blocked by`; no open blocker.
 - **Close:** `task.py close` clears the ID from every `Blocked by` in the same commit as the Done line.
 - **Parent:** a parent entry does not repeat the state of its children.
-- **Edges** only as `Blocked by: T-<n>`; no `TASKS.md` line over 300 characters.
+- **Edges** only as `Blocked by: T-<n>`; keep each `TASKS.md` line within 300 characters (longer ones
+  only warn; shorten them with `task.py reword`).
 - **Status:** a ticket cut from a spec carries one marker `[status: new|ready|merged|reviewed|accepted ...]`,
   forward only (`task.py status`); `ready` or later needs a grilled spec entry. Only Andreas or Thomas accept a
   ticket or write an override, in their own words. A ticket is started only when it is `ready` or later; otherwise report to them.
