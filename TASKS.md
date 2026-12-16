@@ -14,6 +14,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-14): "im fine with t53 and t54" — documents view on dev accepted.
   Decided (Andreas, 2026-12-16 23:16, on the PDF deviation A03): "regarding pdfs splitting is ok" — a PDF may be split into several documents.
   Next: T-52 to T-57 done; left: first golden comparison (T-58) sets the weak-input weights, at 0 until then; before prod Thomas confirms the correction workflow (T-46) and, unless Andreas spoke for Thomas, the PDF deviation
+  Decided (Andreas, 2026-12-16): correction workflow "ok for now, so no blocker"; the final confirmation by Thomas, also on PDF splitting, is in `docs/Findings_Pool.md`.
 - [ ] T-9 Container images and a distributed deployment: workers on a remote host via SSH tunnel (stopover), then hosts by role on the office network with automatic deploy from self-hosted runners (target) — started 2026-11-23
   Next: first automatic deploy to the core host green (runner on the core host, `P82B_CORE_HOST` set, `.env` at the runner's `~/paragraph82b-dev.env`); submodule pushed up to `5c162af` and deployed from `andreas` (for now); left: merge `andreas` into `dev`, then switch the deploy job to `dev`
 - [ ] T-4 Proof of concept of the processing in the source submodule — thin slice first, measured against the golden dataset (`docs/Architecture.md`) — started 2026-11-18
