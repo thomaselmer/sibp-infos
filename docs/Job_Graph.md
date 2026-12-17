@@ -1,6 +1,6 @@
 # paragraph82b — Job Graph
 
-Status: current, describes the job pool as built (submodule `41034dc`) · 2026-12-17
+Status: current, describes the job pool as built (submodule `e24d3a9`) · 2026-12-17
 
 How the scheduling core of the processing runtime links jobs. Code: `backend/app/modules/processing/engine/graph.py`. The same diagrams as a page: `Job_Graph.html`, published as an artifact:
 https://claude.ai/artifact/6xjiJ2m2AQugA58F12gza8. Runtime in general: [`Architecture.md`](Architecture.md), section 5;

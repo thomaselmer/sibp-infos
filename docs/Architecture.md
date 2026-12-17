@@ -585,7 +585,7 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
   - **Stored files of removed pages** (T-111, v54): a worker may still be writing when its page is deleted. The records in
     OBJECT_DELETION therefore name the jobs that were in the pool and are held until Redis shows them ended or their
     lease lost; the orchestrator process looks every `storage.delete_retry_seconds`. Then the api deletes them as
-    above; a record may stand for a folder (`pages/<page>/`).
+    above; a record may stand for a folder (`pages/<file>/`).
   - **Pages of removed files and the tier** (T-111, v54): the live status gives the pages of the files there are
     (`pages_counted`) and those read and then removed (`pages_read_removed`) apart: the limit counts both, the progress only
     the first.
