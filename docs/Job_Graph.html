@@ -1,4 +1,5 @@
 <title>paragraph82b Job Graph</title>
+<meta name="claude:search" content="How the scheduling core of paragraph82b links its jobs: flow and state diagrams of where the job graph sits, what one job goes through, how jobs block each other, which job types follow each other and what happens inside each. A technical reference page in a single reading column, also called a job dependency graph or task scheduler diagram.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>
@@ -39,9 +40,9 @@ th { font-weight: 500; color: var(--muted); font-size: 0.8rem; letter-spacing: 0
 
 <div class="wrap">
   <header>
-    <span class="eyebrow">paragraph82b · processing runtime · after T-35</span>
+    <span class="eyebrow">paragraph82b · processing runtime · as built, 2026-12-17</span>
     <h1>Job Graph</h1>
-    <p class="muted">How the scheduling core (<code>engine/graph.py</code>, submodule <code>1c32b2b</code>) is linked: where it sits, what one job goes through, how jobs block each other, which job types exist, and what happens inside each of them.</p>
+    <p class="muted">How the scheduling core (<code>engine/graph.py</code>, submodule <code>8a78419</code>) is linked: where it sits, what one job goes through, how jobs block each other, which job types exist, and what happens inside each of them.</p>
   </header>
 
   <section>
@@ -87,7 +88,7 @@ stateDiagram-v2
   done --> [*]
   failed --> [*]
 </pre></div>
-    <p class="muted">New in T-35: the attempt cap (<code>max_attempts</code> in the config), "result cannot be written" fails one job instead of stopping the project, and a job waiting on a failed job fails too instead of waiting forever.</p>
+    <p class="muted">The attempt cap is <code>max_attempts</code> in the config. A result that cannot be written fails one job and does not stop the project. A job waiting on a failed job fails too, so nothing waits forever.</p>
   </section>
 
   <section>
@@ -127,17 +128,21 @@ flowchart LR
     <div class="diagram"><pre class="mermaid">
 flowchart LR
   SR(["Verarbeitung starten"]) --> IF["ingest_file<br/>per file · writes file"]
-  SR -. "catch-up: pages not read<br/>or not embedded" .-> OP
   IF --> OP["ocr_page<br/>per page · writes page"]
   OP -- "if process + text" --> EP["embed_page<br/>per page · writes page"]
-  IF -- "page window available" --> DB["decide_border<br/>per pair of pages"]
-  SR -. "catch-up" .-> DB
-  OP -- "window read" --> DB
-  DB --> AD["assemble_document<br/>per stretch"]
-  IF -- "single-page batch" --> AD
-  OP -- "single page read" --> AD
+  OP -- "window read" --> DB["decide_border<br/>per pair of pages"]
+  DB -- "stretch complete" --> AD["assemble_document<br/>per stretch"]
   AD -.-> FS["find_sections<br/>per document"]
   FS -.-> CD["classify_document<br/>per document"]
+</pre></div>
+    <p>A later "Verarbeitung starten" also queues what is still open or failed at any of the five built job types, as the user chooses. A single-page batch needs no border: its document is assembled once the page is read. The last stretch of a batch is assembled once the whole batch is read.</p>
+    <p>"Änderungen anwenden" queues its jobs with priority 0, so they go before the waiting jobs of a run:</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart LR
+  AC(["Änderungen anwenden"]) -- "pages that now<br/>need a vector" --> EP["embed_page"]
+  AC -- "borders whose window holds a page<br/>with a changed classification" --> DB["decide_border"]
+  AC -- "stretches around<br/>changed borders" --> AD["assemble_document"]
+  DB -- "stretch complete" --> AD
 </pre></div>
   </section>
 
@@ -161,6 +166,7 @@ flowchart TB
     C1["Add PAGE rows"] --> C2{"Page within the<br/>tier's page limit?"}
     C2 -- "yes" --> C3["Follow-up: ocr_page"]
     C2 -- "no" --> C4["Stored, not read"]
+    C3 --> C5["Follow-ups for complete windows:<br/>decide_border; assemble_document<br/>for a single-page batch"]
   end
   A1 --> B1
   B5 --> C1
@@ -182,7 +188,10 @@ flowchart TB
   subgraph E2["Engine: apply_result"]
     C1["Write text, classification,<br/>PAGE_FEATURES (incl. 11 title_*),<br/>turned image; clear the embedding"] --> C2{"process<br/>and text?"}
     C2 -- "yes" --> C3["Follow-up: embed_page"]
-    C2 -- "no" --> C4["Done"]
+    C2 -- "no" --> C4{"batch fully read and<br/>last stretch ready?"}
+    C3 --> C4
+    C4 -- "yes" --> C5["Follow-up: assemble_document"]
+    C4 -- "no" --> C6["Done"]
   end
   A1 --> R
   S --> C1
@@ -205,6 +214,54 @@ flowchart TB
   end
   A1 --> B1
   B4 -- "yes" --> C1
+</pre></div>
+    <p class="eyebrow">decide_border</p>
+    <p class="muted"><code>decide_border</code> decides whether a new document starts at a page. The worker part only applies the rules; which pages count and what follows is decided in the engine part. The user's own borders are kept apart and win over the app's when stretches are built.</p>
+    <ul>
+      <li><strong>skip</strong>: a discard page; it gets no border.</li>
+      <li><strong>fixed</strong>: a new document without asking the rules: batch start, start or end of a PDF, change between process and keep.</li>
+      <li><strong>missing</strong>: a page of the window is not read yet.</li>
+      <li><strong>over tier</strong>: that page was never queued for reading, because it lies beyond the tier's page limit.</li>
+    </ul>
+    <div class="diagram"><pre class="mermaid">
+flowchart TB
+  subgraph E1["Engine: load_inputs"]
+    A1["Pages of the batch in order,<br/>with their classification"] --> A2{"Do the rules<br/>have to decide?"}
+    A2 -- "yes: window is read" --> O5["PAGE_FEATURES of the window:<br/>page before, page, next 2<br/>(discard pages skipped)"]
+    A2 -- "no" --> O1["Outcome without rules:<br/>skip, fixed, missing<br/>or over tier"]
+  end
+  subgraph W["Worker task (code, no model)"]
+    B1["Add up the weights of the rules<br/>that fire, compare with the threshold<br/>→ border or not, confidence"]
+  end
+  subgraph E2["Engine: apply_result"]
+    C0{"Classifications of the<br/>window still the same?"}
+    C0 -- "no" --> C1["Follow-up:<br/>decide_border again"]
+    C0 -- "yes" --> C2{"Outcome?"}
+    C2 -- "missing" --> C3["Follow-up: decide_border,<br/>waiting for the reading"]
+    C2 -- "over tier" --> C4["Border stays open<br/>until a larger tier"]
+    C2 -- "skip, fixed,<br/>decided" --> C5["Write border_before,<br/>border_score, border_rules"]
+    C5 -- "for each complete stretch<br/>beside the page" --> C6["Follow-up:<br/>assemble_document"]
+  end
+  O5 --> B1 --> C0
+  O1 --> C0
+</pre></div>
+    <p class="eyebrow">assemble_document</p>
+    <p class="muted"><code>assemble_document</code> makes the pages between two borders one document. The end of a batch counts as a border once all its pages are read. The work is only database writes, so it happens in the engine part.</p>
+    <div class="diagram"><pre class="mermaid">
+flowchart TB
+  subgraph E1["Engine: load_inputs"]
+    A1["Nothing to load: the pages<br/>are the job's targets"]
+  end
+  subgraph W["Worker task"]
+    B1["Nothing to compute"]
+  end
+  subgraph E2["Engine: apply_result"]
+    C1{"Pages free and still<br/>a stretch between<br/>two borders?"}
+    C1 -- "no" --> C2["Leave them: the stretches the borders<br/>make now have jobs of their own"]
+    C1 -- "yes" --> C3["New DOCUMENT; its pages get<br/>document_id and position<br/>(discard pages left out)"]
+    C3 --> C4["Link the keep documents around it<br/>to their main document"]
+  end
+  A1 --> B1 --> C1
 </pre></div>
   </section>
 

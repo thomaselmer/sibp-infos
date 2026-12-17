@@ -1,6 +1,6 @@
 # paragraph82b — Job Graph
 
-Status: current, describes the job pool after T-35 (submodule `1c32b2b`) · 2026-11-26
+Status: current, describes the job pool as built (submodule `8a78419`) · 2026-12-17
 
 How the scheduling core of the processing runtime links jobs. Code: `backend/app/modules/processing/engine/graph.py`. The same diagrams as a page: `Job_Graph.html`, published as an artifact:
 https://claude.ai/artifact/6xjiJ2m2AQugA58F12gza8. Runtime in general: [`Architecture.md`](Architecture.md), section 5;
@@ -95,17 +95,26 @@ A decided stretch schedules document assembly. Dashed links are planned work.
 ```mermaid
 flowchart LR
   SR(["Verarbeitung starten"]) --> IF["ingest_file<br/>per file · writes file"]
-  SR -. "catch-up: pages not read<br/>or not embedded" .-> OP
   IF --> OP["ocr_page<br/>per page · writes page"]
   OP -- "if process + text" --> EP["embed_page<br/>per page · writes page"]
-  IF -- "page window available" --> DB["decide_border<br/>per pair of pages"]
-  SR -. "catch-up" .-> DB
-  OP -- "window read" --> DB
-  DB --> AD["assemble_document<br/>per stretch"]
-  IF -- "single-page batch" --> AD
-  OP -- "single page read" --> AD
+  OP -- "window read" --> DB["decide_border<br/>per pair of pages"]
+  DB -- "stretch complete" --> AD["assemble_document<br/>per stretch"]
   AD -.-> FS["find_sections<br/>per document"]
   FS -.-> CD["classify_document<br/>per document"]
+```
+
+A later "Verarbeitung starten" also queues what is still open or failed at any of the five built job types, as the
+user chooses. A single-page batch needs no border: its document is assembled once the page is read. The last stretch
+of a batch is assembled once the whole batch is read.
+
+"Änderungen anwenden" queues its jobs with priority 0, so they go before the waiting jobs of a run:
+
+```mermaid
+flowchart LR
+  AC(["Änderungen anwenden"]) -- "pages that now<br/>need a vector" --> EP["embed_page"]
+  AC -- "borders whose window holds a page<br/>with a changed classification" --> DB["decide_border"]
+  AC -- "stretches around<br/>changed borders" --> AD["assemble_document"]
+  DB -- "stretch complete" --> AD
 ```
 
 ## 5. Inside each job type
@@ -133,6 +142,7 @@ flowchart TB
     C1["Add PAGE rows"] --> C2{"Page within the<br/>tier's page limit?"}
     C2 -- "yes" --> C3["Follow-up: ocr_page"]
     C2 -- "no" --> C4["Stored, not read"]
+    C3 --> C5["Follow-ups for complete windows:<br/>decide_border; assemble_document<br/>for a single-page batch"]
   end
   A1 --> B1
   B5 --> C1
@@ -157,7 +167,10 @@ flowchart TB
   subgraph E2["Engine: apply_result"]
     C1["Write text, classification,<br/>PAGE_FEATURES (incl. 11 title_*),<br/>turned image; clear the embedding"] --> C2{"process<br/>and text?"}
     C2 -- "yes" --> C3["Follow-up: embed_page"]
-    C2 -- "no" --> C4["Done"]
+    C2 -- "no" --> C4{"batch fully read and<br/>last stretch ready?"}
+    C3 --> C4
+    C4 -- "yes" --> C5["Follow-up: assemble_document"]
+    C4 -- "no" --> C6["Done"]
   end
   A1 --> R
   S --> C1
@@ -182,6 +195,62 @@ flowchart TB
   end
   A1 --> B1
   B4 -- "yes" --> C1
+```
+
+### decide_border
+
+`decide_border` decides whether a new document starts at a page. The worker part only applies the rules; which pages
+count and what follows is decided in the engine part. The user's own borders are kept apart and win over the app's
+when stretches are built.
+
+- **skip**: a discard page; it gets no border.
+- **fixed**: a new document without asking the rules: batch start, start or end of a PDF, change between process and keep.
+- **missing**: a page of the window is not read yet.
+- **over tier**: that page was never queued for reading, because it lies beyond the tier's page limit.
+
+```mermaid
+flowchart TB
+  subgraph E1["Engine: load_inputs"]
+    A1["Pages of the batch in order,<br/>with their classification"] --> A2{"Do the rules<br/>have to decide?"}
+    A2 -- "yes: window is read" --> O5["PAGE_FEATURES of the window:<br/>page before, page, next 2<br/>(discard pages skipped)"]
+    A2 -- "no" --> O1["Outcome without rules:<br/>skip, fixed, missing<br/>or over tier"]
+  end
+  subgraph W["Worker task (code, no model)"]
+    B1["Add up the weights of the rules<br/>that fire, compare with the threshold<br/>→ border or not, confidence"]
+  end
+  subgraph E2["Engine: apply_result"]
+    C0{"Classifications of the<br/>window still the same?"}
+    C0 -- "no" --> C1["Follow-up:<br/>decide_border again"]
+    C0 -- "yes" --> C2{"Outcome?"}
+    C2 -- "missing" --> C3["Follow-up: decide_border,<br/>waiting for the reading"]
+    C2 -- "over tier" --> C4["Border stays open<br/>until a larger tier"]
+    C2 -- "skip, fixed,<br/>decided" --> C5["Write border_before,<br/>border_score, border_rules"]
+    C5 -- "for each complete stretch<br/>beside the page" --> C6["Follow-up:<br/>assemble_document"]
+  end
+  O5 --> B1 --> C0
+  O1 --> C0
+```
+
+### assemble_document
+
+`assemble_document` makes the pages between two borders one document. The end of a batch counts as a border once all
+its pages are read. The work is only database writes, so it happens in the engine part.
+
+```mermaid
+flowchart TB
+  subgraph E1["Engine: load_inputs"]
+    A1["Nothing to load: the pages<br/>are the job's targets"]
+  end
+  subgraph W["Worker task"]
+    B1["Nothing to compute"]
+  end
+  subgraph E2["Engine: apply_result"]
+    C1{"Pages free and still<br/>a stretch between<br/>two borders?"}
+    C1 -- "no" --> C2["Leave them: the stretches the borders<br/>make now have jobs of their own"]
+    C1 -- "yes" --> C3["New DOCUMENT; its pages get<br/>document_id and position<br/>(discard pages left out)"]
+    C3 --> C4["Link the keep documents around it<br/>to their main document"]
+  end
+  A1 --> B1 --> C1
 ```
 
 ## Graph operations
