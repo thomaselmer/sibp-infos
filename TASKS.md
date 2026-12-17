@@ -37,6 +37,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
 - [ ] T-111 [status: ready] [route: /implement] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`) — started 2026-12-17
   Spec: T-105
+  Built on `andreas-t111` in both repositories (source `41034dc`); not pushed, not merged.
 
 ## Blocked
 
