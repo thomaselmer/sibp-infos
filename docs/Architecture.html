@@ -280,8 +280,16 @@ footer { font-size: 0.85rem; }
     </table></div>
   </section>
 
+  <section id="v54">
+    <div class="head"><h2>v54</h2><span class="tag current">current</span><span class="muted">2026-12-17 · removing files of a batch</span></div>
+    <div class="tablebox"><table><tbody>
+      <tr><td><span class="kind add">decided</span></td><td>"Entfernen" on a file of a batch only marks it; <code>GET …/removals</code> lists the marked files and <code>POST …/removals/keep</code> takes marks back. <code>POST …/apply-changes</code> carries the ids of the files the user confirmed and whether the other waiting changes are applied; one event <code>apply_changes</code> holds both. The engine deletes the files first, closes the gap in the Akt, decides the borders around it again, then applies the other changes. Without details the event means changes only.</td><td>T-111 (<code>Remove_Files.md</code>): only what the dialog listed is deleted, and the documents are built again once.</td></tr>
+      <tr><td><span class="kind add">decided</span></td><td>Stored files of removed pages are held in <code>OBJECT_DELETION</code> (<code>waits_for</code>) until the jobs a worker was running for them have ended or lost their lease. The orchestrator process looks for them every <code>storage.delete_retry_seconds</code>; the api deletes. A record may stand for a folder.</td><td>T-111: a worker that is still writing leaves nothing behind.</td></tr>
+    </tbody></table></div>
+  </section>
+
   <section id="v53">
-    <div class="head"><h2>v53</h2><span class="tag current">current</span><span class="muted">2026-12-16 · broken-off files stay until the user removes or continues them</span></div>
+    <div class="head"><h2>v53</h2><span class="tag">earlier</span><span class="muted">2026-12-16 · broken-off files stay until the user removes or continues them</span></div>
     <div class="tablebox"><table><tbody>
       <tr><td><span class="kind chg">changed</span></td><td>An upload request no longer deletes the project's broken-off files. They stay until the user removes them, one by one or all at once and without a question, or chooses them again, which continues them in their upload. The page tree gives them as a group of their own, "Abgebrochen", before "Noch nicht gestartet". They still do not count against the storage and are not started. The live status counts them (<code>uploads_broken_off</code>), so every open page follows. One that goes on by itself (a computer wakes up: "alive", or the confirmation of the stored file) counts again only while the storage has room for it; otherwise it stays interrupted. Making a file ready therefore takes the lock of the project too, once the file has been checked.</td><td>T-104 (<code>Remove_Files.md</code>; Andreas, 2026-12-15): nothing vanishes silently.</td></tr>
     </tbody></table></div>

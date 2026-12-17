@@ -1,6 +1,6 @@
 # paragraph82b — Job Graph
 
-Status: current, describes the job pool as built (submodule `8a78419`) · 2026-12-17
+Status: current, describes the job pool as built (submodule `41034dc`) · 2026-12-17
 
 How the scheduling core of the processing runtime links jobs. Code: `backend/app/modules/processing/engine/graph.py`. The same diagrams as a page: `Job_Graph.html`, published as an artifact:
 https://claude.ai/artifact/6xjiJ2m2AQugA58F12gza8. Runtime in general: [`Architecture.md`](Architecture.md), section 5;
@@ -107,12 +107,13 @@ A later "Verarbeitung starten" also queues what is still open or failed at any o
 user chooses. A single-page batch needs no border: its document is assembled once the page is read. The last stretch
 of a batch is assembled once the whole batch is read.
 
-"Änderungen anwenden" queues its jobs with priority 0, so they go before the waiting jobs of a run:
+"Änderungen anwenden" queues its jobs with priority 0, so they go before the waiting jobs of a run. Files marked for
+removal go first: they are deleted with their pages, jobs and documents, then the borders around them are decided again. The jobs:
 
 ```mermaid
 flowchart LR
   AC(["Änderungen anwenden"]) -- "pages that now<br/>need a vector" --> EP["embed_page"]
-  AC -- "borders whose window holds a page<br/>with a changed classification" --> DB["decide_border"]
+  AC -- "borders whose window holds a page with a<br/>changed classification, or held a removed one" --> DB["decide_border"]
   AC -- "stretches around<br/>changed borders" --> AD["assemble_document"]
   DB -- "stretch complete" --> AD
 ```
@@ -263,5 +264,5 @@ flowchart TB
 | `decide` | Turns a result (done, failed, lease expired) into transitions; ignores older attempts |
 | `fail` | Lasting failure without retry, e.g. a result that cannot be written |
 | `commit` | Applies transitions after the database is written; done jobs free their dependents |
-| `drop` | Forgets deleted jobs (stage reset) |
+| `drop` | Forgets deleted jobs (stage reset, removed files) |
 | `is_idle` | Nothing in the pool and nothing that could run: the engine may be unloaded |
