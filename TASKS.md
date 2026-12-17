@@ -39,6 +39,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-105
   Built on `andreas-t111` in both repositories (source `41034dc`); not pushed, not merged.
   Implementer's choices: other changes of a marked file wait, uncounted, until it is kept or deleted; an unreadable started file goes through the engine at its confirmation; applying is refused as a whole when a listed file was kept.
+  Also: stored files are held until a running worker job ends (`OBJECT_DELETION.waits_for`); marks, keeps and removals are events; the message "n Dateien gelöscht" comes once the engine is done.
 
 ## Blocked
 
