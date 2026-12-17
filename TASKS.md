@@ -35,7 +35,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
-- [ ] T-125 Job graph document: decide_border, assemble_document and "Änderungen anwenden" as built — started 2026-12-17
 
 ## Blocked
 
@@ -116,6 +115,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
 
 ## Done
+- [x] T-125 Job graph document: decide_border, assemble_document and "Änderungen anwenden" as built — done 2026-12-17 — Job_Graph.md/.html describe all five built job types and both events; artifact updated
 - [x] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — done 2026-12-17 — copy at ai-workspace db43822 live on tracker, 532 tests pass, compare.py clean; rules text in andreas (780c91b, local); no feature
   Body: `docs/Tracker_Copy_W108.md`
   Instruction: "yes" (Andreas, 2026-12-17; scope: claim T-124 and build `andreas-t124-tooling` and `andreas-t124` locally, no merge, no push; end: both branches built)
@@ -183,12 +183,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
   Suite rewritten (9efeced on andreas-border-e2e): 67/67 twice, desktop and phone; npm test 219, typecheck green. Open: menu wording while removal of a sure-border decision waits (A6/D2 accept both).
   2026-12-15 Andreas "leave it as is": waiting removal on a sure border shows the app's entry with ✦, no note; A6/D2 pinned (23c569d); full e2e 67/67. Source andreas moved to 0f0a81d (T-72): merge before a push.
-- [x] T-72 Diagnose the flaky tests: grouping retry (`test_one_retry_recovers_grouping_with_a_distant_ingest_failure[assemble_document]`, older than T-53) and pool semaphore (`test_semaphore_heartbeat_keeps_the_slot`, T-54 retro) — ticket in `docs/Flaky_Grouping_Retry_Test.md` — done 2026-12-15 — ok
-  Instruction: "then ill wait until finished to get it properly done" (Andreas, 2026-12-08; scope: T-72, T-78, T-79, T-80 wait until W-70 and T-67 are merged, then get their status markers and run through the guard, no override; end: T-67 merged)
-  Diagnosed and fixed on `andreas-t72` (source `b68cc00`, local; diagnosis in the ticket document): one product bug (latest job after a clock step), the rest test races.
-  Instruction: "yes, review and merge into andreas, no push" (Andreas, 2026-12-15; scope: T-72; end: merged)
-  Added `test_a_slot_lost_during_the_call_is_taken_back` (T-56/T-57 session, via Andreas 2026-12-15) and six tests with the same margins: fixed on `andreas-t72`, source `ddffe20`, tests only.
-  Next: first part merged into local `andreas` (source `0f0a81d`); Andreas decides on merging `ddffe20`, the push (deploys to dev) and closing.
-  Instruction: "review fix merge and push" (Andreas, 2026-12-15; scope: T-72 `ddffe20`: merge into `andreas` in both repositories, push source `andreas`, deploys to dev; end: pushed)
-  Instruction: "close t72 and clean up once it's pushed" (Andreas, 2026-12-15; scope: T-72; end: done)
-  Outcome: listed tests diagnosed and fixed, product fix (latest job after a clock step), source `2e72cc7` pushed; not reproduced: upload-tree timeout, first-wait failure.
