@@ -35,6 +35,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
+- [ ] T-125 Job graph document: decide_border, assemble_document and "Änderungen anwenden" as built — started 2026-12-17
 
 ## Blocked
 
@@ -113,7 +114,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-122 Test coverage in general: work out which behaviour is tested at which level, and which gaps to close (needs grilling)
   Andreas 2026-12-16: "maybe add it to another ticket id like to work out test coverage in general" (from T-109). Related: T-119 (e2e in checks.sh), T-82 (runs side by side).
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
-- [ ] T-125 Job graph document: decide_border, assemble_document and "Änderungen anwenden" as built
 
 ## Done
 - [x] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — done 2026-12-17 — copy at ai-workspace db43822 live on tracker, 532 tests pass, compare.py clean; rules text in andreas (780c91b, local); no feature
