@@ -41,6 +41,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Implementer's choices: other changes of a marked file wait, uncounted, until it is kept or deleted; an unreadable started file goes through the engine at its confirmation; applying is refused as a whole when a listed file was kept.
   Also: stored files are held until a running worker job ends (`OBJECT_DELETION.waits_for`); marks, keeps and removals are events; the message "n Dateien gelöscht" comes once the engine is done.
   Reviewed (standards, spec) and fixed in source `e24d3a9`; backend 623, frontend 358, e2e 70 tests green. Open for Andreas: a file still being split when a removal frees the limit has its pages read in that run, not at the next start.
+  Next: Andreas looks at it and approves merging `andreas-t111` into `andreas` in both repositories.
 
 ## Blocked
 
