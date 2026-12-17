@@ -43,6 +43,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Reviewed (standards, spec) and fixed in source `e24d3a9`; backend 623, frontend 358, e2e 70 tests green. Open for Andreas: a file still being split when a removal frees the limit has its pages read in that run, not at the next start.
   Next: Andreas looks at it and approves merging `andreas-t111` into `andreas` in both repositories.
   Decided (Andreas, 2026-12-17): "yes 2": publish the updated architecture, data model and job graph pages after the merge. His question on the page limit during a run is open.
+  Decided (Andreas, 2026-12-17): "id wait  for the next start again": pages that move up into the limit are read at the next start only, also those of a file still being split.
 
 ## Blocked
 
