@@ -46,4 +46,4 @@ and 390 px, light and dark, menus open. Spec: `docs/Remove_Files.md`, ticket T-1
   stays until it is removed.
 - A tab that is sending files itself sees changes of other tabs in the group only at its next arrival or at the end, as
   before.
-- `Architecture.html` (v53) is not published as an artifact yet.
+- `Architecture.html` (v53): the artifact was updated on 2026-12-17.
