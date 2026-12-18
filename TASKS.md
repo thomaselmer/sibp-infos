@@ -109,6 +109,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-116 [status: ready] Limit bar in three parts: read, read and removed, uploaded (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-111
   Spec: T-105
+  Andreas (2026-12-19): "it would be nice to show theses as grey in the limit beginning left to right getting grey the more i remove, if i delete all only the grey bar is left": grey part first (left), not after read as the spec says; amend the spec before building.
 - [ ] T-117 [status: ready] "Gruppieren nach" menu instead of the switch "Nach Stapel" (T-105, spec `docs/Remove_Files.md`)
   Spec: T-105
   Idea I-4 (`ideas/I-4-state-summary-in-upload-tree.md`): state summary on collapsed rows, same rows as this menu; needs grilling, not part of this ticket (Andreas 2026-12-16).
