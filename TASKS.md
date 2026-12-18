@@ -45,6 +45,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-17): "yes 2": publish the updated architecture, data model and job graph pages after the merge. His question on the page limit during a run is open.
   Decided (Andreas, 2026-12-17): "id wait  for the next start again": pages that move up into the limit are read at the next start only, also those of a file still being split.
   Built: moved-up pages of a file still being split wait for the next start (source `4beb8e8`, backend suite green).
+  Instruction (Andreas, 2026-12-18): "you can merge and push"; source `andreas` pushed at `4beb8e8` (deploys to dev), docs merged and pushed (`68a99a4`).
 
 ## Blocked
 
