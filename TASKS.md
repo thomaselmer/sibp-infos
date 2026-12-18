@@ -47,6 +47,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Instruction (Andreas, 2026-12-18): "you can merge and push"; source `andreas` pushed at `4beb8e8` (deploys to dev), docs merged and pushed (`68a99a4`).
   Next: Andreas checks the acceptance list on dev; then publish the architecture, data model and job graph artifacts.
   Artifacts updated 2026-12-18: data model v55, architecture v54, job graph.
+  Andreas on dev (2026-12-19): "i checked most of it on dev, however some things are missing like the grey bar for already read pages": that bar is T-116; asked for the other missing things.
 
 ## Blocked
 
