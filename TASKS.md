@@ -35,20 +35,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
-- [ ] T-111 [status: accepted Andreas 4beb8e8 2026-12-19] [route: /implement] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`) — started 2026-12-17
-  Spec: T-105
-  Built on `andreas-t111` in both repositories (source `41034dc`); not pushed, not merged.
-  Implementer's choices: other changes of a marked file wait, uncounted, until it is kept or deleted; an unreadable started file goes through the engine at its confirmation; applying is refused as a whole when a listed file was kept.
-  Also: stored files are held until a running worker job ends (`OBJECT_DELETION.waits_for`); marks, keeps and removals are events; the message "n Dateien gelöscht" comes once the engine is done.
-  Reviewed (standards, spec) and fixed in source `e24d3a9`; backend 623, frontend 358, e2e 70 tests green. Open for Andreas: a file still being split when a removal frees the limit has its pages read in that run, not at the next start.
-  Decided (Andreas, 2026-12-17): "yes 2": publish the updated architecture, data model and job graph pages after the merge. His question on the page limit during a run is open.
-  Decided (Andreas, 2026-12-17): "id wait  for the next start again": pages that move up into the limit are read at the next start only, also those of a file still being split.
-  Built: moved-up pages of a file still being split wait for the next start (source `4beb8e8`, backend suite green).
-  Instruction (Andreas, 2026-12-18): "you can merge and push"; source `andreas` pushed at `4beb8e8` (deploys to dev), docs merged and pushed (`68a99a4`).
-  Next: Andreas checks the acceptance list on dev; then publish the architecture, data model and job graph artifacts.
-  Artifacts updated 2026-12-18: data model v55, architecture v54, job graph.
-  Andreas on dev (2026-12-19): "i checked most of it on dev, however some things are missing like the grey bar for already read pages": that bar is T-116; asked for the other missing things.
-  Accepted (Andreas, 2026-12-19): "i checked most of it on dev" … "yes"; the grey bar is T-116.
 
 ## Blocked
 
@@ -96,10 +82,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
   gpt-6-luna reads on dev ("model ok already", Andreas, 2026-12-15); the endless try-later is gone for now, the rule change stays open.
 - [ ] T-112 [status: ready] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`)
-  Blocked by: T-111
   Spec: T-105
 - [ ] T-113 [status: ready] Remove a whole batch, with a warning of what would be lost (T-105, spec `docs/Remove_Files.md`)
-  Blocked by: T-111
   Spec: T-105
 - [ ] T-114 [status: ready] Pause and resume a batch: "angehalten", "Fortsetzen" (T-105, spec `docs/Remove_Files.md`)
   Blocked by: T-113
@@ -108,7 +92,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Blocked by: T-113
   Spec: T-105
 - [ ] T-116 [status: ready] Limit bar in three parts: read, read and removed, uploaded (T-105, spec `docs/Remove_Files.md`)
-  Blocked by: T-111
   Spec: T-105
   Andreas (2026-12-19): "it would be nice to show theses as grey in the limit beginning left to right getting grey the more i remove, if i delete all only the grey bar is left": grey part first (left), not after read as the spec says; amend the spec before building.
 - [ ] T-117 [status: ready] "Gruppieren nach" menu instead of the switch "Nach Stapel" (T-105, spec `docs/Remove_Files.md`)
@@ -128,6 +111,20 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Known gaps from T-108/T-109: no browser test with two sessions (warning for another upload), none for the "Upload n" rows; upload migration tested with made-up files only.
 
 ## Done
+- [x] T-111 [status: accepted Andreas 4beb8e8 2026-12-19] [route: /implement] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`) — done 2026-12-19 — Files of a started batch are marked, listed in the dialog, deleted and rebuilt; on dev at 4beb8e8
+  Spec: T-105
+  Built on `andreas-t111` in both repositories (source `41034dc`); not pushed, not merged.
+  Implementer's choices: other changes of a marked file wait, uncounted, until it is kept or deleted; an unreadable started file goes through the engine at its confirmation; applying is refused as a whole when a listed file was kept.
+  Also: stored files are held until a running worker job ends (`OBJECT_DELETION.waits_for`); marks, keeps and removals are events; the message "n Dateien gelöscht" comes once the engine is done.
+  Reviewed (standards, spec) and fixed in source `e24d3a9`; backend 623, frontend 358, e2e 70 tests green. Open for Andreas: a file still being split when a removal frees the limit has its pages read in that run, not at the next start.
+  Decided (Andreas, 2026-12-17): "yes 2": publish the updated architecture, data model and job graph pages after the merge. His question on the page limit during a run is open.
+  Decided (Andreas, 2026-12-17): "id wait  for the next start again": pages that move up into the limit are read at the next start only, also those of a file still being split.
+  Built: moved-up pages of a file still being split wait for the next start (source `4beb8e8`, backend suite green).
+  Instruction (Andreas, 2026-12-18): "you can merge and push"; source `andreas` pushed at `4beb8e8` (deploys to dev), docs merged and pushed (`68a99a4`).
+  Next: Andreas checks the acceptance list on dev; then publish the architecture, data model and job graph artifacts.
+  Artifacts updated 2026-12-18: data model v55, architecture v54, job graph.
+  Andreas on dev (2026-12-19): "i checked most of it on dev, however some things are missing like the grey bar for already read pages": that bar is T-116; asked for the other missing things.
+  Accepted (Andreas, 2026-12-19): "i checked most of it on dev" … "yes"; the grey bar is T-116.
 - [x] T-125 Job graph document: decide_border, assemble_document and "Änderungen anwenden" as built — done 2026-12-17 — Job_Graph.md/.html describe all five built job types and both events; artifact updated
 - [x] T-124 Tracker copy in `tools/tracker` from ai-workspace db43822: long lines only warn, `task.py reword`, fewer false refusals — done 2026-12-17 — copy at ai-workspace db43822 live on tracker, 532 tests pass, compare.py clean; rules text in andreas (780c91b, local); no feature
   Body: `docs/Tracker_Copy_W108.md`
@@ -192,7 +189,3 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Finding fixed: pages without documents after a reset count as open pages (source `688da75`, `7327394`; review and checks in `docs/Review_T57.md`); on dev with `1f9b03f` ("merge and push that i can have a look at it", Andreas, 2026-12-16).
   Next: Andreas accepts on dev: after the Dokumente bilden reset "Offene Seiten bereit" shows Verarbeitung starten, the documents come back with the user borders, the run ends.
   Accepted (Andreas on dev, 2026-12-16): "2 ok, 3 ok, 4 ok, 5 ok", then "1 ok" (restart after the reset, documents back with the user borders, confirmation text, what the reset removes, run choice).
-- [x] T-118 Border UI e2e suite rewritten for border pills and Entscheidung aufheben (T-93 follow-up) — done 2026-12-16 — border e2e suite matches the pill UI, merged into andreas (80b61c2), e2e 67/67
-  Instruction: "rewrite the e2e" (Andreas, 2026-12-15; ends "skip e2e for now"; scope: the border UI e2e suite broken since group G and H; end: suite green).
-  Suite rewritten (9efeced on andreas-border-e2e): 67/67 twice, desktop and phone; npm test 219, typecheck green. Open: menu wording while removal of a sure-border decision waits (A6/D2 accept both).
-  2026-12-15 Andreas "leave it as is": waiting removal on a sure border shows the app's entry with ✦, no note; A6/D2 pinned (23c569d); full e2e 67/67. Source andreas moved to 0f0a81d (T-72): merge before a push.
