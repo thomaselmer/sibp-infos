@@ -35,7 +35,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
-- [ ] T-111 [status: ready] [route: /implement] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`) — started 2026-12-17
+- [ ] T-111 [status: merged 4beb8e8 andreas 2026-12-18] [route: /implement] Remove from a started batch: "wird entfernt", list in the dialog, delete and rebuild (T-105, spec `docs/Remove_Files.md`) — started 2026-12-17
   Spec: T-105
   Built on `andreas-t111` in both repositories (source `41034dc`); not pushed, not merged.
   Implementer's choices: other changes of a marked file wait, uncounted, until it is kept or deleted; an unreadable started file goes through the engine at its confirmation; applying is refused as a whole when a listed file was kept.
