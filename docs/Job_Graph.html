@@ -42,7 +42,7 @@ th { font-weight: 500; color: var(--muted); font-size: 0.8rem; letter-spacing: 0
   <header>
     <span class="eyebrow">paragraph82b · processing runtime · as built, 2026-12-17</span>
     <h1>Job Graph</h1>
-    <p class="muted">How the scheduling core (<code>engine/graph.py</code>, submodule <code>8a78419</code>) is linked: where it sits, what one job goes through, how jobs block each other, which job types exist, and what happens inside each of them.</p>
+    <p class="muted">How the scheduling core (<code>engine/graph.py</code>, submodule <code>4beb8e8</code>) is linked: where it sits, what one job goes through, how jobs block each other, which job types exist, and what happens inside each of them.</p>
   </header>
 
   <section>
@@ -136,11 +136,11 @@ flowchart LR
   FS -.-> CD["classify_document<br/>per document"]
 </pre></div>
     <p>A later "Verarbeitung starten" also queues what is still open or failed at any of the five built job types, as the user chooses. A single-page batch needs no border: its document is assembled once the page is read. The last stretch of a batch is assembled once the whole batch is read.</p>
-    <p>"Änderungen anwenden" queues its jobs with priority 0, so they go before the waiting jobs of a run:</p>
+    <p>"Änderungen anwenden" queues its jobs with priority 0, so they go before the waiting jobs of a run. Files marked for removal go first: they are deleted with their pages, jobs and documents, then the borders around them are decided again. The jobs:</p>
     <div class="diagram"><pre class="mermaid">
 flowchart LR
   AC(["Änderungen anwenden"]) -- "pages that now<br/>need a vector" --> EP["embed_page"]
-  AC -- "borders whose window holds a page<br/>with a changed classification" --> DB["decide_border"]
+  AC -- "borders whose window holds a page with a<br/>changed classification, or held a removed one" --> DB["decide_border"]
   AC -- "stretches around<br/>changed borders" --> AD["assemble_document"]
   DB -- "stretch complete" --> AD
 </pre></div>
@@ -276,7 +276,7 @@ flowchart TB
         <tr><td><code>decide</code></td><td>Turns a result (done, failed, lease expired) into transitions; ignores older attempts</td></tr>
         <tr><td><code>fail</code></td><td>Lasting failure without retry, e.g. a result that cannot be written</td></tr>
         <tr><td><code>commit</code></td><td>Applies transitions after the database is written; done jobs free their dependents</td></tr>
-        <tr><td><code>drop</code></td><td>Forgets deleted jobs (stage reset)</td></tr>
+        <tr><td><code>drop</code></td><td>Forgets deleted jobs (stage reset, removed files)</td></tr>
         <tr><td><code>is_idle</code></td><td>Nothing in the pool and nothing that could run: the engine may be unloaded</td></tr>
       </tbody>
     </table></div>

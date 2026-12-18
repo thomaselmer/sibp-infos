@@ -1,6 +1,6 @@
 # paragraph82b — Software Architecture
 
-Status: **draft** · Version 53 · 2026-12-16 · Task T-3
+Status: **draft** · Version 54 · 2026-12-17 · Task T-3
 
 Final result only: this file always shows the current architecture. How it got here (versions, decisions,
 reasons) is in `Architecture.html`, published as an artifact: https://claude.ai/artifact/W6NpC843bDsLgYiUH15Ljj. Data structures are in [`Data_Model.md`](Data_Model.md); the concept in `infos/`
@@ -572,6 +572,23 @@ MVP starts with engineering offices (D17); HEIC is not listed in V01 and would b
     run out (`storage.signed_url_seconds` after the record was made), and only then the record goes. Keys hold the
     FILE's id and are never used again; a continued file keeps its FILE and has no record, so no new original is lost.
     Several api processes may do this side by side. Files removed by the user, broken-off ones among them, and unreadable ones all go this way.
+  - **Removing files of a batch** (T-111, v54; `Remove_Files.md`): the same two requests only mark such a file; the
+    answer says how many are deleted at once and how many are marked (`files`, `marked`). `GET …/removals` lists the marked
+    files, `POST …/removals/keep` takes marks back, as does choosing the file again in an upload. The dialog before
+    "Änderungen anwenden" names them, and `POST …/apply-changes` carries the ids of those the user confirmed and whether the
+    other changes are applied; it is refused as a whole (409) when one was kept or is gone. One event `apply_changes`
+    holds both, so a file marked later is not deleted. The engine handles it in one transaction: it deletes the files with
+    their pages, jobs and documents, closes the gap in the Akt, decides the borders around it again and then applies
+    the other changes; a run started with them comes after. Deleted jobs leave their lanes after the commit and a late
+    result is ignored, as with a stage reset. A started file that could not be read has no pages: it is confirmed, then
+    goes the same way at once.
+  - **Stored files of removed pages** (T-111, v54): a worker may still be writing when its page is deleted. The records in
+    OBJECT_DELETION therefore name the jobs that were in the pool and are held until Redis shows them ended or their
+    lease lost; the orchestrator process looks every `storage.delete_retry_seconds`. Then the api deletes them as
+    above; a record may stand for a folder (`pages/<file>/`).
+  - **Pages of removed files and the tier** (T-111, v54): the live status gives the pages of the files there are
+    (`pages_counted`) and those read and then removed (`pages_read_removed`) apart: the limit counts both, the progress only
+    the first.
   - **Own and other uploads** (Andreas, 2026-12-15, T-109, v51): the live status names the uploads that still have files
     under way (`uploads_sending`, grouped in the query that counts them), and the answer with the upload slots names the
     uploads its files belong to (`upload_ids`, the new one and those continued). A tab tells its own uploads from those
