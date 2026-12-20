@@ -38,6 +38,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
 - [ ] T-112 [status: ready] [route: /implement] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`) — started 2026-12-20
   Spec: T-105
   Built on source branch andreas-t112 (c941b03, review fixes c7cda77), docs branch andreas-t112 (22bdac1: Data_Model v55 amended, no schema change); not merged, not pushed.
+  Implementer's choices: notice names moved splits and joins lapsed on pages that stay; joins on removed pages and splits that cannot move go unnamed; the first split of a removed run moves; a split before a file not split yet lapses.
 
 ## Blocked
 
