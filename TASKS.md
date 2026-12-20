@@ -39,6 +39,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Spec: T-105
   Built on source branch andreas-t112 (c941b03, review fixes c7cda77), docs branch andreas-t112 (22bdac1: Data_Model v55 amended, no schema change); not merged, not pushed.
   Implementer's choices: notice names moved splits and joins lapsed on pages that stay; joins on removed pages and splits that cannot move go unnamed; the first split of a removed run moves; a split before a file not split yet lapses.
+  Next: Andreas decides the 3 open review questions (unnamed lapses, split before an unsplit file, move onto a page that splits anyway), then approves the push of andreas.
 
 ## Blocked
 
