@@ -37,6 +37,7 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
 - [ ] T-112 [status: ready] [route: /implement] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`) — started 2026-12-20
   Spec: T-105
+  Built on source branch andreas-t112 (c941b03, review fixes c7cda77), docs branch andreas-t112 (22bdac1: Data_Model v55 amended, no schema change); not merged, not pushed.
 
 ## Blocked
 
