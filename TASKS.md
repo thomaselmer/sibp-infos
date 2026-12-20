@@ -35,6 +35,8 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Question (Thomas): does the correction workflow (change a page's classification, "Vorschlag", "Änderungen anwenden") work as built, so it can go to prod?
   Decided (Andreas, 2026-12-16): "i think the correction workflow is ok for now, so no blocker but still move a final confirmation in the pool" — the question to Thomas is in `docs/Findings_Pool.md`.
   Next: nothing left to build (T-47 to T-51 done, on dev); Andreas says whether to close it
+- [ ] T-112 [status: ready] [route: /implement] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`) — started 2026-12-20
+  Spec: T-105
 
 ## Blocked
 
@@ -81,8 +83,6 @@ Format and rules: "Tasks" in `AGENTS.md`.
   Decided (Andreas, 2026-12-15): "gpt-6-luna" as ocr_page model (dev, local); source branch `andreas-ocr-model`, not merged.
   gpt-6-luna pushed to dev (source `704ea9c`, "ok", Andreas, 2026-12-15).
   gpt-6-luna reads on dev ("model ok already", Andreas, 2026-12-15); the endless try-later is gone for now, the rule change stays open.
-- [ ] T-112 [status: ready] Corrections when pages go: splits move, joins lapse, with a notice (T-105, spec `docs/Remove_Files.md`)
-  Spec: T-105
 - [ ] T-113 [status: ready] Remove a whole batch, with a warning of what would be lost (T-105, spec `docs/Remove_Files.md`)
   Spec: T-105
 - [ ] T-114 [status: ready] Pause and resume a batch: "angehalten", "Fortsetzen" (T-105, spec `docs/Remove_Files.md`)
